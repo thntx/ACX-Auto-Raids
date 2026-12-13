@@ -1,4 +1,5 @@
 """Read the enemy count and room fraction from three aligned HUD counters."""
+import diagnostics as diag
 import json
 import time
 import re
@@ -170,6 +171,12 @@ def match_reading(gray,box,right):
     return None
 
 def read_hud(image,*,allow_partial=False):
+    found=_read_hud(image,allow_partial=allow_partial)
+    diag.image_event(image,'hud.read',partial=allow_partial,room=found[0] if found else None,
+                     rooms=found[1] if found else None,enemies=found[2] if found else None)
+    return found
+
+def _read_hud(image,*,allow_partial=False):
     """A numbered separator can identify its room even if the enemy count is blurry."""
     w,h=image.size
     band=image.crop((round(w*.12),0,round(w*.88),round(h*.24)))
@@ -303,8 +310,9 @@ class PointGate:
 
 class ClearGate:
     # Each stop needs its own fresh set of observations. Unknown frames reset it.
-    def __init__(self,kind):
+    def __init__(self,kind,*,holiday_first=False):
         self.kind=kind
+        self.holiday_first=holiday_first
         self.last=None
         self.streak=0
 
@@ -320,7 +328,9 @@ class ClearGate:
         elif reading and reading[1]>1:
             room,total,n=reading
             if self.kind=='final':
-                if room==total and n==0:evidence=reading
+                # Holiday can show the full 9-room counter across both routes.
+                end=room==total or (self.holiday_first and (room,total)==(4,9))
+                if end and n==0:evidence=reading
             elif not self.applies(reading):
                 # The counter changed while waiting. Ignore the other zone's enemies.
                 return True

@@ -18,6 +18,18 @@ kernel.CloseHandle.argtypes=[W.HANDLE]
 try:u.SetProcessDpiAwarenessContext(C.c_void_p(-4))
 except AttributeError:u.SetProcessDPIAware()
 
+def physical_pixels():
+    """Scope physical coordinates to a background game capture thread."""
+    setter=getattr(u,'SetThreadDpiAwarenessContext',None)
+    if setter:
+        setter.argtypes=[C.c_void_p]
+        setter.restype=C.c_void_p
+        return setter(-4) or setter(-3)
+    return None
+
+def restore_pixels(previous):
+    if previous:u.SetThreadDpiAwarenessContext(previous)
+
 class GLib:
     class Error(Exception):pass
     @staticmethod

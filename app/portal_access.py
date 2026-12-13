@@ -1,5 +1,6 @@
 """One GNOME consent per compatible device set, shared by local playbacks."""
 from pathlib import Path
+import diagnostics as diag
 import os
 import tempfile
 import threading
@@ -45,6 +46,7 @@ class PortalAccess:
             except OSError:return False
 
     def acquire(self,stop,target=None,*,keyboard=False,pointer=True,video=True):
+        diag.event('portal.request',keyboard=keyboard,pointer=pointer,video=video)
         types=int(keyboard) | (2 if pointer else 0)
         with self.lock:
             if self.closed:raise Stop('Raid Studio se ha cerrado.')
@@ -56,6 +58,7 @@ class PortalAccess:
                 try:
                     d.check()
                     if video and pointer:d.start_capture()
+                    diag.event("portal.reused")
                     return d
                 except (GLib.Error,Stop):
                     d.close()
@@ -64,6 +67,7 @@ class PortalAccess:
         d=Desktop(stop)
         d.target=target
         try:
+            diag.event("portal.open")
             d.open(keyboard=keyboard,pointer=pointer,video=video,access=self)
             return d
         except Exception:
@@ -71,6 +75,7 @@ class PortalAccess:
             raise
 
     def release(self,d):
+        diag.event("portal.release",cancelled=d.cancelled,restorable=d.restorable)
         d.observer=None
         d.target=None
         d.__dict__.pop('frame_rect',None)

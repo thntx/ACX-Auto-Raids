@@ -1,5 +1,6 @@
 #!/usr/bin/python3
 """Local GTK desktop host for Raid Studio. No HTTP server or external UI resources."""
+import diagnostics as diag
 import json
 import os
 import tempfile
@@ -35,6 +36,7 @@ def atomic(path,text):
 class Studio(Gtk.Application):
     def __init__(self):
         super().__init__(application_id='io.local.RaidStudioCurse',flags=Gio.ApplicationFlags.FLAGS_NONE)
+        diag.start(STATE.parent)
         self.window=None
         self.take=None
         self.card_session=None
@@ -48,7 +50,7 @@ class Studio(Gtk.Application):
         if self.window:
             self.window.present()
             return
-        self.window=Gtk.ApplicationWindow(application=self,title='ACX Auto Raids · Curse')
+        self.window=Gtk.ApplicationWindow(application=self,title='ACX Auto Raids')
         self.shortcuts=Shortcuts(self.window,self.shortcut,self.busy)
         if os.getenv('RAID_STUDIO_BACKGROUND')=='1':
             self.window.set_focus_on_map(False)
@@ -82,6 +84,7 @@ class Studio(Gtk.Application):
         return False
 
     def shutdown_view(self,*args):
+        diag.event("window.close")
         if self.shortcuts:self.shortcuts.close()
         if self.player:self.player.stop.set()
         if self.card_session:self.card_session.stop.set()
@@ -94,7 +97,11 @@ class Studio(Gtk.Application):
         return bool((self.take and not self.take.done) or
                     (self.player and self.player.thread.is_alive()))
 
+    def report(self,**msg):
+        GLib.idle_add(lambda:self.send(**msg))
+
     def shortcut(self,action):
+        diag.event('shortcut',action=action)
         if action=='unavailable':
             self.send(kind='message',text='Atajos en Sober no disponibles. Revisa la extensión y el teclado.')
             return
@@ -173,7 +180,9 @@ class Studio(Gtk.Application):
         msg=json.loads(result.get_js_value().to_string())
         op=msg.get('op')
         try:
+            if diag.command(self,msg):return
             if op=='load':
+                diag.event('library.load',existing=STATE.exists())
                 self.send(kind='load',value=json.loads(STATE.read_text(encoding='utf-8')) if STATE.exists() else None)
                 self.updater.request('check')
             elif op=='updates':
@@ -186,12 +195,14 @@ class Studio(Gtk.Application):
                 if len(text)>35000000:raise ValueError()
                 if STATE.exists():atomic(STATE.with_suffix('.previous.json'),STATE.read_text(encoding='utf-8'))
                 atomic(STATE,text)
+                diag.library(msg['db'])
                 self.send(kind='saved',good=True)
             elif op=='resetWindow':
                 self.target=self.shortcuts.target=None
             elif op=='pickWindow' and not self.busy():
                 self.pick_window(msg['id'])
             elif op=='shortcuts':
+                diag.event("shortcut.configure",preset=msg.get("preset") if msg.get("preset") in ("classic","other","off") else "none")
                 if os.getenv('RAID_TEST_ISOLATED')!='1':self.shortcuts.configure(msg.get('preset','classic'))
             elif op=='forgetAccess':
                 if self.busy() or (self.card_session and self.card_session.thread.is_alive()):
@@ -246,6 +257,7 @@ class Studio(Gtk.Application):
                             result=inspect_png(path,msg['count'],msg['order'])
                             text='Lectura de la captura. No se ha pulsado nada.' if result else 'No se distingue la fila completa. Usa un PNG de toda el área del juego con los títulos en inglés visibles.'
                         except Exception:
+                            diag.fault("vision.file")
                             text='No se pudo analizar la captura.';result=None
                         GLib.idle_add(lambda:self.send(kind='buffPng',token=token,text=text,result=result))
                     Thread(target=read_cards,daemon=True).start()
@@ -273,6 +285,7 @@ class Studio(Gtk.Application):
                             from vision import scan
                             result=dict(data=scan(path))
                         except Exception:
+                            diag.fault("vision.file")
                             result=dict(status='No se pudo analizar el PNG. Usa una imagen de hasta 10 MB y 12,5 megapíxeles.')
                         GLib.idle_add(lambda:self.send(kind='vision',token=token,**result))
                     Thread(target=read_image,daemon=True).start()
@@ -290,6 +303,7 @@ class Studio(Gtk.Application):
                     atomic(path,msg['text'])
                     self.send(kind='message',text='Copia exportada · '+path.name)
         except Exception as exc:
+            diag.fault('host.command',exc)
             if op=='play':
                 error=str(exc) if isinstance(exc,ValueError) else 'Revisa las acciones de la raid y los permisos de GNOME.'
                 self.send(kind='player',token=msg.get('token'),done=True,text=error)

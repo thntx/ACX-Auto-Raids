@@ -2,6 +2,7 @@
 The recorder has no output-device code, service, network or file storage.
 """
 
+import diagnostics as diag
 import json
 import os
 import time
@@ -88,6 +89,7 @@ class Take:
         self.stage = False
         self.feedback = 0
         self.done = False
+        diag.event('record.start',custom_window=getattr(self,"window",None) is not None)
         self.timer = None if os.name=='nt' else GLib.timeout_add(9, self.tick)
 
     def call(self, method):
@@ -100,10 +102,13 @@ class Take:
         try:
             return self.step()
         except GLib.Error:
+            diag.fault("record.tick")
             return self.finish('No se pudo consultar la ventana activa. Comprueba la extensión de GNOME de CrossMacro.')
         except OSError:
+            diag.fault("record.tick")
             return self.finish('No se pudieron leer los controles. Puedes usar el panel de prueba.')
         except Exception:
+            diag.fault("record.tick")
             return self.finish('Se interrumpió la toma. Revisa las acciones antes de guardar.')
 
     def step(self):
@@ -118,6 +123,7 @@ class Take:
             self.target = w['Address']
             if w.get('Class','').casefold() in SOBER:
                 self.source_rect = [w[k] for k in ('X','Y','Width','Height')]
+            diag.event('record.focus',size=[w.get('Width'),w.get('Height')],stage=self.stage)
             self.controls = Controls()
         if not focused(w,window) or w['Address'] != self.target:
             return self.finish('Toma detenida al cambiar de ventana.')
@@ -162,6 +168,7 @@ class Take:
         if getattr(self,"shared",False) and len(self.points)>=2:return
         t=round((time.monotonic()-self.zero)*1e6)
         self.points.append(t)
+        diag.event('record.marker',time_us=t,number=len(self.points))
         self.send(kind='record', token=self.token,time=t,message='Punto de espera añadido',
                   pointCount=len(self.points))
 
@@ -185,6 +192,8 @@ class Take:
             t=round((time.monotonic()-self.zero)*1e6)
             for k in sorted(self.prev):
                 self.edge(t,k,False)
+        diag.event('record.finish',reason=diag.clean(reason),events=len(self.events),duration_us=t,
+                   markers=len(getattr(self,'points',[])),notify=notify)
         if notify:
             self.send(kind='record',token=self.token,done=True,events=self.events,reason=reason,duration=t,points=getattr(self,'points',[]),sourceRect=getattr(self,'source_rect',None))
         return False

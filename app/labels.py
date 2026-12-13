@@ -314,13 +314,14 @@ def team_control(frame,slot):
     if not picker:return None
     p,close,measured=picker
     if slot=='close':return close
+    if type(slot)!=int or not 1<=slot<=5:return None
     if measured:
         rows=_team_rows(frame,measured)
         if not rows:return None
         cx,cy,radius=measured
         x,y=round(cx+.835*radius),rows[slot-1]
     else:
-        x,y=p(579,{1:450,4:594}[slot])
+        x,y=p(579,450+48*(slot-1))
     # Look for coloured portraits, not the pale text of "Copy your team here".
     half=max(3,round((p(555,450)[0]-p(357,450)[0])*.052))
     row=frame.crop((p(357,450)[0],y-half,p(555,450)[0],y+half))
@@ -339,6 +340,23 @@ def dismiss_results(frame,reason):
     if not choice:return None
     d=(choice[1]-frame.width*.5)/.79
     return red_cross(frame,(round(choice[1]+.245*d),round(choice[2]-1.13*d)),max(5,round(.055*d)))
+
+def key_results_close(frame):
+    """Only callable after the second E. A close target is never a victory signal."""
+    w=frame.width
+    for x,y,r,b in bars(frame,'yellow',(.5,.23,.98,.98),.095,.43):
+        d=r-x
+        hi=b-y
+        if not .005*d<=x-w*.5<.19*d or hi>.15*d:continue
+        close=red_cross(frame,(round(x+d),round((y+b)/2-1.13*d)),max(5,round(.055*d)))
+        if not close:continue
+        left=frame.crop((round(x-.92*d),y,round(x-.75*d),b))
+        if masks(left,'red').histogram()[255]<.45*left.width*left.height:continue
+        if not matches(frame,(x+.28*d,y+.08*hi,x+.53*d,b-.01*hi),{'retry'}):continue
+        if not matches(frame,(x-.68*d,y+.08*hi,x-.47*d,b-.08*hi),{'return'},levels=(100,125,155,190)):continue
+        if not timeout_choice(frame) and not confirm_retry(frame) and not result_choice(frame,'completed'):
+            return close
+    return None
 
 def timeout_choice(frame):
     return retry_button(frame,'timeout')
@@ -375,12 +393,13 @@ def reward_space(frame):
             return 'Reward',x,y
     return None
 
-def open_chest(frame):
+def open_chest(frame,*,second=False):
     """Match the English interaction prompt in the playfield, never a generic E."""
     from buffs import read_words, code, white
     w,h=frame.size
     if team_panel(frame) or team_tab(frame) or confirm_retry(frame):return False
-    if timeout_choice(frame) or retry_button(frame,'completed'):return False
+    if timeout_choice(frame) or result_choice(frame,'completed'):return False
+    if not second and retry_button(frame,'completed'):return False
     left,top=round(w*.115),round(h*.15)
     crop=frame.crop((left,top,w-left,round(.865*h)))
     scale=min(3,1280/crop.width)
@@ -388,6 +407,7 @@ def open_chest(frame):
     for ink in (white(crop),ImageOps.grayscale(crop)):
         mask=ImageOps.invert(ink.resize(size,Image.Resampling.BICUBIC))
         for line,confidence,_ in read_words(mask,11):
-            if confidence>=48 and re.fullmatch(r'(?:e|presse|holde)?openchest(?:e)?',code(line)):
+            prompt=r'open(?:key)?chest' if second else r'openchest'
+            if confidence>=48 and re.fullmatch(r'(?:e|presse|holde)?'+prompt+r'(?:e)?',code(line)):
                 return True
     return False

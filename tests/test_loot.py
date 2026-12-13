@@ -1,0 +1,160 @@
+"""Offline simulations. No game window, OS input or paid interactions."""
+import sys
+import threading
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from PIL import Image, ImageDraw
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+import labels
+import recovery
+from recovery import RaidRecovery, Stop
+from victories import Victories
+from zones import ClearGate
+
+
+class Teams(unittest.TestCase):
+    def test_positions(self):
+        for slot in range(1,6):
+            frame=Image.new('RGB',(927,1048),'#262626')
+            y=450+48*(slot-1)
+            draw=ImageDraw.Draw(frame)
+            draw.rectangle((357,y-10,555,y+10),fill='#ae43fb')
+            draw.ellipse((570,y-9,588,y+9),fill='#1fe622')
+            picker=(lambda x,y:(x,y),('Close',595,408),None)
+            with patch.object(labels,'_team_picker',return_value=picker):
+                self.assertEqual(labels.team_control(frame,slot),('Equipped',579,y))
+                self.assertIsNone(labels.team_control(frame,slot%5+1))
+
+    def test_defaults_and_validation(self):
+        r=RaidRecovery(SimpleNamespace(count=2),True)
+        self.assertEqual((r.raid_slot,r.chest_slot,r.key_chest),(1,4,False))
+        for args in [(0,4,False),(1,6,False),(True,1,False),(1,4,'yes')]:
+            with self.assertRaises(ValueError):r.configure(*args)
+
+    def test_holiday_break(self):
+        for first,reading,clear in ((True,(4,9,0),True),(False,(4,9,0),False),
+                (True,(4,9,1),False),(True,(4,4,0),True),(False,(9,9,0),True)):
+            gate=ClearGate('final',holiday_first=first)
+            self.assertFalse(gate.observe(reading))
+            self.assertEqual(gate.observe(reading),clear)
+
+    def test_separate_daily_limit(self):
+        t=[1700000000]
+        v=Victories(holiday=True,clock=lambda:t[0])
+        self.assertEqual(v.limit,25)
+        for _ in range(25):
+            v.new_raid()
+            v.win()
+        self.assertEqual(v.status()[0],25)
+        t[0]+=86400
+        self.assertEqual(v.status()[0],0)
+
+
+class Loot(unittest.TestCase):
+    def simulate(self,*,enabled=True,key=True,opened=True,prompt=True,modal=False,
+                 same=False,ambiguous=False,cancel=False):
+        now=0.
+        state='reward'
+        log=[]
+        held=[]
+        def wait(seconds):
+            nonlocal now
+            now+=seconds
+            self.assertLess(now,50)
+            if cancel and 30 in held:stop.set()
+        stop=threading.Event()
+        stop.wait=wait
+        def frame(rect):
+            return SimpleNamespace(kind=state,size=(927,1048))
+        def click(rect,size,pt,verify):
+            nonlocal state
+            self.assertTrue(verify(frame(rect)))
+            self.assertFalse(held)
+            log.append(state)
+            self.assertIn(state,('reward','result','second','extra'))
+            state='world'
+            return True
+        def button(k,down):
+            nonlocal state
+            if not down:
+                held.remove(k)
+                return
+            self.assertFalse(held)
+            held.append(k)
+            log.append(k)
+            if k==35:state='items' if state=='world' else 'world'
+            if k==30:
+                self.assertEqual(state,'world')
+                state='near'
+            if k==18:
+                self.assertEqual(state,'near')
+                state='extra' if modal=='extra' else 'result' if modal else 'second'
+        def checkpoint():
+            if stop.is_set():raise Stop('Cancelled')
+        p=SimpleNamespace(loop=True,stop=stop,delay=0,paused=threading.Event(),rect=None,
+            held=held,button=button,show=lambda *_:None,checkpoint=checkpoint,
+            wait_until=lambda until:wait(until-now),screen=SimpleNamespace(frame=frame,click=click))
+        r=RaidRecovery(p,True)
+        r.configure(5 if same else 2,5,enabled)
+        r.slot=5
+        r.restore_pending=True
+        r.first_opened=opened
+        def equip(slot):
+            self.assertIn(state,('world','near'))
+            log.append(('team',slot))
+            r.slot=slot
+            r.restore_pending=False
+        r.equip=equip
+        def rewards(im):return im.kind in ('reward','second')
+        def win(im,reason):
+            if reason=='completed' and im.kind in ('world','near','result'):return ('Retry',25,24)
+        def panel(im):return (1,1,512) if im.kind=='items' else None
+        def items(im):
+            if not ambiguous and panel(im):return key
+        with patch.multiple(recovery,time=SimpleNamespace(monotonic=lambda:now),
+                read_inventory=items,inventory_panel=panel,reward_prompt=rewards,
+                reward_space=lambda im:('Reward',10,10) if rewards(im) else None,
+                retry_button=win,confirm_retry=lambda im:None,team_panel=lambda im:False,
+                team_tab=lambda im:False,read_hud=lambda im,**kw:None,
+                result_choice=lambda im,reason:win(im,reason) if im.kind=='result' else None,
+                key_results_close=lambda im:('Close',99,15) if im.kind=='extra' else None,
+                dismiss_results=lambda im,reason:('Close',99,15) if im.kind=='result' else None,
+                open_chest=lambda im,second=False:second and prompt and im.kind=='near'):
+            if cancel:
+                with self.assertRaises(Stop):r.loot_result(True)
+                self.assertFalse(held)
+                self.assertNotIn(18,log)
+                return
+            self.assertTrue(r.loot_result(True))
+            if r.key_attempted:r.try_key_chest()
+            r.restore_combat()
+            r.restore_combat()
+        expected=['reward']
+        if enabled and opened:
+            expected.extend([35,35])
+            if key and not ambiguous:
+                expected.append(30)
+                if prompt:expected.extend([18,'extra' if modal=='extra' else 'result' if modal else 'second'])
+        if not same:expected.append(('team',2))
+        self.assertEqual(log,expected)
+        self.assertEqual(r.victories.status()[0],1)
+        self.assertFalse(held)
+        self.assertFalse(r.restore_pending)
+
+    def test_only_one_paid_action(self):
+        self.simulate()
+        self.simulate(modal=True)
+        self.simulate(modal='extra')
+        self.simulate(same=True)
+    def test_skip(self):
+        self.simulate(key=False)
+        self.simulate(enabled=False)
+        self.simulate(opened=False)
+        self.simulate(prompt=False)
+        self.simulate(ambiguous=True)
+    def test_stop_releases_a(self):
+        self.simulate(cancel=True)

@@ -3,6 +3,7 @@
 Never start a session by importing a file or opening a project. No raw screen data
 are written out. All recognition uses the foreground game rectangle.
 """
+import diagnostics as diag
 import os
 import threading
 import time
@@ -144,10 +145,13 @@ class Desktop:
     def check_focus(self,rect):
         self.check()
         active=self.active()
-        if not active or active[0]!=rect[0]:raise Stop('Se cambió de ventana. Asistente detenido.')
+        if not active or active[0]!=rect[0]:
+            diag.event('window.focus_lost',level='warning')
+            raise Stop('Se cambió de ventana. Asistente detenido.')
         if tuple(active)!=tuple(rect):
             if not isinstance(rect,list) or not is_game(getattr(self,'target',None)):
                 raise Stop('La ventana de la macro cambió de tamaño o posición.')
+            diag.event("window.changed",old_size=rect[3:],size=active[3:])
             rect[:]=active
         if getattr(self,'size',None):
             _,x,y,w,h=rect
@@ -157,6 +161,7 @@ class Desktop:
                 raise Stop('Mantén toda la ventana dentro del monitor compartido.')
 
     def frame(self,rect):
+        began=time.monotonic()
         self.check_focus(rect)
         ox,oy=self.origin;lw,lh=self.size
         snapshot=tuple(rect)
@@ -178,11 +183,18 @@ class Desktop:
         self.frame_rect=snapshot
         visible=im.crop((round(x*fw/lw),round(y*fh/lh),round((x+w)*fw/lw),round((y+h)*fh/lh)))
 
+        diag.captured(self,visible,'pipewire',time.monotonic()-began)
         observer=getattr(self,'observer',None)
         if observer:observer(visible)
         return visible
 
     def click(self,rect,frame_size,pt,verify):
+        diag.event('click.request',point=pt,size=frame_size,frame=getattr(self,'log_frame',None))
+        ok=self._click(rect,frame_size,pt,verify)
+        diag.event('click.result',sent=ok,level='info' if ok else 'warning')
+        return ok
+
+    def _click(self,rect,frame_size,pt,verify):
         self.check_focus(rect)
         snapshot=tuple(rect)
         if getattr(self,'frame_rect',snapshot)!=snapshot:return False
@@ -200,6 +212,7 @@ class Desktop:
                 if not verify(self.frame(rect)):return False
                 self.check_focus(rect)
                 if snapshot!=tuple(rect):return False
+            diag.event('click.move',attempt=attempt+1)
             self.call(RD,'NotifyPointerMotionAbsolute',motion)
             self.stop.wait(.105)
             self.check_focus(rect)
@@ -208,6 +221,7 @@ class Desktop:
             if snapshot!=tuple(rect):return False
             ax,ay=self.track('GetPosition')
             distance=max(abs(ax-gx),abs(ay-gy))
+            diag.event('click.distance',pixels=round(distance,2),accepted=distance<=5)
             if distance<=5:break
             if attempt<2:self.stop.wait(.06)
         else:
@@ -215,9 +229,11 @@ class Desktop:
         self.check()
         try:
             self.call(RD,'NotifyPointerButton',V('(oa{sv}iu)',(self.session,{},272,1)))
+            diag.event('click.down')
             self.stop.wait(.14)
         finally:
             self.call(RD,'NotifyPointerButton',V('(oa{sv}iu)',(self.session,{},272,0)))
+        diag.event('click.up')
         self.stop.wait(.12)
         return True
 
@@ -260,7 +276,7 @@ def same_button(a,b):
 class CardSession:
     def __init__(self,token,mode,order,send):
         self.token=token
-        self.count=2
+        self.count=3 if mode=='holiday' else 2
         self.order=order_of(order)
         self.send=send
         self.stop=threading.Event()
@@ -290,9 +306,11 @@ class CardSession:
     def show(self,msg,*,done=False,result=None):
         if msg==self.status and not done and not result:return
         self.status=msg
+        if not done:diag.event("cards.status",text=diag.clean(msg))
         GLib.idle_add(lambda:self.send(kind='buffLive',token=self.token,text=msg,done=done,result=result))
 
     def run(self):
+        diag.begin('cards',count=self.count,priority=self.order)
         screen=None
         reason='Asistente detenido.'
         try:
@@ -307,11 +325,18 @@ class CardSession:
                     self.monitor(screen,list(rect))
                     break
                 if time.monotonic()>deadline:raise Stop('Roblox no está en primer plano.')
-        except Stop as e:reason=str(e)
-        except GLib.Error as e:reason='No se pudo acceder al escritorio. '+str(e.message)[:135]
-        except Exception as e:reason='Fallo de lectura. '+str(e)[:135]
+        except Stop as e:
+            if not self.stop.is_set():diag.fault('cards',e)
+            reason=str(e)
+        except GLib.Error as e:
+            diag.fault('cards.platform',e)
+            reason='No se pudo acceder al escritorio. '+str(e.message)[:135]
+        except Exception as e:
+            diag.fault('cards',e)
+            reason='Fallo de lectura. '+str(e)[:135]
         finally:
             if screen:self.release_screen(screen)
+            diag.end(cancelled=self.stop.is_set())
             self.show(reason,done=True)
 
     def monitor(self,screen,rect,*,during=None,advance=True,expected=None):
@@ -324,14 +349,27 @@ class CardSession:
         seen_since=None
         previous_button=None
         partial_streak=0
+        saw_cards=False
+        saw_titles=False
         self.show('Activo · esperando '+str(self.count)+' cartas en Roblox.')
         while not self.stop.wait(.24):
             if during and not during():return
             frame=screen.frame(rect)
             boxes=bounds(frame,self.count)
             now=clock()
+            diag.image_event(frame,'cards.scan',state=mode,expected=expected,boxes=boxes,attempts=attempts,
+                             elapsed_ms=round((now-phase_start)*1000),missing=missing,partial=partial_streak)
+            saw_cards=saw_cards or bool(boxes)
+            if integrated and mode=='scan' and now-phase_start>4 and not boxes:
+                retry=getattr(screen,'retry_capture',None)
+                if retry:retry()
             if integrated and now-phase_start>35:
-                raise Stop('No se confirmó la carta o el avance en 35 s. Revisa la ventana del juego.')
+                if mode=='advance':issue='Falta el botón de avance'
+                elif mode=='chosen':issue='La oferta sigue visible tras el clic'
+                elif saw_titles:issue='La selección cambió antes de confirmar el clic'
+                elif saw_cards:issue='Se ven las cartas pero no se leen los títulos'
+                else:issue='No se localizan las cartas'
+                raise Stop(f'{issue} en 35 s · {frame.width} × {frame.height}.')
             if integrated and not advance and self.count==2 and mode=='scan' and not boxes:
                 # The user may already have picked the card while resuming.
                 from labels import finished_stage
@@ -412,6 +450,7 @@ class CardSession:
                 prev=None
                 partial_streak=0
                 continue
+            saw_titles=True
             if not same_row(prev,result):
                 prev=result
                 partial_streak=1
@@ -445,4 +484,7 @@ class CardSession:
                     not b-1.08*(r-l)<pt[1]<b-.08*(r-l) or
                     abs(card['width']/result['cards'][i]['width']-1)>.15):return False
             return not during or during()
-        return screen.click(rect,frame.size,pt,confirm)
+        diag.image_event(frame,'cards.decision',point=pt,index=result['chosen'],selected=result['cards'][result['chosen']]['name'])
+        clicked=screen.click(rect,frame.size,pt,confirm)
+        diag.event('cards.click',sent=clicked)
+        return clicked

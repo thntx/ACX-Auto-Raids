@@ -1,4 +1,5 @@
 """Timed playback of a validated project snapshot, with a single GNOME session."""
+import diagnostics as diag
 import time
 import threading
 from card_session import GLib
@@ -7,7 +8,7 @@ from geometry import is_game, valid_rect, project
 from recovery import RaidRecovery, TimedOut
 from labels import finished_stage, team_panel, confirm_retry
 from zones import watch, PointGate, ClearGate, read_hud
-from buffs import UNKNOWN, bounds, inspect_cards
+from buffs import UNKNOWN, bounds, inspect_cards, offer_header
 from card_session import Desktop, CardSession, Stop, V, RD
 
 MOUSE={name:code for code,name in BUTTONS.items()}
@@ -106,16 +107,19 @@ def chest_span(events):
 
 class Playback(CardSession):
     def __init__(self,msg,send,window=None,*,victories_path=None):
+        self.theme=diag.theme(msg.get('theme'))
         self.window=window
         super().__init__(msg['token'],msg['mode'],msg['order'],send)
         self.parts=msg['parts']
         self.keyboard,self.pointer,self.video=validate(self.parts)
         if msg['mode']=='macro' and self.video:raise ValueError('Una macro no analiza la pantalla.')
         self.loop=msg.get('loop') is True
-        self.routes=3
-        self.structured=(msg.get('structured') is True and msg['mode']=='standard'
+        self.routes=2 if msg['mode']=='holiday' else 3
+        self.structured=(msg.get('structured') is True and msg['mode'] in ('standard','holiday')
                          and len(self.parts)==self.routes+3)
         self.raid=RaidRecovery(self,msg.get('guard') is True,victories_path) if self.structured else None
+        if self.raid:
+            self.raid.configure(msg.get('raidTeam',1),msg.get('chestTeam',4),msg.get('keyChest',False))
         if self.raid and (self.loop or self.raid.teams or self.parts[-1].get('visualEnding')):
             self.video=self.pointer=True
             if self.raid.teams:self.keyboard=True
@@ -139,6 +143,8 @@ class Playback(CardSession):
             self.send(kind='player',token=self.token,text=msg,done=done,
                       lap=lap,index=index,paused=paused,running=running,result=result,wins=wins)
         lap,index,paused,running=self.lap,self.index,self.paused.is_set(),self.started
+        diag.event('player.status',text=diag.clean(msg) if not done else 'done',done=done,
+                   lap=lap,part=index,paused=paused,running=running,wins=wins)
         GLib.idle_add(publish)
 
     def toggle_pause(self):
@@ -147,7 +153,12 @@ class Playback(CardSession):
         else:self.paused.set()
 
     def run(self):
+        diag.begin('play',theme=self.theme,structured=self.structured,loop=self.loop,
+                   video=self.video,pointer=self.pointer,keyboard=self.keyboard,parts=len(self.parts),
+                   raid_team=self.raid.raid_slot if self.raid else None,chest_team=self.raid.chest_slot if self.raid else None,
+                   key_chest=self.raid.key_chest if self.raid else False,priority=self.order if self.raid else None)
         self.screen=None
+        outcome='stopped'
         reason='Reproducción detenida.'
         try:
             if self.raid:self.raid.wait_limit()
@@ -162,6 +173,7 @@ class Playback(CardSession):
                 if time.monotonic()>=deadline:raise Stop('La ventana elegida no está en primer plano.')
             self.screen.check()
             if is_game(self.window):self.rect=list(self.rect)
+            diag.event('window.ready',size=self.rect[3:],desktop=getattr(self.screen,'size',None),game=is_game(self.window))
             self.preflight()
             self.show('Ventana lista. La reproducción empieza en un segundo.')
             self.wait_until(time.monotonic()+1)
@@ -199,16 +211,28 @@ class Playback(CardSession):
                     self.raid.victories.new_raid()
             if self.raid and self.loop:self.screen.observer=self.raid.observe
             self.play()
+            outcome='complete'
             reason='Reproducción terminada.'
-        except Stop as e:reason='Reproducción detenida.' if self.stop.is_set() else str(e).replace('Asistente','Reproductor')
-        except GLib.Error as e:reason='Error de GNOME. '+e.message[:130]
-        except Exception as e:reason='No se pudo reproducir. '+str(e)[:130]
+        except Stop as e:
+            if not self.stop.is_set():
+                outcome='blocked'
+                diag.fault('playback',e)
+            reason='Reproducción detenida.' if self.stop.is_set() else str(e).replace('Asistente','Reproductor')
+        except GLib.Error as e:
+            outcome='error'
+            diag.fault('playback.platform',e)
+            reason='Error de GNOME. '+str(e)[:130]
+        except Exception as e:
+            outcome='error'
+            diag.fault('playback',e)
+            reason='No se pudo reproducir. '+str(e)[:130]
         finally:
             self.started=False
             if self.screen:
                 self.release()
                 self.end_zones()
                 self.release_screen(self.screen)
+            diag.end(outcome=outcome,lap=self.lap,part=self.index,held=len(self.held))
             self.show(reason,done=True)
 
     def preflight(self):
@@ -238,11 +262,15 @@ class Playback(CardSession):
         self.screen.call(RD,'NotifyPointerButton' if key in BUTTONS else 'NotifyKeyboardKeycode',
                          V('(oa{sv}iu)',(self.screen.session,{},key,int(down))),timeout=700)
         if not down:self.held.remove(key)
+        label={17:'W',30:'A',31:'S',32:'D',18:'E',35:'H',46:'C',28:'Enter',57:'Space',
+               103:'Up',105:'Left',106:'Right',108:'Down'}.get(key,'other')
+        diag.event('input.sent',device='mouse' if key in BUTTONS else 'keyboard',down=down,
+                   control=(BUTTONS.get(key) or label) if self.structured else None,held=len(self.held))
 
     def release(self):
         for key in reversed(self.held.copy()):
             try:self.button(key,False)
-            except Exception:pass
+            except Exception:diag.fault("input.release")
 
     def motion(self,point,verify=False):
         self.screen.check_focus(self.rect)
@@ -251,6 +279,7 @@ class Playback(CardSession):
         self.screen.call(RD,'NotifyPointerMotionAbsolute',
                          V('(oa{sv}udd)',(self.screen.session,{},self.screen.node,x-ox,y-oy)),timeout=700)
         if verify:
+            diag.event('pointer.target',point=[x-self.rect[1],y-self.rect[2]] if self.structured else None)
             for i in range(10):
                 if self.stop.wait(.009):self.screen.check()
                 ax,ay=self.screen.track('GetPosition')
@@ -301,6 +330,7 @@ class Playback(CardSession):
         """Read the live boss room at the boundary, never latch an earlier zero."""
         if self.held:raise Stop('Hay controles pulsados al terminar el recorrido del jefe.')
         self.skip_zone.clear()
+        diag.event('boss.wait')
         gate=ClearGate('boss')
         first=last=None
         previous=None
@@ -316,6 +346,7 @@ class Playback(CardSession):
             last=now
             if self.paused.is_set():continue
             confirmed=gate.observe(sample)
+            diag.event("boss.sample",hud=sample,confirmed=confirmed)
             if sample==(1,1,0):
                 if first is None:first=now
                 if confirmed and now-first>=1.0:
@@ -337,7 +368,8 @@ class Playback(CardSession):
 
     def offer_on_screen(self,frame):
         reading=read_hud(frame,allow_partial=True)
-        if reading and (reading[:2]!=(3,3) or reading[2] not in (0,None)):return False
+        if reading and (reading[:2]!=(3,3) or reading[2] not in (0,None)):
+            if not offer_header(frame):return False
         # A possible offer is enough to withhold movement. Actual clicks
         # still require the stronger checks in the card monitor.
         return bool(bounds(frame,self.count))
@@ -357,18 +389,22 @@ class Playback(CardSession):
 
     def wait_clear(self,kind):
         """Own the video stream here. No timer expiry releases a combat gate."""
-        gate=ClearGate(kind)
+        gate=ClearGate(kind,holiday_first=self.count==3 and self.index==0)
         self.skip_zone.clear()
         numbered=kind in (1,2)
+        diag.event("zone.wait",gate=kind)
         first=None
         if numbered:
             # Decide before releasing a held key or extending the movement clock.
             # An unrelated or unreadable room must not arm this separator.
             while True:
-                first=read_hud(self.screen.frame(self.rect),allow_partial=True)
+                frame=self.screen.frame(self.rect)
+                first=read_hud(frame,allow_partial=True)
                 if not self.paused.is_set():break
                 self.checkpoint()
-            if not gate.applies(first):return
+            if not gate.applies(first):
+                diag.event('zone.skipped',gate=kind,hud=first)
+                return
         before=time.monotonic()
         old_delay=self.delay
         held=self.held.copy()
@@ -387,22 +423,31 @@ class Playback(CardSession):
                 frame=self.screen.frame(self.rect)
                 reading=read_hud(frame,allow_partial=numbered)
             offer=None
-            if reading is None and (kind=='final' or numbered):
+            # A dimmed HUD can retain a plausible but stale room or enemy
+            # count. Only override it with the English heading and a verified
+            # row on two consecutive frames. The monitor verifies again.
+            overlay=reading is not None and offer_header(frame)
+            if (reading is None or overlay) and (kind=='final' or numbered):
                 # The offer can replace the HUD before the second zero frame.
                 # This is read-only. Only monitor() can click after clearance.
                 row=inspect_cards(frame,self.count,self.order,recover=bool(self.raid and time.monotonic()-before>2))
-                if row and (row.get('partial') or any(c['name']!=UNKNOWN for c in row['cards'])):
+                if row and ((not overlay and row.get('partial')) or any(c['name']!=UNKNOWN for c in row['cards'])):
                     offer=tuple(c['name'] for c in row['cards'])
             if self.paused.is_set():
-                gate=ClearGate(kind)
+                gate=ClearGate(kind,holiday_first=self.count==3 and self.index==0)
                 previous=last_offer=None
                 continue
-            if numbered and offer and offer==last_offer:
+            diag.image_event(frame,'zone.sample',gate=kind,hud=reading,overlay=bool(overlay),
+                             offer=offer,streak=gate.streak,elapsed_ms=round((time.monotonic()-before)*1000))
+            if (numbered or overlay) and offer and offer==last_offer:
                 self.delay=old_delay+time.monotonic()-before
                 self.show('Cartas confirmadas. Final del recorrido.')
                 return True
             last_offer=offer
             if gate.observe(reading,offer):break
+            if kind=='final' and not offer and time.monotonic()-before>4:
+                retry=getattr(self.screen,'retry_capture',None)
+                if retry:retry()
             if reading and reading[1]>1:
                 state='Sala %d/%d'%reading[:2]
                 state+=' · Quedan %d'%reading[2] if reading[2] is not None else ' · Leyendo enemigos'
@@ -412,6 +457,7 @@ class Playback(CardSession):
             if status!=previous:self.show(status)
             previous=status
             self.stop.wait(.15)
+        diag.event("zone.released",gate=kind,manual=self.skip_zone.is_set())
         self.skip_zone.clear()
         self.checkpoint()
         for key in held:
@@ -470,6 +516,7 @@ class Playback(CardSession):
                     self.delay=time.monotonic()-before
                     if not ready:return
                     self.screen.check_focus(self.rect)
+                    self.raid.first_opened=True
                 elif 18 not in self.held:return
             self.button(e[2],op=='KP')
         else:
@@ -492,6 +539,7 @@ class Playback(CardSession):
             try:
                 return self.play_runs()
             except TimedOut:
+                diag.event('raid.timeout',level='warning',lap=self.lap,part=self.index)
                 self.release()
                 self.end_zones()
                 if self.held:raise Stop('No se pudieron soltar todos los controles.')
@@ -508,13 +556,14 @@ class Playback(CardSession):
         before=time.monotonic()-self.delay
         completed=False
         if opening:
-            self.raid.equip(4)
-            if self.raid.slot!=4:raise Stop('No se confirmó la posición 4. Cofre bloqueado.')
+            self.raid.begin_loot()
+            self.raid.equip(self.raid.chest_slot)
+            if self.raid.slot!=self.raid.chest_slot:raise Stop('No se confirmó el equipo CHEST. Cofre bloqueado.')
         else:
             completed=self.raid.loot_result(final)
             if final or completed:
                 self.raid.restore_combat()
-                if self.raid.slot!=1:raise Stop('No se confirmó la posición 1. Ending bloqueado.')
+                if self.raid.slot!=self.raid.raid_slot:raise Stop('No se confirmó el equipo RAID. Ending bloqueado.')
         self.delay=time.monotonic()-before
         self.checkpoint()
         return completed
@@ -522,6 +571,8 @@ class Playback(CardSession):
     def play_runs(self):
         while True:
             self.lap+=1
+            diag.stage(self.lap,0)
+            diag.event('lap.begin',pending_stage=self.pending_stage,offer=self.pending_offer)
             self.delay=0
             start=0
             if self.lap==1 and self.pending_offer:
@@ -539,7 +590,11 @@ class Playback(CardSession):
             lap_start=time.monotonic()-self.delay
             base=lap_start
             for self.index,part in enumerate(self.parts[start:],start):
+                diag.stage(self.lap,self.index)
                 events=part['events']
+                diag.event('stage.begin',duration_us=part['duration'],actions=len(events),
+                           zones=bool(part.get('zones')),markers=part.get('points'),cards=part['cards'],
+                           boss=bool(part.get('bossClear')),automatic_ending=bool(part.get('visualEnding')))
                 marks=part.get('points') or []
                 sequence=list(timeline(events,marks)) if marks else events
                 first_use=last_use=None
@@ -551,10 +606,10 @@ class Playback(CardSession):
                         # The original presses remain editable. They are never
                         # replayed on an unknown result screen or on Next Tier.
                         self.show('Ending · esperando el resultado de la raid…')
-                        first=next(e[0] for e in events if e[1]=='P')
+                        first=next((e[0] for e in events if e[1]=='P'),0)
                         self.wait_until(base+first/1e6)
                         reason=self.raid.wait_result() if self.loop else 'completed'
-                        tail=(part['duration']-events[-1][0])/1e6
+                        tail=(part['duration']-(events[-1][0] if events else 0))/1e6
                         self.raid.restart(reason,tail=tail if reason=='completed' else 0)
                         continue
                 self.show('Jefe · ejecutando el recorrido grabado.' if self.index==self.routes and self.raid else 'Reproduciendo…')
@@ -564,6 +619,10 @@ class Playback(CardSession):
                 if part.get('zones') is True and not separate:self.start_zones(marked=bool(marks))
                 for step,e in enumerate(sequence):
                     self.wait_until(base+e[0]/1e6)
+                    if e[1]!='M' or step%40==0:
+                        diag.event('timeline.step',step=step,action=e[1],expected_us=e[0],
+                                   late_ms=round((time.monotonic()-self.delay-base-e[0]/1e6)*1000,2),
+                                   delay_ms=round(self.delay*1000),held=len(self.held))
                     if step==first_use:self.chest_step(opening=True)
                     if e[1]=='ZONE':
                         zone+=1
@@ -610,7 +669,7 @@ class Playback(CardSession):
                         self.monitor(self.screen,self.rect,during=in_window,
                                      advance=not (self.count==3 and self.index==0),expected=target)
                         if self.raid and final:
-                            self.raid.wait_start(boss=boss)
+                            self.raid.wait_start(boss=boss,holiday=self.count==3)
                             # The next room is already active. The recorded
                             # card interval is only for fixed playback.
                             end=time.monotonic()-self.delay
@@ -621,5 +680,6 @@ class Playback(CardSession):
                 self.wait_until(end)
                 if part.get('bossClear'):self.finish_boss()
                 base=max(end,time.monotonic()-self.delay)
+            diag.event("lap.end",elapsed_s=round(time.monotonic()-lap_start,2))
             if not self.loop:return
             self.wait_until(lap_start+.1)

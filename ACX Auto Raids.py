@@ -16,6 +16,15 @@ def start():
             if version>best and (folder/'app/version.py').is_file():
                 best,app=version,folder/'app'
     sys.path[0]=str(app)
-    runpy.run_path(str(app/('win_host.py' if os.name=='nt' else 'studio.py')),run_name='__main__')
+    import diagnostics
+    diagnostics.start(STORE.parent)
+    diagnostics.event('app.launch',bundled=app==root/'app')
+    try:
+        runpy.run_path(str(app/('win_host.py' if os.name=='nt' else 'studio.py')),run_name='__main__')
+    except Exception as exc:
+        diagnostics.fault('launcher',exc)
+        raise
+    finally:
+        diagnostics.stop()
 
 if __name__=='__main__':start()

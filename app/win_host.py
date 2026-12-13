@@ -1,4 +1,5 @@
 """Desktop bridge for Windows 10/11 with WebView2."""
+import diagnostics as diag
 import json,os,queue,sys,tempfile,threading,time
 from pathlib import Path
 from threading import Thread
@@ -65,7 +66,11 @@ class PlayerWindow:
         return bool((self.take and not self.take.done) or
                     (self.player and self.player.thread.is_alive()))
 
+    def report(self,**msg):
+        GLib.idle_add(lambda:self.send(**msg))
+
     def shortcut(self,action):
+        diag.event('shortcut',action=action)
         if action=='unavailable':
             self.send(kind='message',text='Atajos en Sober no disponibles. Revisa la extensión y el teclado.')
             return
@@ -87,7 +92,9 @@ class PlayerWindow:
     def message(self,msg):
         op=msg.get('op')
         try:
+            if diag.command(self,msg):return
             if op=='load':
+                diag.event('library.load',existing=STATE.exists())
                 self.send(kind='load',value=json.loads(STATE.read_text(encoding='utf-8')) if STATE.exists() else None)
                 self.updater.request('check')
             elif op=='updates':
@@ -100,12 +107,14 @@ class PlayerWindow:
                 if len(text)>35000000:raise ValueError()
                 if STATE.exists():atomic(STATE.with_suffix('.previous.json'),STATE.read_text(encoding='utf-8'))
                 atomic(STATE,text)
+                diag.library(msg['db'])
                 self.send(kind='saved',good=True)
             elif op=='resetWindow':
                 self.target=self.shortcuts.target=None
             elif op=='pickWindow' and not self.busy():
                 self.send(kind='message',text='Esta edición usa Roblox.')
             elif op=='shortcuts':
+                diag.event("shortcut.configure",preset=msg.get("preset") if msg.get("preset") in ("classic","other","off") else "none")
                 if os.getenv('RAID_TEST_ISOLATED')!='1':self.shortcuts.configure(msg.get('preset','classic'))
             elif op=='forgetAccess':
                 if self.busy() or (self.card_session and self.card_session.thread.is_alive()):
@@ -160,10 +169,11 @@ class PlayerWindow:
                             result=inspect_png(path,msg['count'],msg['order'])
                             text='Lectura de la captura. No se ha pulsado nada.' if result else 'No se distingue la fila completa. Usa un PNG de toda el área del juego con los títulos en inglés visibles.'
                         except Exception:
+                            diag.fault("vision.file")
                             text='No se pudo analizar la captura.';result=None
                         GLib.idle_add(lambda:self.send(kind='buffPng',token=token,text=text,result=result))
                     Thread(target=read_cards,daemon=True).start()
-            elif op=='buffStart':
+            elif op in ('buffStart','screenProbe'):
                 from card_session import CardSession
                 if self.card_session and self.card_session.thread.is_alive():
                     self.send(kind='buffLive',token=msg['token'],done=True,text='La sesión anterior aún se está cerrando.')
@@ -171,7 +181,10 @@ class PlayerWindow:
                 if self.busy():
                     self.send(kind='buffLive',token=msg['token'],done=True,text='Termina primero la grabación o la reproducción.')
                     return
-                self.card_session=CardSession(msg['token'],msg['mode'],msg['order'],self.send)
+                if op=='screenProbe':
+                    from win_capture import ScreenProbe as Session
+                else:Session=CardSession
+                self.card_session=Session(msg['token'],msg['mode'],msg['order'],self.send)
                 self.card_session.access=self.access
                 self.card_session.thread.start()
             elif op=='buffStop':
@@ -187,6 +200,7 @@ class PlayerWindow:
                             from vision import scan
                             result=dict(data=scan(path))
                         except Exception:
+                            diag.fault("vision.file")
                             result=dict(status='No se pudo analizar el PNG. Usa una imagen de hasta 10 MB y 12,5 megapíxeles.')
                         GLib.idle_add(lambda:self.send(kind='vision',token=token,**result))
                     Thread(target=read_image,daemon=True).start()
@@ -204,10 +218,11 @@ class PlayerWindow:
                     atomic(path,msg['text'])
                     self.send(kind='message',text='Copia exportada · '+path.name)
         except Exception as exc:
+            diag.fault('host.command',exc)
             if op=='play':
                 error=str(exc) if isinstance(exc,ValueError) else 'Revisa las acciones de la raid y el foco de Roblox.'
                 self.send(kind='player',token=msg.get('token'),done=True,text=error)
-            elif op=='buffStart':self.send(kind='buffLive',token=msg.get('token'),done=True,text='Error al iniciar el asistente de cartas.')
+            elif op in ('buffStart','screenProbe'):self.send(kind='buffLive',token=msg.get('token'),done=True,text='Error al iniciar el asistente de cartas.')
             elif op=='record':self.send(kind='record',token=msg.get('token'),done=True,events=[],reason='No se pudo iniciar la grabación.')
             elif op=='save':self.send(kind='saved',good=False)
             elif op=='load':
@@ -228,6 +243,7 @@ class PlayerWindow:
                 if action:self.shortcut(action)
                 if self.take and not self.take.done:self.take.tick()
         finally:
+            diag.event("window.close")
             if self.take:self.take.finish('Cerrar',False)
             for worker in (self.card_session,self.player):
                 if worker and worker.thread.is_alive():
@@ -235,11 +251,12 @@ class PlayerWindow:
                     worker.thread.join(3)
 
 def main():
+    diag.start(STATE.parent)
     kernel.CreateMutexW.restype=W.HANDLE
     mutex=kernel.CreateMutexW(None,False,'Local\\ACXAutoRaidsCurse')
     if not mutex or C.get_last_error()==183:return
     html=(HERE/'Curse.html').read_text(encoding='utf-8').replace('<html lang="es">','<html lang="es" data-host="windows">',1)
-    window=webview.create_window('ACX Auto Raids · Curse',html=html,js_api=Bridge(),width=1160,height=800,min_size=(670,510))
+    window=webview.create_window('ACX Auto Raids',html=html,js_api=Bridge(),width=1160,height=800,min_size=(670,510))
     bridge=PlayerWindow(window)
     window.events.closed+=closing.set
     webview.start(bridge.serve,gui='edgechromium',private_mode=True)

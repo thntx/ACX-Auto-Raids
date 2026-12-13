@@ -67,7 +67,9 @@ class Updater:
         self.available=None
         self.ready=None
     def request(self,action):
+        import diagnostics as diag
         if not self.lock.acquire(False):return
+        diag.event("update.start",install=action=="install")
         def work():
             msg='Ya tienes la última versión.'
             try:
@@ -81,9 +83,11 @@ class Updater:
                     self.available=latest()
                     if self.available:msg='Ya puedes instalar la versión '+self.available+'.'
             except Exception:
+                diag.fault('update',level='warning')
                 msg=('No se pudo verificar o instalar la actualización. Se conserva tu versión.'
                     if action=='install' else 'No se pudo comprobar GitHub. Puedes seguir usando la aplicación.')
             finally:
                 self.lock.release()
+            diag.event('update.finish',available=self.available,ready=self.ready)
             self.publish(kind='updates',version=VERSION,available=self.available,ready=self.ready,text=msg)
         threading.Thread(target=work,daemon=True).start()

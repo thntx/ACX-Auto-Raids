@@ -1,4 +1,5 @@
 """Local-clock limits. A visible result remains one win until a new raid begins."""
+import diagnostics as diag
 import json
 import os
 import tempfile
@@ -7,9 +8,10 @@ from pathlib import Path
 
 
 class Victories:
-    def __init__(self,path=None,clock=time.time):
-        self.limit=15
-        self.group='standard'
+    def __init__(self,path=None,clock=time.time,*,holiday=False):
+        self.holiday=holiday
+        self.limit=25 if holiday else 15
+        self.group='holiday' if holiday else 'standard'
         self.path=Path(path) if path else None
         self.clock=clock
         self.data={}
@@ -27,7 +29,7 @@ class Victories:
     def _period(self,now):
         # Include the UTC offset so both local hours at the autumn clock
         # change have independently defined boundaries.
-        return time.strftime('%Y-%m-%dT%H%z',time.localtime(now))
+        return time.strftime('%Y-%m-%d' if self.holiday else '%Y-%m-%dT%H%z',time.localtime(now))
 
     def status(self):
         now=self.clock()
@@ -38,7 +40,7 @@ class Victories:
         return count,remaining,time.strftime('%H:%M',time.localtime(now+remaining))
 
     def label(self):
-        return '%d/%d victorias %s'%(self.status()[0],self.limit,'esta hora')
+        return '%d/%d victorias %s'%(self.status()[0],self.limit,'hoy' if self.holiday else 'esta hora')
 
     def _save(self,entry):
         updated={**self.data,self.group:entry}
@@ -53,6 +55,7 @@ class Victories:
                 os.replace(name,self.path)
             finally:Path(name).unlink(missing_ok=True)
         self.data=updated
+        diag.event("victory.count",group=self.group,limit=self.limit,**entry)
 
     def win(self):
         row=self.data.get(self.group,{})

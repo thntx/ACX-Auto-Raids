@@ -1,6 +1,6 @@
 # ACX Auto Raids
 
-Edición de escritorio para **Curse**. Incluye una sola raid con tres etapas, selección de cartas, jefe, cofre y reintento. El recorrido se puede editar o volver a grabar. Las macros normales van en una sección aparte.
+**Curse** incluye un recorrido editable. **Marine, Ninja, Holiday y Ants** se añaden con las grabaciones vacías. Al actualizar, se conservan las grabaciones existentes. Puedes crear otra copia desde **Añadir raid**. Las macros normales van en una sección aparte.
 
 [Descargar la última versión](https://github.com/thntx/ACX-Auto-Raids/releases/latest) · [Historial de versiones](https://github.com/thntx/ACX-Auto-Raids/releases)
 
@@ -9,6 +9,12 @@ Edición de escritorio para **Curse**. Incluye una sola raid con tres etapas, se
 En la [página de versiones](https://github.com/thntx/ACX-Auto-Raids/releases/latest), descarga el archivo que termina en `Windows-x64.exe`. Incluye Python, las dependencias de la aplicación y el modelo de lectura en inglés. Necesita [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
 El ejecutable es experimental. La prueba automática comprueba la interfaz, el proyecto Curse y la lectura de «Open Chest». La partida real en Windows aún está pendiente de prueba.
+
+### Comprobar la captura de Windows
+
+Si el cursor no se mueve durante la primera elección, detén la reproducción con **F9**. Pulsa **Comprobar pantalla** junto a **Mejor buff** y luego **Comprobar**. Vuelve a Roblox en los siguientes 30 segundos, con las cartas visibles. Espera unos segundos y vuelve a la aplicación. La prueba muestra una vista previa del área del juego, el tamaño capturado y los títulos que puede reconocer. No envía controles ni guarda imágenes en disco.
+
+Si la imagen sale negra, coloca Roblox en modo ventana y deja toda la ventana visible. Si la imagen es correcta y se reconocen las cartas, cierra la prueba, vuelve al juego y pulsa **F9** para retomar la elección.
 
 ### Alternativa desde el código fuente en Windows
 
@@ -41,14 +47,36 @@ Abre la aplicación con el lanzador de Python. El archivo HTML solo permite edit
 
 ## Primera partida
 
-1. Pon el juego en inglés y coloca los equipos de combate y de cofre en las posiciones 1 y 4 del selector **Teams**. Equipa el primero.
-2. Entra en Curse City, Tier 14. El programa no cambia de dificultad. Mantén Roblox visible y en primer plano.
-3. Pulsa **F9** para iniciar o detener. **F12** pausa o reanuda. En Linux, acepta el permiso de pantalla si aparece y vuelve al juego.
-4. Si necesitas modificar el recorrido, usa **F8** para iniciar y terminar la grabación. Usa **F3** para marcar las dos esperas entre zonas. Las tres etapas comparten el recorrido. Revisa los movimientos antes de guardar.
+1. Pon el juego en inglés. Pulsa **RAID 1 › CHEST 4** debajo de la secuencia para elegir las posiciones del selector **Teams**, numeradas del 1 al 5 de arriba abajo. Estos ajustes son comunes a las raids. Empieza con el equipo RAID equipado.
+2. Entra en la raid elegida y mantén Roblox visible y en primer plano. Curse está preparado para Curse City en Tier 14. La aplicación no cambia de dificultad.
+3. En las plantillas vacías, graba los tramos con **F8** para iniciar y terminar. Revisa los movimientos antes de guardar. En las raids estándar, las tres etapas comparten el recorrido. Usa **F3** para marcar las dos esperas entre zonas. Holiday tiene dos recorridos, para las salas 1–4 y 5–9, y ofrece tres cartas.
+4. Pulsa **F9** para iniciar o detener. **F12** pausa o reanuda. En Linux, acepta el permiso de pantalla si aparece y vuelve al juego.
 
-El reproductor espera a que se despeje la sala del jefe. Después equipa el equipo 4. Solo pulsa E si lee **Open Chest** dos veces. Si el cofre está fuera de alcance, espera su apertura automática. Para volver al equipo 1 exige un resultado con **Retry**. Si no puede verificarlo, se detiene y conserva el equipo 4. Comprueba el equipo antes de reiniciar manualmente.
+### Cofres
 
-En bucle, reconoce **Out of Time** y **Raid Completed**. Tras pulsar **Retry**, confirma el diálogo si aparece. Si el juego entra directamente en la sala inicial, verifica dos veces los contadores antes de moverse. Si la partida quedó en **Retry Raid**, F9 puede reanudar desde el diálogo. Cuenta hasta **15 victorias por hora local**. Al alcanzar el límite espera antes del siguiente Retry hasta la hora en punto. Las derrotas no suman. La detección visual puede fallar con efectos, menús superpuestos o cambios del juego. Comprueba las primeras vueltas. Usa la aplicación únicamente donde se permita la automatización.
+Graba la **E** del primer cofre en **Cofres**. El reproductor espera a que se despeje la sala del jefe y equipa CHEST. Pulsa E solo si lee **Open Chest** dos veces. Si el cofre está fuera de alcance, espera su apertura automática. Para volver a RAID exige un resultado con **Retry**. Si no puede verificarlo, se detiene y conserva CHEST. Comprueba el equipo antes de reiniciar manualmente.
+
+**Key Chest** se activa por separado para cada raid y empieza desactivado. Cada apertura consume **una Raid Key**. Deja que el programa gestione el segundo cofre sin grabar sus teclas.
+
+Tras la primera E y el cierre de la recompensa, el reproductor pulsa **H** y busca **Raid Key** en la cuadrícula visible de **Inventory**. No escribe en el buscador ni desplaza la lista. Si no ve la llave, omite el segundo cofre. Si la reconoce, cierra el inventario con H, mantiene **A** durante 0,25 segundos y comprueba el aviso de apertura. Solo entonces pulsa **E** una vez. No repite esa pulsación si el resultado tarda en aparecer.
+
+### Reintentos y límites
+
+Deja **Ending** vacío para que se gestione el reintento al grabar la E del cofre. En bucle, se reconocen **Out of Time** y **Raid Completed**. Tras pulsar **Retry**, se confirma el diálogo si aparece. Si el juego entra directamente en la sala inicial, se verifican dos veces los contadores antes de moverse. Si la partida quedó en **Retry Raid**, F9 puede reanudar desde el diálogo.
+
+Las raids estándar comparten el límite de **15 victorias por hora local**. Al alcanzarlo, la aplicación espera hasta la hora en punto antes del siguiente Retry. Holiday se detiene al llegar a **25 victorias al día** y no tiene límite horario. Las derrotas no suman.
+
+La detección visual puede fallar con efectos, menús superpuestos o cambios del juego. Comprueba las primeras vueltas. Usa la aplicación únicamente donde se permita la automatización.
+
+## Registro de diagnóstico
+
+El registro local está activo desde el arranque en Windows y Linux. Si se atasca la partida, pulsa **F9** para detener la reproducción. Abre **Registro** en la barra lateral o al terminar una reproducción y pulsa **Exportar ZIP**. Si la aplicación se cerró, vuelve a abrirla y exporta el informe. Puedes revisarlo antes de compartirlo. La aplicación no lo envía automáticamente.
+
+El archivo `resumen.txt` recoge sesiones, avisos y últimos cambios. La carpeta `registros` contiene una línea JSON por evento, con hora UTC, sesión, número de evento y milisegundos desde el arranque. Cuando procede, incluye vuelta y tramo, empezando por el tramo 0. Cada diez segundos de actividad del reproductor o del lector de cartas se registra en qué funciones se encuentra. Si hubo un error, `ultimo-error.jsonl` conserva hasta 1.500 eventos de contexto, incluido el error. Algunos pueden repetirse en el historial.
+
+El informe incluye información técnica del sistema y la aplicación, ajustes de raid, tiempos de movimiento, acciones enviadas por el reproductor, posiciones de clic dentro del juego, cambios de foco, calidad de captura, contadores, cartas reconocidas y su prioridad, equipos, cofres, reintentos y errores. No contiene imágenes, el texto libre leído en pantalla, los nombres de las ventanas ni los archivos de proyectos. Durante una grabación se registran el estado, los marcadores y el total de acciones, sin copiar las pulsaciones grabadas.
+
+Se conservan hasta diez archivos de 4 MiB y el contexto del último error. Están en `%LOCALAPPDATA%\acx-auto-raids\logs` o `~/.local/share/acx-auto-raids/logs`. Si el programa se cierra de forma abrupta, los últimos eventos pendientes de escritura podrían faltar. Para investigar un incidente, conviene exportar el informe al terminar.
 
 ## Actualizaciones y datos
 
