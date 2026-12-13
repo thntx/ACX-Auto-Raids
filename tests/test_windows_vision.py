@@ -79,6 +79,7 @@ class WindowsVision(unittest.TestCase):
         point=(410,250)
         screenpoint=(self.rect[1]+point[0],self.rect[2]+point[1])
         self.native.cursor.return_value=screenpoint
+        self.native.cursor.side_effect=iter([(0,0)]+[screenpoint]*12)
         self.desktop.frame=Mock(return_value=self.game)
         def click(attempt):
             return self.desktop.click_card(self.rect,self.game.size,point,lambda im:True,attempt)
@@ -87,8 +88,8 @@ class WindowsVision(unittest.TestCase):
             self.native.u.SetCursorPos.assert_called_once_with(*screenpoint)
             self.native.move_pointer.assert_not_called()
             self.assertTrue(click(1))
-            self.native.move_pointer.assert_called_once_with(
-                *self.cap.normalised_point(screenpoint,self.desktop.origin,self.desktop.size))
+            self.native.u.SetCursorPos.assert_called_once_with(*screenpoint)
+            self.native.move_pointer.assert_not_called()
             self.native.game_under_pointer.assert_called_with(self.rect[0],screenpoint)
             self.assertEqual([c.args for c in self.native.send.call_args_list],[(272,True),(272,False)]*2)
             self.native.send.reset_mock()
@@ -99,6 +100,7 @@ class WindowsVision(unittest.TestCase):
             self.assertFalse(self.desktop.pressed)
 
     def test_changed_offer_cancels_retry(self):
+        self.native.cursor.return_value=(0,0)
         self.desktop.frame=Mock(return_value=self.game)
         with patch('card_session.V',lambda sig,values:values):
             self.assertFalse(self.desktop.click_card(self.rect,self.game.size,(400,230),lambda im:False,1))

@@ -58,7 +58,24 @@ def validate(parts):
             else:held.remove(key)
         if held:raise ValueError('Falta soltar un control.')
         marks=part.get('points')
-        if part.get('stageStops') and (not isinstance(marks,list) or len(marks)!=2
+        waits=part.get('waitRules')
+        if 'waitRules' in part:
+            standard=part.get('stageStops')
+            routes=3 if standard else 2
+            if (not part['cards'] or index>=routes or len(parts)!=routes+3
+                or not isinstance(waits,list) or not waits or not isinstance(marks,list)
+                or len(waits)!=len(marks) or len(waits)>65000 or 'zoneLimits' in part
+                or 'pointRules' in part or not (standard or part.get('finalClear'))):
+                raise ValueError('Puntos de espera no válidos.')
+            first,last=(1,3) if standard else ((1,4) if index==0 else (5,9))
+            room=first
+            for rule in waits:
+                if (not isinstance(rule,list) or len(rule)!=2 or any(type(n)!=int for n in rule)
+                    or rule[0]!=room or room>last or not 0<=rule[1]<=99):
+                    raise ValueError('Revisa la sala y los enemigos del punto de espera.')
+                if rule[1]==0:room+=1
+            if room!=last+1:raise ValueError('Puntos de espera no válidos.')
+        elif part.get('stageStops') and (not isinstance(marks,list) or len(marks)!=2
                                     or not all(type(t)==int and 0<t<prev for t in marks)):
             raise ValueError('El recorrido requiere dos separadores entre movimientos.')
         if 'zoneLimits' in part:
@@ -70,7 +87,7 @@ def validate(parts):
             if (not isinstance(marks,list) or not events or not marks
                 or part.get('zones') is not True
                 or not all(type(t)==int and 0<=t<=prev for t in marks)
-                or sorted(set(marks))!=marks):
+                or sorted(marks if waits else set(marks))!=marks):
                 raise ValueError('Puntos de espera no válidos.')
             mouse=set()
             for item in timeline(events,marks):
@@ -104,7 +121,7 @@ def timeline(events,marks):
     for t in marks[pos:]:yield (t,'ZONE')
 
 
-def route_suffix(part,cut):
+def route_suffix(part,cut,*,passed=None):
     """Use a private first-lap timeline. A key crossing a stop resumes for its remainder."""
     held={}
     stream=timeline(part['events'],[cut])
@@ -115,11 +132,14 @@ def route_suffix(part,cut):
         # validate() excludes markers in mouse drags.
     events=[[0,'KP',key] for key in held]
     events.extend([t-cut,*action] for t,*action in stream)
-    if not events:raise Stop('No hay movimientos después del separador. Revisa el final del tramo.')
+    if not events and passed is None:raise Stop('No hay movimientos después del separador. Revisa el final del tramo.')
     points=part['points']
-    marks=[t-cut for t in points if t>cut]
+    marks=([t-cut for t in points if t>cut] if passed is None else
+           [t-cut for t in points[passed:]])
     result=dict(part,events=events,duration=part['duration']-cut,points=marks or None,zones=bool(marks))
-    if part.get('stageStops'):
+    if passed is not None:
+        result['waitRules']=part['waitRules'][passed:]
+    elif part.get('stageStops'):
         result['zoneOffset']=points.index(cut)+1
     if 'pointRules' in part:
         rules=result.pop('pointRules')
@@ -128,12 +148,22 @@ def route_suffix(part,cut):
     return result
 
 
+def room_suffix(part,room):
+    # Partial checks never complete a room. Several rooms can end at the
+    # same action, so preserve the remaining rules at the cut timestamp.
+    for index,(target,limit) in enumerate(part['waitRules']):
+        if target==room-1 and not limit:
+            return route_suffix(part,part['points'][index],passed=index+1)
+    return part
+
+
 def holiday_part(part,room):
     """Keep the first possible movement in the live room, including partial waits."""
     if not part['events']:
         raise Stop('Holiday · falta grabar el recorrido de la sala %d.'%room)
     first,last=(1,4) if room<=4 else (5,9)
     if room==first:return part
+    if part.get("waitRules"):return room_suffix(part,room)
     # Assign unnamed full stops backwards. A final separator with no movement
     # after it can belong to the last room. A partial wait does not end a room.
     rules=part.get('pointRules',{})
@@ -553,7 +583,8 @@ class Playback(CardSession):
         part=self.parts[index]
         if not part.get('stageStops') or not part.get('events'):
             raise Stop('Revisa el recorrido y los dos separadores de la etapa detectada.')
-        if room>1:part=route_suffix(part,part['points'][room-2])
+        if room>1:
+            part=room_suffix(part,room) if part.get('waitRules') else route_suffix(part,part['points'][room-2])
         if not stage:
             # The three paths are identical. Resolve the real stage after
             # the cards, before deciding between Next Stage and Fight Boss.
@@ -618,7 +649,7 @@ class Playback(CardSession):
         numbered=kind in (1,2)
         guard=None
         if point is not None or numbered:
-            totals=(3,) if numbered else ((4,9) if self.index==0 else (5,9))
+            totals=(3,) if numbered or self.count==2 else ((4,9) if self.index==0 else (5,9))
             guard=getattr(self,'checkpoint_hud',None)
             if not guard or guard.totals!=totals:
                 guard=self.checkpoint_hud=CheckpointHUD(totals)
@@ -895,10 +926,11 @@ class Playback(CardSession):
                         continue
                 self.show('Jefe · ejecutando el recorrido grabado.' if self.index==self.routes and self.raid else 'Reproduciendo…')
                 rules=part.get('pointRules')
+                waits=part.get('waitRules')
                 separate=part.get('stageStops')
                 zone=part.get('zoneOffset',0) if part is resumed else 0
                 early_cards=False
-                if part.get('zones') is True and not separate and not rules:self.start_zones(marked=bool(marks))
+                if part.get('zones') is True and not separate and not rules and not waits:self.start_zones(marked=bool(marks))
                 for step,e in enumerate(sequence):
                     self.wait_until(base+e[0]/1e6)
                     if e[1]!='M' or step%40==0:
@@ -908,8 +940,10 @@ class Playback(CardSession):
                     if step==first_use:self.chest_step(opening=True)
                     if e[1]=='ZONE':
                         zone+=1
-                        if separate or rules:
-                            if separate:
+                        if waits or separate or rules:
+                            if waits:
+                                early_cards=self.wait_clear('point',waits[zone-1])
+                            elif separate:
                                 limit=part.get('zoneLimits',[0,0])[zone-1]
                                 early_cards=self.wait_clear(zone,[zone,limit]) if limit else self.wait_clear(zone)
                             else:
@@ -929,9 +963,9 @@ class Playback(CardSession):
                             if self.chest_step(final=final_use):break
                 final=separate or part.get('finalClear')
                 if marks or final:self.end_zones()
-                if final and not early_cards:self.wait_clear('final')
+                if final and not waits and not early_cards:self.wait_clear('final')
                 end=base+part['duration']/1e6
-                if early_cards:end-=max(0,events[-1][0]-e[0])/1e6
+                if early_cards and events:end-=max(0,events[-1][0]-e[0])/1e6
                 if self.watcher:
                     # Keep watching the last zone through the planned wait.
                     # Only one consumer reads PipeWire at a time.
@@ -945,7 +979,7 @@ class Playback(CardSession):
                 if part['cards']:
                     if final:
                         # Even a new recording with a zero tail needs a card window.
-                        end=max(end,base+(e[0] if early_cards else events[-1][0])/1e6+3)
+                        end=max(end,base+(e[0] if early_cards else events[-1][0] if events else 0)/1e6+3)
                     def in_window():
                         self.checkpoint()
                         return bool(self.raid and final) or time.monotonic()<end+self.delay

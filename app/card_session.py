@@ -188,6 +188,13 @@ class Desktop:
         if observer:observer(visible)
         return visible
 
+    def click_card(self,rect,frame_size,pt,verify,attempt):
+        self.card_attempt=attempt
+        try:
+            return self.click(rect,frame_size,pt,verify)
+        finally:
+            self.card_attempt=None
+
     def click(self,rect,frame_size,pt,verify):
         diag.event('click.request',point=pt,size=frame_size,frame=getattr(self,'log_frame',None))
         ok=self._click(rect,frame_size,pt,verify)
@@ -212,9 +219,19 @@ class Desktop:
                 if not verify(self.frame(rect)):return False
                 self.check_focus(rect)
                 if snapshot!=tuple(rect):return False
-            diag.event('click.move',attempt=attempt+1)
-            self.call(RD,'NotifyPointerMotionAbsolute',motion)
-            self.stop.wait(.105)
+            # Hovering can shift the measured centre by a few pixels.
+            # Keep the pointer still if it already meets the click tolerance.
+            stationary=False
+            if getattr(self,'card_attempt',None) is not None:
+                ax,ay=self.track('GetPosition')
+                stationary=max(abs(ax-gx),abs(ay-gy))<=5
+                self.click_point=(round(gx),round(gy))
+            if stationary:
+                diag.event('cards.stationary',attempt=self.card_attempt+1)
+            else:
+                diag.event('click.move',attempt=attempt+1)
+                self.call(RD,'NotifyPointerMotionAbsolute',motion)
+                self.stop.wait(.105)
             self.check_focus(rect)
             if snapshot!=tuple(rect) or not verify(self.frame(rect)):return False
             self.check_focus(rect)
@@ -259,14 +276,19 @@ def same_row(a,b):
                for x,y in zip(a['cards'],b['cards']))
 
 
-def card_point(result,boxes,attempt):
-    # Alternate inside the same card if the game ignored the initial click.
-    i=result['chosen']
-    card=result['cards'][i]
-    if attempt==0:return card['x'],card['y']
-    l,r,b=boxes[i]
-    f,g=(.64,.20) if attempt==1 else (.35,.33)
-    return round(l+f*(r-l)),round(b-g*(r-l))
+def refined_offer(before,after):
+    """Allow an unreadable title to resolve, without replacing any known card."""
+    if not before or not after or len(before['cards'])!=len(after['cards']):return False
+    return all((a['name']==UNKNOWN or a['name']==b['name']) and
+               abs(a['x']-b['x'])<=a['width']*.18 and
+               abs(a['y']-b['y'])<=a['width']*.18 and
+               abs(a['width']-b['width'])<=a['width']*.16
+               for a,b in zip(before['cards'],after['cards']))
+
+
+def card_point(result):
+    card=result['cards'][result['chosen']]
+    return card['x'],card['y']
 
 
 def same_button(a,b):
@@ -394,8 +416,8 @@ class CardSession:
             if mode=='chosen':
                 if boxes:
                     missing=0
-                    if now-clicked_at<1.6:continue
-                    if attempts>=3 or now-since>12:
+                    if now-clicked_at<.85:continue
+                    if attempts>=5:
                         if now-clicked_at<4:continue
                         if getattr(self,'raid',None) and self.loop:
                             if not notified:
@@ -405,18 +427,18 @@ class CardSession:
                             continue
                         raise Stop('La oferta sigue abierta. No se confirmó la elección en Roblox.')
                     again=inspect_cards(frame,self.count,self.order,boxes,recover=integrated)
-                    if not same_offer(pending,again):
+                    if not refined_offer(pending,again):
                         prev=None
                         continue
                     if not same_row(prev,again):
                         prev=again
                         continue
-                    pt=card_point(again,boxes,attempts)
-                    if attempts==2 and hasattr(screen,'click_card'):
-                        # The centre and description did not respond. Try
-                        # the artwork inside the same verified card.
-                        l,r,b=boxes[again['chosen']]
-                        pt=((l+r)//2,round(b-.94*(r-l)))
+                    # A newly readable buff may itself win. Re-rank only
+                    # after two matching reads, then verify once more at click.
+                    if not same_offer(pending,again):
+                        diag.image_event(frame,'cards.refined',previous=pending['chosen'],chosen=again['chosen'])
+                    pending=again
+                    pt=card_point(again)
                     self.show('La carta sigue visible. Reintentando · '+again['cards'][again['chosen']]['name'])
                     if self.press_card(screen,rect,frame,again,pt,during,attempts):
                         attempts+=1
@@ -474,12 +496,12 @@ class CardSession:
                 if partial_streak<3 or now-seen_since<3:continue
                 self.show('Oferta estable · aplicando la prioridad de carta desconocida.')
             card=result['cards'][result['chosen']]
-            if self.press_card(screen,rect,frame,result,card_point(result,boxes,0),during):
+            if self.press_card(screen,rect,frame,result,card_point(result),during):
                 self.show('Clic enviado · '+card['name']+' · esperando el cierre de la oferta.',result=result)
                 pending=result
                 attempts=1
                 notified=False
-                mode='chosen';since=clicked_at=phase_start=clock();missing=0
+                mode='chosen';clicked_at=phase_start=clock();missing=0
                 rearm=clicked_at+3
             prev=None
 
@@ -489,11 +511,11 @@ class CardSession:
         def confirm(new):
             if new.size!=frame.size:return False
             current=inspect_cards(new,self.count,self.order,recover=bool(during and getattr(self,'raid',None)))
-            if result.get('partial') and not (current and current.get('partial')):return False
+            if not current or result['chosen']!=current['chosen']:return False
             if not same_row(result,current):
                 # A hover can enlarge a card. Accept the identical offer
                 # only while the intended point is well inside that card.
-                if not same_offer(result,current):return False
+                if not refined_offer(result,current):return False
                 i=result['chosen']
                 card=current['cards'][i]
                 l,r,b=bounds(new,self.count)[i]

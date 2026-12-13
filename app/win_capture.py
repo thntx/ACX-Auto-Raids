@@ -94,13 +94,6 @@ class WindowsDesktop(Desktop):
         finally:
             self.verified_click=False
 
-    def click_card(self,rect,frame_size,pt,verify,attempt):
-        self.card_attempt=attempt
-        try:
-            return self.click(rect,frame_size,pt,verify)
-        finally:
-            self.card_attempt=None
-
     def track(self,method):
         if method=='GetPosition':return cursor()
         raise ValueError(method)

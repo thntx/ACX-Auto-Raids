@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JNdf9zUbo1lMA9y/uHza7JiRNVyoOCJtbtDkMGyYK14='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oLt0fDm3Mz8J2KPZ13JS1/4+TfN8yelIEJJOfOG1H3g='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ACX Auto Raids</title><style>:root{--ink:#1d2338;--sub:#677087;--rule:#e4e6f0;--accent:#5d4ce3;--soft:#efedff;--base:#f6f7fb;--bg:white}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:14px/1.45 "Ubuntu Sans","Noto Sans",system-ui,sans-serif;background:var(--base);display:flex;min-height:100vh;--rail:216px}
@@ -256,6 +256,12 @@ html[data-theme=dark] #hero .square:hover{background:#ffffff24}
 @media(max-height:680px){#rail .brand{height:60px}#rail .new{margin-bottom:10px}.railfoot button{height:31px}}
 @media(max-height:560px){#rail{overflow-y:auto}#rail .library{min-height:104px}}
 html[data-theme=dark] .part.chosen{background:#292546;color:#d6ceff}
+
+.stageStop .stopKind{font-size:12px;opacity:.92}
+.stageStop.fixedStop .editStop{color:inherit;border-color:currentColor;background:transparent}
+html[data-theme=dark] .stageStop.fixedStop .editStop{background:#13332f;border-color:#377569;color:#91e7cf}
+.roomWarning{margin:0 12px 12px}
+@media(max-width:850px){.stageStop .stopKind{display:none}.stageStop .stopLine{margin:0}}
 </style><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNjQgNjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJsIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YzY5ZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM1MDQyZGIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNyIgZmlsbD0idXJsKCNsKSIvPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Im05IDQ1IDE4LTMxIDEzIDIyaC05bC00LTctOSAxNnptMjQtMjAgNi0xMCAxOCAzMEgyNWw1LThoMTN6Ii8+PC9zdmc+Cg=="></head>
 <body><aside id="rail"></aside><main><div id="updateBanner" role="status" hidden></div><header id="top"></header><article><section id="hero"></section><div id="parts"></div><section id="editor"></section></article></main>
 <dialog id="modal"></dialog><div role="status" id="toast"></div><input hidden type="file" id="file" accept=".json,.macro"><script>const curseProject={"name":"Curse","mode":"standard","theme":"curse","rooms":3,"id":"curse","parts":[{"moves":[[0,"KP",30],[1520893,"KR",30],[1639104,"KP",17],[1970013,"KR",17],[2026383,"KP",30],[2714217,"KR",30],[2814778,"KP",17],[3063532,"KR",17],[3140778,"KP",30],[3861210,"KR",30],[3906545,"KP",17],[4271665,"KR",17],[4334905,"KP",30],[4766475,"KR",30],[4885256,"KP",32],[5652319,"KR",32],[5829634,"KP",17],[8668120,"KR",17],[8859456,"KP",30],[11229652,"KR",30],[11587685,"KP",31],[16256157,"KR",31],[16576147,"KP",30],[18593609,"KR",30],[19025424,"KP",17],[28549183,"KR",17],[28911992,"KP",31],[29562418,"KR",31],[29904539,"KP",30],[31462439,"KR",30],[31586694,"KP",17],[32697067,"KR",17],[32913416,"KP",31],[33239685,"KR",31],[33429351,"KP",32],[33976908,"KR",32],[34086631,"KP",17],[38062468,"KR",17],[38062468,"KP",32],[38562468,"KR",32]],"cards":[[0,"P","abs",1351,557,"Left"],[105083,"R","abs",1351,557,"Left"],[1108308,"M","abs",1353,553],[1118930,"M","abs",1353,551],[1126947,"M","abs",1354,549],[1129273,"M","abs",1354,547],[1164977,"M","abs",1354,546],[1168491,"M","abs",1355,546],[1172764,"M","abs",1355,545],[1212786,"M","abs",1356,544],[1230536,"M","abs",1357,541],[1250391,"M","abs",1358,540],[1265174,"M","abs",1359,537],[1298262,"M","abs",1365,530],[1327158,"M","abs",1371,516],[1327158,"M","abs",1373,513],[1359412,"M","abs",1376,503],[1359412,"M","abs",1379,498],[1360354,"M","abs",1380,497],[1373670,"M","abs",1381,494],[1382910,"M","abs",1383,490],[1385444,"M","abs",1384,489],[1393541,"M","abs",1386,487],[1397134,"M","abs",1387,484],[1419095,"M","abs",1389,479],[1419095,"M","abs",1390,477],[1429736,"M","abs",1391,475],[1446319,"M","abs",1393,467],[1448121,"M","abs",1393,466],[1460503,"M","abs",1395,464],[1460503,"M","abs",1396,463],[1479963,"M","abs",1397,459],[1479963,"M","abs",1398,457],[1490671,"M","abs",1398,455],[1503883,"M","abs",1401,446],[1513675,"M","abs",1403,440],[1524534,"M","abs",1404,437],[1534645,"M","abs",1406,433],[1534645,"M","abs",1409,425],[1555396,"M","abs",1411,417],[1555396,"M","abs",1411,415],[1564283,"M","abs",1413,411],[1564283,"M","abs",1415,408],[1575114,"M","abs",1416,400],[1575114,"M","abs",1417,399],[1586139,"M","abs",1419,395],[1586139,"M","abs",1420,393],[1603371,"M","abs",1425,381],[1615449,"M","abs",1426,378],[1620872,"M","abs",1428,377],[1622367,"M","abs",1429,374],[1631126,"M","abs",1430,374],[1635151,"M","abs",1430,372],[1645190,"M","abs",1430,371],[1663044,"M","abs",1432,368],[1674950,"M","abs",1433,367],[1676519,"M","abs",1434,364],[1688428,"M","abs",1434,362],[1697969,"M","abs",1437,359],[1698169,"M","abs",1437,357],[1707496,"M","abs",1438,356],[1708161,"M","abs",1440,354],[1719906,"M","abs",1441,353],[1727648,"M","abs",1442,350],[1729052,"M","abs",1442,349],[1740085,"M","abs",1443,347],[1748286,"M","abs",1443,346],[1756987,"M","abs",1444,344],[1767429,"M","abs",1444,343],[1778736,"M","abs",1445,338],[1792200,"M","abs",1446,337],[1800095,"M","abs",1446,336],[1821005,"M","abs",1447,331],[1832903,"M","abs",1448,330],[1848503,"M","abs",1449,328],[1864046,"M","abs",1449,326],[1864046,"M","abs",1450,326],[1871955,"M","abs",1450,325],[1880147,"M","abs",1450,323],[1886546,"M","abs",1450,322],[1900650,"M","abs",1451,321],[1915410,"M","abs",1451,320],[1915410,"M","abs",1452,318],[1925040,"M","abs",1452,315],[1925040,"M","abs",1452,314],[1934343,"M","abs",1452,313],[1946255,"M","abs",1453,305],[1955388,"M","abs",1453,303],[1968345,"M","abs",1455,297],[1989589,"M","abs",1455,292],[2008471,"M","abs",1455,286],[2020540,"M","abs",1455,284],[2032819,"M","abs",1455,281],[2053191,"M","abs",1455,278],[2061345,"M","abs",1455,277],[2069378,"M","abs",1455,276],[2083878,"M","abs",1455,275],[2106025,"M","abs",1455,274],[2278924,"M","abs",1455,268],[2286245,"M","abs",1455,267],[2298522,"M","abs",1455,265],[2306857,"M","abs",1455,264],[2506057,"M","abs",1455,262],[2516897,"M","abs",1455,260],[2517974,"M","abs",1455,258],[2528303,"M","abs",1455,256],[2528528,"M","abs",1455,255],[2547948,"M","abs",1455,250],[2578755,"M","abs",1455,244],[2578755,"M","abs",1455,243],[2712970,"M","abs",1454,242],[2727759,"M","abs",1454,239],[2751130,"M","abs",1454,237],[2762349,"M","abs",1453,235],[2762954,"M","abs",1453,234],[2772060,"M","abs",1451,232],[2782739,"M","abs",1451,230],[2939020,"M","abs",1450,228],[2939020,"M","abs",1450,227],[2954632,"M","abs",1449,225],[2958542,"M","abs",1449,224],[2978443,"M","abs",1448,223],[2992099,"M","abs",1448,222],[2996706,"M","abs",1448,221],[3010506,"M","abs",1447,221],[3023521,"M","abs",1447,220],[3056395,"P","abs",1447,220,"Left"],[3134259,"R","abs",1447,220,"Left"],[3208155,"M","abs",1447,218],[3218168,"M","abs",1446,213],[3234445,"M","abs",1445,212],[3265893,"P","abs",1445,212,"Left"],[3343065,"R","abs",1445,212,"Left"],[3437073,"P","abs",1445,212,"Left"],[3524973,"R","abs",1445,212,"Left"],[3608584,"P","abs",1445,212,"Left"],[3705505,"R","abs",1445,212,"Left"]],"lead":[[7150409,"M","abs",1523,256],[7160568,"M","abs",1504,278],[7170825,"M","abs",1496,285],[7170825,"M","abs",1494,289],[7170825,"M","abs",1493,290],[7180442,"M","abs",1484,301],[7191878,"M","abs",1469,320],[7201651,"M","abs",1465,325],[7211354,"M","abs",1457,334],[7211354,"M","abs",1451,340],[7211354,"M","abs",1450,341],[7225036,"M","abs",1438,350],[7235205,"M","abs",1432,353],[7245601,"M","abs",1430,354],[7263860,"M","abs",1428,355],[7263860,"M","abs",1427,355],[7273549,"M","abs",1424,359],[7283547,"M","abs",1421,361],[7283547,"M","abs",1418,365],[7288144,"M","abs",1415,371],[7299463,"M","abs",1400,389],[7309404,"M","abs",1390,401],[7309404,"M","abs",1384,407],[7322150,"M","abs",1370,422],[7332532,"M","abs",1345,450],[7332532,"M","abs",1339,456],[7353484,"M","abs",1322,470],[7383650,"M","abs",1300,496],[7404701,"M","abs",1287,509],[7420584,"M","abs",1277,522],[7435468,"M","abs",1269,532],[7435981,"M","abs",1269,533],[7446491,"M","abs",1268,534],[7456480,"M","abs",1268,535],[7581846,"M","abs",1268,545],[7592507,"M","abs",1268,549],[7602149,"M","abs",1264,563],[7602149,"M","abs",1263,570],[7622657,"M","abs",1261,588],[7632626,"M","abs",1260,591],[7715008,"M","abs",1268,593],[7725634,"M","abs",1272,594],[7744459,"M","abs",1281,592],[7755816,"M","abs",1293,585],[7756907,"M","abs",1298,580],[7766546,"M","abs",1300,580],[7778543,"M","abs",1309,575],[7787370,"M","abs",1314,570],[7808739,"M","abs",1324,566],[7808739,"M","abs",1328,565],[7819721,"M","abs",1333,563],[7831199,"M","abs",1337,561],[7842657,"M","abs",1339,560],[7844907,"M","abs",1340,559],[7847006,"M","abs",1341,559],[7854159,"M","abs",1341,558],[7968695,"M","abs",1342,558],[7981191,"M","abs",1344,558],[7992655,"M","abs",1347,558],[7992655,"M","abs",1349,557],[8000000,"M","abs",1351,557]],"wait":15000000,"tail":3000000,"link":false,"zonePoints":[23787303,33976908],"cuts":[23787303]},{"moves":[[0,"KP",30],[1169001,"KR",30],[1310783,"KP",17],[1645740,"KR",17],[1698460,"KP",30],[2382502,"KR",30],[2437364,"KP",17],[2662397,"KR",17],[2662415,"KP",30],[3580908,"KR",30],[3641232,"KP",17],[3777919,"KR",17],[3831859,"KP",30],[4482509,"KR",30],[4520814,"KP",17],[5004965,"KR",17],[5386960,"KP",32],[6134009,"KR",32],[6377140,"KP",17],[9292539,"KR",17],[9630902,"KP",30],[12047788,"KR",30],[12367236,"KP",31],[17227077,"KR",31],[17331921,"KP",30],[19239712,"KR",30],[19347884,"KP",17],[28756992,"KR",17],[29742779,"KP",31],[30128845,"KR",31],[30542052,"KP",30],[32243678,"KR",30],[32402510,"KP",17],[33486580,"KR",17],[33861483,"KP",31],[34273344,"KR",31],[34425095,"KP",32],[34950346,"KR",32],[35073427,"KP",17],[38916378,"KR",17],[38916378,"KP",32],[39416378,"KR",32]],"cards":[[0,"P","abs",1368,553,"Left"],[111482,"R","abs",1368,553,"Left"],[1571587,"M","abs",1369,548],[1580794,"M","abs",1372,545],[1580794,"M","abs",1372,544],[1591805,"M","abs",1373,543],[1591805,"M","abs",1373,542],[1601053,"M","abs",1374,540],[1607410,"M","abs",1376,539],[1610034,"M","abs",1376,537],[1630754,"M","abs",1377,536],[1647168,"M","abs",1378,535],[1662857,"M","abs",1378,534],[1665562,"M","abs",1378,533],[1692806,"M","abs",1380,531],[1692806,"M","abs",1380,530],[1702251,"M","abs",1381,528],[1702251,"M","abs",1381,526],[1706496,"M","abs",1382,526],[1718725,"M","abs",1384,522],[1718725,"M","abs",1385,521],[1729274,"M","abs",1386,519],[1729274,"M","abs",1387,518],[1729885,"M","abs",1387,515],[1740148,"M","abs",1389,513],[1749396,"M","abs",1390,509],[1749396,"M","abs",1391,506],[1757205,"M","abs",1393,504],[1769851,"M","abs",1396,497],[1770604,"M","abs",1397,493],[1790776,"M","abs",1401,484],[1790776,"M","abs",1403,482],[1811252,"M","abs",1405,472],[1821638,"M","abs",1408,468],[1821638,"M","abs",1408,464],[1840400,"M","abs",1412,447],[1852348,"M","abs",1414,446],[1852348,"M","abs",1415,442],[1863420,"M","abs",1417,438],[1876306,"M","abs",1418,431],[1876306,"M","abs",1420,428],[1886963,"M","abs",1421,426],[1886963,"M","abs",1422,422],[1917473,"M","abs",1428,402],[1927180,"M","abs",1431,389],[1927180,"M","abs",1435,381],[1937401,"M","abs",1435,380],[1937401,"M","abs",1435,378],[1937401,"M","abs",1436,376],[1948787,"M","abs",1438,370],[1959679,"M","abs",1439,366],[1959679,"M","abs",1440,363],[1968222,"M","abs",1441,361],[1968222,"M","abs",1441,360],[1991340,"M","abs",1443,353],[2011543,"M","abs",1445,340],[2021846,"M","abs",1448,332],[2030392,"M","abs",1448,330],[2039978,"M","abs",1448,327],[2050810,"M","abs",1448,321],[2050810,"M","abs",1448,319],[2063391,"M","abs",1448,317],[2073647,"M","abs",1448,315],[2081802,"M","abs",1448,314],[2081802,"M","abs",1448,313],[2082763,"M","abs",1448,312],[2101664,"M","abs",1448,310],[2101664,"M","abs",1448,309],[2115821,"M","abs",1448,308],[2116215,"M","abs",1448,304],[2142315,"M","abs",1448,297],[2142315,"M","abs",1448,295],[2162715,"M","abs",1448,287],[2181342,"M","abs",1448,285],[2183394,"M","abs",1448,284],[2198091,"M","abs",1448,283],[2203439,"M","abs",1448,282],[2214457,"M","abs",1447,281],[2214457,"M","abs",1447,280],[2234590,"M","abs",1447,277],[2254208,"M","abs",1447,274],[2268316,"M","abs",1447,273],[2370670,"M","abs",1446,268],[2379706,"M","abs",1446,262],[2390031,"M","abs",1446,259],[2391084,"M","abs",1446,258],[2401897,"M","abs",1446,257],[2401897,"M","abs",1446,254],[2422774,"M","abs",1446,251],[2422774,"M","abs",1446,249],[2440361,"M","abs",1446,245],[2458216,"M","abs",1446,241],[2481814,"M","abs",1446,238],[2493517,"M","abs",1446,236],[2502109,"M","abs",1446,235],[2851402,"M","abs",1447,233],[2865402,"M","abs",1448,226],[2875246,"M","abs",1448,224],[2875246,"M","abs",1448,223],[2961311,"P","abs",1448,223,"Left"],[3049416,"R","abs",1448,223,"Left"],[3071697,"M","abs",1450,215],[3091696,"M","abs",1453,203],[3093578,"M","abs",1453,199],[3103169,"M","abs",1454,199],[3134908,"P","abs",1454,199,"Left"],[3229312,"R","abs",1454,199,"Left"],[3334039,"P","abs",1454,199,"Left"],[3405743,"R","abs",1454,199,"Left"],[3427416,"M","abs",1458,203],[3436598,"M","abs",1461,206],[3445921,"M","abs",1468,212],[3454699,"M","abs",1469,214],[3487608,"M","abs",1469,216],[3509917,"M","abs",1472,222],[3514693,"P","abs",1472,222,"Left"],[3519993,"M","abs",1472,225],[3526596,"M","abs",1472,226],[3598500,"R","abs",1472,226,"Left"],[3622901,"M","abs",1473,227],[3681330,"P","abs",1473,227,"Left"],[3767425,"R","abs",1473,227,"Left"],[3888770,"P","abs",1473,227,"Left"],[3967899,"R","abs",1473,227,"Left"]],"lead":[[10747621,"M","abs",1450,220],[10767549,"M","abs",1456,227],[10777398,"M","abs",1478,271],[10777398,"M","abs",1486,290],[10805913,"M","abs",1494,318],[10818509,"M","abs",1498,331],[10837679,"M","abs",1500,337],[10838470,"M","abs",1501,338],[10849066,"M","abs",1501,340],[10870051,"M","abs",1507,355],[10870051,"M","abs",1509,361],[10890415,"M","abs",1518,376],[10910675,"M","abs",1534,405],[10931759,"M","abs",1541,423],[10943217,"M","abs",1547,435],[10963500,"M","abs",1551,449],[10974264,"M","abs",1552,452],[10982784,"M","abs",1555,461],[11016062,"M","abs",1565,483],[11016062,"M","abs",1568,491],[11035855,"M","abs",1576,506],[11062500,"M","abs",1576,507],[11141859,"M","abs",1581,531],[11151362,"M","abs",1585,544],[11161025,"M","abs",1585,547],[11161025,"M","abs",1585,550],[11163317,"M","abs",1585,551],[11172855,"M","abs",1585,552],[11367931,"M","abs",1581,553],[11382130,"M","abs",1570,553],[11382130,"M","abs",1567,553],[11382771,"M","abs",1564,554],[11391845,"M","abs",1555,554],[11402951,"M","abs",1536,554],[11412499,"M","abs",1526,556],[11423991,"M","abs",1507,558],[11437961,"M","abs",1494,560],[11447926,"M","abs",1491,560],[11448020,"M","abs",1489,560],[11469983,"M","abs",1484,560],[11490910,"M","abs",1481,560],[11626999,"M","abs",1477,560],[11627394,"M","abs",1476,560],[11647462,"M","abs",1471,560],[11647462,"M","abs",1465,559],[11657458,"M","abs",1457,559],[11657737,"M","abs",1450,559],[11667440,"M","abs",1448,559],[11680089,"M","abs",1439,557],[11680089,"M","abs",1433,557],[11680089,"M","abs",1426,557],[11699196,"M","abs",1408,555],[11711142,"M","abs",1402,553],[11729271,"M","abs",1396,553],[11740460,"M","abs",1393,553],[11748975,"M","abs",1390,553],[11749736,"M","abs",1389,553],[11763217,"M","abs",1385,553],[11774053,"M","abs",1384,553],[11790110,"M","abs",1382,553],[11866934,"M","abs",1380,553],[11876089,"M","abs",1379,553],[11876089,"M","abs",1378,553],[11891930,"M","abs",1377,553],[11969206,"M","abs",1376,553],[11980319,"M","abs",1374,553],[11980319,"M","abs",1373,553],[11982252,"M","abs",1372,553],[11992439,"M","abs",1369,553],[12000000,"M","abs",1368,553]],"wait":19000000,"tail":3000000,"link":true},{"moves":[[0,"KP",30],[1227120,"KR",30],[1338663,"KP",17],[1627931,"KR",17],[1688516,"KP",30],[2500105,"KR",30],[2562715,"KP",17],[2817443,"KR",17],[2862435,"KP",30],[3622740,"KR",30],[3631362,"KP",17],[4278221,"KR",17],[4985760,"KP",30],[5188813,"KR",30],[5302220,"KP",32],[6008498,"KR",32],[6231093,"KP",17],[9043592,"KR",17],[9956728,"KP",30],[12374567,"KR",30],[13511150,"KP",31],[18666087,"KR",31],[18768154,"KP",30],[20830168,"KR",30],[21067179,"KP",17],[31154254,"KR",17],[31441113,"KP",31],[32088432,"KR",31],[32391494,"KP",30],[34135899,"KR",30],[34293610,"KP",17],[35633636,"KR",17],[36115850,"KP",31],[36445966,"KR",31],[36689184,"KP",32],[37137135,"KR",32],[37462312,"KP",17],[41987550,"KR",17],[41987550,"KP",32],[42487550,"KR",32]],"cards":[[0,"P","abs",1332,597,"Left"],[135087,"R","abs",1332,597,"Left"],[892324,"M","abs",1333,597],[909978,"M","abs",1334,597],[919878,"M","abs",1335,597],[936211,"M","abs",1336,597],[944452,"M","abs",1337,596],[957648,"M","abs",1337,595],[965405,"M","abs",1338,595],[987428,"M","abs",1339,592],[999091,"M","abs",1339,591],[999834,"M","abs",1339,590],[1007537,"M","abs",1340,589],[1010719,"M","abs",1340,588],[1041247,"M","abs",1343,582],[1041247,"M","abs",1344,580],[1059056,"M","abs",1350,568],[1070929,"M","abs",1351,566],[1083164,"M","abs",1353,560],[1102927,"M","abs",1357,553],[1113234,"M","abs",1360,549],[1113234,"M","abs",1361,548],[1127275,"M","abs",1363,543],[1127275,"M","abs",1366,539],[1137001,"M","abs",1367,537],[1157592,"M","abs",1373,529],[1181013,"M","abs",1387,508],[1192037,"M","abs",1390,502],[1203339,"M","abs",1395,494],[1212855,"M","abs",1398,489],[1222815,"M","abs",1399,486],[1234898,"M","abs",1402,481],[1234898,"M","abs",1403,478],[1254106,"M","abs",1407,471],[1254106,"M","abs",1408,469],[1275364,"M","abs",1413,461],[1293987,"M","abs",1421,448],[1296347,"M","abs",1423,444],[1306105,"M","abs",1425,441],[1315855,"M","abs",1429,435],[1327082,"M","abs",1431,431],[1327082,"M","abs",1432,430],[1327082,"M","abs",1434,427],[1335630,"M","abs",1435,426],[1345854,"M","abs",1440,419],[1356792,"M","abs",1442,414],[1356892,"M","abs",1443,412],[1367612,"M","abs",1444,408],[1377861,"M","abs",1449,401],[1387196,"M","abs",1452,396],[1398370,"M","abs",1456,391],[1398370,"M","abs",1457,387],[1410153,"M","abs",1458,386],[1410153,"M","abs",1458,385],[1410153,"M","abs",1460,382],[1420811,"M","abs",1461,380],[1420811,"M","abs",1461,379],[1420811,"M","abs",1463,375],[1428960,"M","abs",1465,373],[1441606,"M","abs",1466,370],[1449032,"M","abs",1470,364],[1450974,"M","abs",1474,359],[1461999,"M","abs",1475,358],[1461999,"M","abs",1475,357],[1482739,"M","abs",1479,348],[1494568,"M","abs",1480,347],[1502428,"M","abs",1487,335],[1513826,"M","abs",1490,330],[1534767,"M","abs",1494,321],[1544253,"M","abs",1495,314],[1554856,"M","abs",1499,307],[1554856,"M","abs",1499,305],[1555429,"M","abs",1500,304],[1564717,"M","abs",1500,302],[1575733,"M","abs",1501,301],[1586857,"M","abs",1502,296],[1586857,"M","abs",1503,293],[1606791,"M","abs",1505,286],[1618276,"M","abs",1507,277],[1618326,"M","abs",1508,273],[1627878,"M","abs",1509,268],[1627878,"M","abs",1511,265],[1635832,"M","abs",1511,263],[1648204,"M","abs",1514,254],[1671149,"M","abs",1516,247],[1699481,"M","abs",1516,240],[1725704,"M","abs",1516,238],[1794556,"M","abs",1516,236],[1807742,"M","abs",1515,234],[1818085,"M","abs",1514,233],[1825952,"M","abs",1514,231],[1847248,"M","abs",1514,230],[1859523,"M","abs",1514,229],[1870171,"M","abs",1513,229],[1949246,"M","abs",1512,229],[1963248,"M","abs",1511,227],[2146751,"M","abs",1510,227],[2176648,"M","abs",1509,227],[2208876,"M","abs",1508,227],[2222946,"M","abs",1507,227],[2242058,"M","abs",1505,227],[2263955,"M","abs",1504,227],[2283231,"M","abs",1503,227],[2306316,"M","abs",1500,229],[2328399,"M","abs",1496,230],[2341223,"M","abs",1495,230],[2350447,"M","abs",1495,231],[2358955,"M","abs",1494,231],[2387907,"M","abs",1493,232],[2395603,"M","abs",1492,232],[2474256,"M","abs",1490,232],[2486880,"M","abs",1489,232],[2507619,"M","abs",1488,233],[2514083,"M","abs",1487,233],[2534918,"M","abs",1485,233],[2549251,"M","abs",1483,233],[2549251,"M","abs",1481,233],[2559116,"M","abs",1480,233],[2566981,"M","abs",1475,232],[2578132,"M","abs",1471,231],[2578644,"M","abs",1469,230],[2597529,"M","abs",1465,230],[2597529,"M","abs",1465,229],[2607104,"M","abs",1464,229],[2608519,"M","abs",1463,229],[2633139,"M","abs",1462,228],[2672596,"M","abs",1461,228],[2695092,"M","abs",1461,227],[2716975,"M","abs",1460,227],[2730926,"M","abs",1459,225],[2753455,"M","abs",1459,224],[2753455,"M","abs",1458,224],[2763116,"M","abs",1458,223],[2785416,"M","abs",1457,222],[2805266,"M","abs",1457,221],[2814191,"M","abs",1456,221],[2826032,"M","abs",1456,220],[2841288,"M","abs",1455,219],[2847589,"M","abs",1455,218],[2921408,"P","abs",1455,218,"Left"],[3055846,"R","abs",1455,218,"Left"],[3118222,"P","abs",1455,218,"Left"],[3222069,"R","abs",1455,218,"Left"],[3304135,"P","abs",1455,218,"Left"],[3394269,"R","abs",1455,218,"Left"],[3472024,"P","abs",1455,218,"Left"],[3561477,"R","abs",1455,218,"Left"],[3648812,"P","abs",1455,218,"Left"],[3730394,"R","abs",1455,218,"Left"],[4034608,"M","abs",1459,218],[4052283,"M","abs",1461,218]],"lead":[[15326538,"M","abs",1467,261],[15326538,"M","abs",1467,266],[15336904,"M","abs",1465,273],[15345748,"M","abs",1462,281],[15356813,"M","abs",1460,287],[15369441,"M","abs",1460,289],[15379194,"M","abs",1459,289],[15387564,"M","abs",1459,290],[15407758,"M","abs",1457,291],[15407758,"M","abs",1457,293],[15421054,"M","abs",1457,294],[15439997,"M","abs",1454,298],[15439997,"M","abs",1454,299],[15449430,"M","abs",1454,300],[15449430,"M","abs",1453,302],[15462085,"M","abs",1453,304],[15476798,"M","abs",1451,309],[15491115,"M","abs",1451,311],[15491351,"M","abs",1451,312],[15500538,"M","abs",1451,313],[15512119,"M","abs",1451,315],[15522108,"M","abs",1450,320],[15543061,"M","abs",1448,327],[15562995,"M","abs",1446,347],[15577797,"M","abs",1444,357],[15587230,"M","abs",1444,360],[15594757,"M","abs",1443,366],[15606132,"M","abs",1442,371],[15630002,"M","abs",1439,379],[15631488,"M","abs",1437,386],[15639876,"M","abs",1437,388],[15640799,"M","abs",1435,392],[15650046,"M","abs",1433,397],[15651036,"M","abs",1432,402],[15664654,"M","abs",1431,408],[15673056,"M","abs",1429,410],[15685688,"M","abs",1427,418],[15718557,"M","abs",1420,435],[15728847,"M","abs",1417,445],[15737313,"M","abs",1413,456],[15758972,"M","abs",1405,477],[15758972,"M","abs",1402,481],[15758972,"M","abs",1400,484],[15766424,"M","abs",1399,487],[15788603,"M","abs",1392,498],[15788603,"M","abs",1391,500],[15799788,"M","abs",1388,506],[15809352,"M","abs",1384,513],[15828220,"M","abs",1377,525],[15828220,"M","abs",1376,528],[15840169,"M","abs",1375,529],[15840169,"M","abs",1373,531],[15851125,"M","abs",1368,536],[15851125,"M","abs",1368,538],[15852878,"M","abs",1367,540],[15863462,"M","abs",1366,543],[15863462,"M","abs",1362,547],[15872755,"M","abs",1361,551],[15885344,"M","abs",1353,565],[15885344,"M","abs",1352,567],[15910115,"M","abs",1346,581],[15910115,"M","abs",1343,584],[15910610,"M","abs",1343,585],[15920895,"M","abs",1342,585],[15920895,"M","abs",1342,588],[15927343,"M","abs",1340,588],[15941195,"M","abs",1339,590],[15941195,"M","abs",1338,590],[15947543,"M","abs",1337,591],[15971140,"M","abs",1334,594],[15981125,"M","abs",1333,595],[15981578,"M","abs",1333,596],[16000000,"M","abs",1332,597]],"wait":23000000,"tail":5678111,"link":true},{"moves":[[0,"KP",31],[2330270,"KR",31],[2391807,"KP",32],[4392696,"KR",32],[4666251,"KP",30],[5280829,"KR",30],[5620993,"KP",17],[9611898,"KR",17]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[[0,"KP",18],[104915,"KR",18]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[[0,"P","abs",1609,727,"Left"],[135246,"R","abs",1609,727,"Left"],[1021763,"M","abs",1604,717],[1052152,"M","abs",1599,709],[1055777,"M","abs",1598,709],[1075396,"M","abs",1593,701],[1095111,"M","abs",1585,694],[1104381,"M","abs",1580,690],[1114411,"M","abs",1579,689],[1134371,"M","abs",1574,684],[1141588,"M","abs",1569,681],[1161460,"M","abs",1566,678],[1182038,"M","abs",1563,676],[1186228,"M","abs",1563,675],[1189381,"M","abs",1562,674],[1206748,"M","abs",1559,670],[1215973,"M","abs",1558,669],[1217818,"M","abs",1557,668],[1236854,"M","abs",1551,663],[1240026,"M","abs",1549,661],[1261412,"M","abs",1548,659],[1263191,"M","abs",1546,658],[1272203,"M","abs",1546,657],[1275491,"M","abs",1545,656],[1290358,"M","abs",1543,652],[1295038,"M","abs",1542,650],[1301989,"M","abs",1539,648],[1309747,"M","abs",1538,646],[1312411,"M","abs",1536,644],[1332344,"M","abs",1533,641],[1352581,"M","abs",1532,639],[1356609,"M","abs",1531,639],[1375570,"M","abs",1530,637],[1380068,"M","abs",1529,637],[1395949,"M","abs",1527,635],[1400769,"M","abs",1526,634],[1419370,"M","abs",1525,633],[1442586,"M","abs",1524,632],[1501416,"M","abs",1520,630],[1523708,"M","abs",1516,629],[1544896,"M","abs",1515,629],[1923509,"P","abs",1515,629,"Left"],[2060640,"R","abs",1515,629,"Left"],[2198384,"M","abs",1619,325],[2207211,"M","abs",1608,322],[2220341,"M","abs",1601,318],[2232277,"M","abs",1576,311],[2242359,"M","abs",1547,302],[2242359,"M","abs",1521,294],[2253106,"M","abs",1514,292],[2253106,"M","abs",1504,290],[2253106,"M","abs",1496,288],[2263031,"M","abs",1486,284],[2263031,"M","abs",1470,281],[2284284,"M","abs",1450,276],[2294782,"M","abs",1441,271],[2294782,"M","abs",1438,269],[2316031,"M","abs",1433,266],[2316031,"M","abs",1431,265],[2317704,"M","abs",1430,262],[2325232,"M","abs",1428,260],[2327350,"M","abs",1427,259],[2339065,"M","abs",1427,258],[2348722,"M","abs",1425,254],[2359218,"M","abs",1424,253],[2369362,"M","abs",1424,250],[2378811,"M","abs",1424,246],[2382736,"M","abs",1424,245],[2392225,"M","abs",1424,243],[2394639,"M","abs",1424,242],[2416868,"M","abs",1424,236],[2426444,"M","abs",1424,235],[2426444,"M","abs",1424,234],[2426444,"M","abs",1424,233],[2447419,"M","abs",1423,231],[2462391,"M","abs",1422,228],[2520522,"M","abs",1423,226],[2538658,"M","abs",1424,223],[2541032,"M","abs",1424,222],[2560575,"M","abs",1424,218],[2596165,"M","abs",1427,216],[2617443,"M","abs",1433,211],[2634961,"M","abs",1436,209],[2667327,"M","abs",1441,207],[2668960,"M","abs",1443,207],[2686775,"M","abs",1446,207],[2738756,"M","abs",1446,206],[2777519,"M","abs",1446,205],[2795797,"M","abs",1447,200],[2819295,"M","abs",1448,196],[2850698,"M","abs",1448,193],[3013796,"M","abs",1448,192],[3095181,"M","abs",1448,190],[3189825,"P","abs",1448,190,"Left"],[3318844,"R","abs",1448,190,"Left"],[3495463,"M","abs",1445,215],[3532436,"M","abs",1445,262],[3532436,"M","abs",1447,282],[3555044,"M","abs",1454,331],[3574255,"M","abs",1469,374],[3594414,"M","abs",1475,394],[3607529,"M","abs",1476,405],[3630061,"M","abs",1484,439],[3640145,"M","abs",1486,451],[3670184,"M","abs",1495,491],[3701489,"M","abs",1500,524],[3701489,"M","abs",1500,528],[3711124,"M","abs",1501,540],[3720392,"M","abs",1501,543],[3742336,"M","abs",1503,567],[3751528,"M","abs",1505,578],[3761293,"M","abs",1505,579],[3763574,"M","abs",1506,586],[3784387,"M","abs",1506,593],[3784387,"M","abs",1508,598],[3794783,"M","abs",1508,599],[3804695,"M","abs",1508,600],[3876212,"M","abs",1508,604],[3899082,"M","abs",1509,610],[3999575,"M","abs",1509,615],[4019011,"M","abs",1509,618],[4043411,"M","abs",1509,619],[4450905,"P","abs",1509,619,"Left"],[4562141,"R","abs",1509,619,"Left"]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false}],"autoCards":true,"loop":true};
@@ -349,6 +355,18 @@ const defaultBuffs = ["Elemental Fury","Overload","Giant Slayer","Showdown","Fin
 ;
 'use strict';
 const labelsByLanguage={
+ "Intermedia":["Intermediate", "Intermèdia"],
+ "Fin de sala":["Room clear", "Fi de sala"],
+ "Espera intermedia":["Intermediate wait", "Espera intermèdia"],
+ "Añadir espera intermedia":["Add intermediate wait", "Afegeix una espera intermèdia"],
+ "Revisa el límite de enemigos.":["Check the enemy limit.", "Revisa el límit d'enemics."],
+ "El fin de sala debe ir después de las esperas intermedias.":["Move the room clear checkpoint after the intermediate waits.", "Situa el final de sala després de les esperes intermèdies."],
+ "Coloca la espera antes del fin de esa sala.":["Place the wait before that room's clear checkpoint.", "Posa l'espera abans del final de la sala."],
+ "Esta espera requiere 0 enemigos. Puedes moverla sin cambiar el límite.":["This checkpoint waits for 0 enemies. You can move it, and its limit stays at zero.", "Aquesta espera requereix 0 enemics. Pots moure-la sense canviar-ne el límit."],
+ "Avanza cuando queden estos enemigos o menos. La sala siempre termina con otra espera a cero.":["Continue at this many enemies or fewer. A separate checkpoint waits for zero at the end of the room.", "Avança quan quedin aquests enemics o menys. Una altra espera al final de la sala sempre exigeix zero enemics."],
+ "Recoloca la espera de la sala":["Move the checkpoint for room", "Mou l'espera de la sala"],
+ "antes de continuar. Las salas deben estar en orden.":["before continuing. Rooms must be in order.", "abans de continuar. Les sales han d'estar en ordre."],
+ "Ir a la espera":["Go to checkpoint", "Ves a l'espera"],
  "Espacio":["Space", "Espai"],
  "Intro":["Enter", "Retorn"],
  "Mayús":["Shift", "Maj"],
@@ -557,9 +575,9 @@ const labelsByLanguage={
  "Dividir y fusionar pasos":["Split and merge steps", "Divideix i fusiona passos"],
  "Usa las tijeras de la fila para obtener dos mitades editables. La pausa anterior queda en la primera mitad. Si dos pasos seguidos mantienen la misma tecla, pulsa Fusionar en el segundo para sumar sus duraciones y quitar la pausa. También puedes volver a unir las mitades creadas con las tijeras. Un separador entre los pasos impide fusionarlos. Usa Deshacer para recuperar el estado anterior.":["The scissors split a row into two editable halves. The first keeps the initial delay. If consecutive steps hold the same key, choose Merge on the second to add the durations and remove the gap. This also rejoins split steps. Move any checkpoint between the steps first. Undo restores the previous state.", "Les tisores creen dues meitats editables. La primera conserva la pausa anterior. Si dos passos seguits mantenen la mateixa tecla, prem Fusiona al segon per sumar les durades i treure la pausa. També pots tornar a unir les meitats d'un pas. Mou primer els separadors que hi hagi entremig. Desfés recupera l'estat anterior."],
  "Raids por tramos":["Raid segments", "Raids per trams"],
- "En Recorrido ×3 graba una vez y termina la toma antes de las cartas. Arrastra los dos separadores entre los movimientos. Antes de las cartas se comprueba que la zona esté despejada. En Holiday graba las salas 1–4 y 5–9. Los separadores admiten un máximo de enemigos. Graba el acercamiento al jefe en Jefe. Después de su derrota se gestionan los equipos, los cofres y el reintento automáticamente.":["In Route ×3, record once and stop before the cards. Drag the two checkpoints between movements. ACX checks that the zone is clear before the cards. In Holiday, record rooms 1–4 and 5–9. You can set enemy limits at checkpoints. Record the approach to the boss in Boss. After the fight, ACX handles teams, chests and retries.", "A Recorregut ×3, grava una vegada i atura't abans de les cartes. Arrossega els dos separadors entre els moviments. Abans de les cartes es comprova que la zona estigui buida. A Holiday grava les sales 1–4 i 5–9. Pots indicar un límit d'enemics als separadors. Grava l'aproximació al cap a Cap. Després del combat, ACX gestiona els equips, els cofres i el reintent."],
+ "En Recorrido ×3 graba una vez. En Holiday graba las salas 1–4 y 5–9. Cada sala tiene un fin de sala obligatorio a cero enemigos. Mueve los separadores que falten desde el final del tramo. Graba el acercamiento al jefe en Jefe. Después se gestionan los cofres y el reintento automáticamente.":["Record Route ×3 once. In Holiday, record rooms 1–4 and 5–9. Every room has a required checkpoint at zero enemies. Move any missing checkpoints from the end of the route. Record the approach in Boss. Chests and retries are automatic.", "Grava el Recorregut ×3 una vegada. A Holiday grava les sales 1–4 i 5–9. Cada sala té un final obligatori amb zero enemics. Mou els separadors que faltin des del final del tram. Grava l’aproximació al cap a Cap. Els cofres i els reintents són automàtics."],
  "Ritmo y puntos de espera":["Pacing and checkpoints", "Ritme i punts d'espera"],
- "Pausa cambia el intervalo de los movimientos de esta raid. Los separadores sustituyen ese intervalo. Usa las banderas para añadir puntos en Holiday y pulsa en el límite para ajustarlo. Al final se comprueba que la sala esté vacía. Puedes cambiar la prioridad de las cartas desde el lápiz del nombre de la raid.":["Delay sets the default gap between movements. Checkpoints replace that gap. Use the flags to add checkpoints in Holiday and select a limit to change it. ACX checks the last room is clear. Use the pencil by the raid name to change card priority.", "Pausa ajusta l'interval entre moviments. Els separadors substitueixen aquest interval. Fes servir les banderes per afegir punts a Holiday i prem el límit per ajustar-lo. Al final es comprova que la sala estigui buida. El llapis del nom de la raid permet canviar la prioritat de les cartes."],
+ "La bandera de una acción añade una espera intermedia. Elige la sala y el máximo de enemigos. Mueve los separadores arrastrándolos o editando su posición. La última espera de cada sala siempre exige cero enemigos.":["Use the flag on an action to add an intermediate wait. Choose a room and enemy limit. Drag checkpoints or edit their position. The last wait in each room always requires zero enemies.", "La bandera d’una acció afegeix una espera intermèdia. Tria la sala i el límit d’enemics. Arrossega els separadors o edita’n la posició. L’última espera de cada sala sempre exigeix zero enemics."],
  "Reproducción":["Playback", "Reproducció"],
  "Pon la ventana del juego en primer plano. Al iniciar una raid se comprueban la etapa y la sala para retomar desde el primer movimiento compatible. Usa la pausa para volver al instante exacto. Cambiar de ventana detiene la reproducción. En Macros, Vista previa simula la secuencia dentro del editor.":["Keep the game in the foreground. ACX checks the stage and room to resume from the earliest matching movement. Pause to resume at the exact same instant. Switching windows stops playback. In Macros, Preview simulates the sequence in the editor.", "Mantén el joc en primer pla. ACX comprova l'etapa i la sala per reprendre des del primer moviment compatible. Fes servir la pausa per tornar a l'instant exacte. Canviar de finestra atura la reproducció. A Macros, la vista prèvia simula la seqüència a l'editor."],
  "No grabes datos privados. Usa las automatizaciones solo donde estén permitidas. Roblox prohíbe los programas que juegan por el usuario.":["Do not record private information. Use automation only where permitted. Roblox prohibits programs that play for the user.", "No gravis dades privades. Fes servir automatitzacions només on estiguin permeses. Roblox prohibeix els programes que juguen en lloc de l'usuari."],
@@ -574,7 +592,7 @@ const labelsByLanguage={
  "Revisa el paso dividido antes de insertar.":["Check the split step before inserting.", "Revisa el pas dividit abans d'inserir."],
  "Recorrido":["Route", "Recorregut"],
  "Pulsa":["Press", "Prem"],
- "al final de la primera zona y de la segunda. La tercera zona se comprueba al final.":["at the end of zones one and two. The last zone is checked automatically.", "al final de la primera zona i de la segona. La tercera es comprova al final."],
+ "al final de cada sala.":["at the end of each room.", "al final de cada sala."],
  "para marcar dónde esperar si quedan enemigos.":["to mark where to wait if enemies remain.", "per marcar on cal esperar si queden enemics."],
  "Grabar macro ·":["Record macro ·", "Grava una macro ·"],
  "Grabar toma completa ·":["Record full take ·", "Grava una presa completa ·"],
@@ -614,7 +632,7 @@ const labelsByLanguage={
  "Los puntos nuevos esperan a que queden 0 enemigos.":["New checkpoints wait for zero enemies.", "Els punts nous esperen que quedin 0 enemics."],
  "Si sustituyes la grabación, se guarda una copia de la anterior en la biblioteca.":["Replacing the recording saves a copy of the previous version in the library.", "Si substitueixes la gravació, se'n desa una còpia anterior a la biblioteca."],
  "Espera final ·":["Final delay ·", "Pausa final ·"],
- "Al insertar se conservan los dos separadores actuales. Puedes moverlos después.":["Inserting keeps the two current checkpoints. You can move them later.", "En inserir es conserven els dos separadors actuals. Els pots moure després."],
+ "Al insertar se conservan los separadores actuales. Puedes moverlos después.":["Existing checkpoints are kept when inserting. You can move them later.", "Es conserven els separadors actuals. Els pots moure després."],
  "Al insertar se conservan las acciones que vienen después.":["Inserting keeps all subsequent actions.", "En inserir es conserven les accions posteriors."],
  "Sustituir raid completa":["Replace full raid", "Substitueix la raid sencera"],
  "Sustituir macro":["Replace macro", "Substitueix la macro"],
@@ -1284,10 +1302,16 @@ function validate(p){
        T('Revisa la sala y los enemigos del punto de espera.'))
    }
   }
+  if(s.waitRules!==undefined){
+   ok(i<routeCount(p)&&Array.isArray(s.waitRules)&&Array.isArray(s.zonePoints)&&
+      s.waitRules.length===s.zonePoints.length&&s.waitRules.length<=65000&&
+      s.waitRules.every(r=>Array.isArray(r)&&r.length===2&&roomNumbers(p,i).includes(r[0])&&
+        Number.isInteger(r[1])&&r[1]>=0&&r[1]<=99),T('Revisa los puntos de espera de la etapa.'))
+  }
   if(s.zonePoints!=null){
    const a=s.zonePoints;
-   ok(Array.isArray(a)&&a.every((t,j)=>us(t)&&t<=lengthUs(clip(p,i))&&(!j||t>a[j-1]))&&
-      JSON.stringify(normalizePoints(a,clip(p,i)))===JSON.stringify(a),T('Revisa los puntos de espera de la etapa.'));
+   ok(Array.isArray(a)&&a.every((t,j)=>us(t)&&t<=lengthUs(clip(p,i))&&(!j||(s.waitRules?t>=a[j-1]:t>a[j-1])))&&
+      JSON.stringify(normalizePoints(a,clip(p,i)))===JSON.stringify([...new Set(a)]),T('Revisa los puntos de espera de la etapa.'));
   }
  });
  ok(us(total(p)));
@@ -1381,7 +1405,7 @@ function detachStage(q,i){
  s.link=false;
 }
 
-// Standard raids repeat the same route and its two checkpoints three times.
+// Standard raids repeat one route with its checkpoints three times.
 const sharedRoute=q=>q.mode==='standard'&&!q.single;
 const routeEditor=(q,i)=>sharedRoute(q)&&i===0;
 const editorParts=q=>q.single?[0]:sharedRoute(q)?[0,3]:[0,1,2];
@@ -1398,7 +1422,7 @@ function schedulePart(q,i){
  const s=q.parts[i],moves=clip(q,i),points=stagePoints(q,i);
  const gaps=new Map(),placed=new Map(),rules={},out=[];
  let prev=0,now=0,j=0;
- const marks=points||[];
+ const marks=[...new Set(points||[])];
  function place(t,when){
   placed.set(t,when);
   if(s.pointRules?.[t])rules[when]=s.pointRules[t]
@@ -1421,7 +1445,7 @@ function schedulePart(q,i){
    // Distinct markers in one idle interval must remain ordered.
    let at=gate&&paced(q)?now:Math.max(now,begin-(g.begin-t));
    if(k)at=Math.max(at,placed.get(marks[k-1])+1);
-   if(sharedRoute(q))at=Math.max(at,1);
+
    place(t,at);begin=Math.max(begin,at)
   }
   gaps.set(g.begin,{gap:begin-now,gate:gate?j-1:null,ordinary,first:!out.length});
@@ -1435,6 +1459,7 @@ function schedulePart(q,i){
  const part={...s,link:false,moves:out,tail:0};
  if(points)part.zonePoints=points.map(t=>placed.get(t));
  if(s.pointRules)part.pointRules=rules;
+ if(section(q,i).waitRules)part.waitRules=section(q,i).waitRules;
  if(i<routeCount(q)){
   part.lead=[];part.cards=[];part.wait=0
  }
@@ -1463,42 +1488,58 @@ function gapDialog(){
 function pacingButton(){
  return btn('pace',T('Pausa · ')+(paced(p)?num(normalGap(p),6)+' s':T('Grabada')),'paceBtn','clock',T('Pausa entre movimientos'))
 }
-function chooseStops(moves,specified=[]){
- const end=lengthUs(moves);
- if(!end)return [];
- const valid=t=>t>0&&t<end;
- const stops=normalizePoints((specified||[]).filter(valid),moves).filter(valid).slice(0,2);
- if(stops.length===2)return stops;
- const boundaries=groups(moves).map(r=>r.begin+r.duration).filter(valid);
- const nearest=(a,at)=>a.reduce((x,y)=>Math.abs(at-y)<Math.abs(at-x)?y:x,a[0]);
- // Prefer a boundary at about one third and two thirds of the route.
- // A long continuous key hold can contain both separators.
- const targets=[end/3,2*end/3];
- if(stops.length===1&&stops[0]<end/2)targets.reverse();
- for(const target of targets){
-  if(stops.length===2)break;
-  const choices=boundaries.filter(t=>!stops.includes(t));
-  if(choices.length)stops.push(nearest(choices,target));
+// The same action boundary can end several rooms. Keep a rule per marker,
+// including when multiple markers have the exact same timestamp.
+const roomNumbers=(q,i)=>sharedRoute(q)?[1,2,3]:i===0?[1,2,3,4]:[5,6,7,8,9];
+function roomEntries(s){
+ return (s.zonePoints||[]).map((t,j)=>({t,room:s.waitRules[j][0],limit:s.waitRules[j][1]}))
+}
+function storeRooms(s,entries){
+ // Keep newly appended room endings below existing ones at the same time.
+ entries.sort((a,b)=>a.t-b.t);
+ s.zonePoints=entries.map(e=>e.t);
+ s.waitRules=entries.map(e=>[e.room,e.limit]);
+ delete s.pointRules;
+}
+function prepareRooms(q,i){
+ const s=q.parts[i],end=lengthUs(s.moves);
+ if(!s.moves.length){
+  delete s.zonePoints;delete s.waitRules;delete s.pointRules;return
  }
- if(stops.length<2){
-  const cuts=[0,...stops,end].sort((a,b)=>a-b);
-  const midpoints=cuts.slice(1).map((b,j)=>[b-cuts[j],Math.round((cuts[j]+b)/2)]).sort((a,b)=>b[0]-a[0]).map(r=>r[1]);
-  const preferred=stops.length?midpoints:[Math.round(end/3),Math.round(2*end/3)];
-  for(const t of [...preferred.map(v=>normalizePoints([v],moves)[0]),...normalizePoints(moves.filter(e=>e[1]==='P').map(e=>e[0]),moves)]){
-   if(valid(t)&&!stops.includes(t)&&stops.length<2)stops.push(t)
+ const rooms=roomNumbers(q,i),finished=new Set(),entries=[];
+ let next=rooms[0];
+ for(const [j,t] of (s.zonePoints||[]).entries()){
+  const legacy=sharedRoute(q)?[rooms[j],q.zoneLimits?.[j]||0]:s.pointRules?.[t];
+  const rule=s.waitRules?.[j]||legacy;
+  let room=rule?.[0]||Math.min(next,last(rooms)),limit=rule?.[1]||0;
+  if(!limit&&finished.has(room)){
+   // A redundant legacy mark in a cleared room is superseded by its last zero.
+   const old=entries.find(e=>e.room===room&&!e.limit);
+   old.t=t;continue
   }
+  entries.push({t,room,limit});
+  if(!limit)finished.add(room);
+  next=room+(limit?0:1)
  }
- return stops.sort((a,b)=>a-b);
+ for(const room of rooms)if(!finished.has(room))entries.push({t:end,room,limit:0});
+ storeRooms(s,entries)
 }
 function prepareProject(q){
- if(!sharedRoute(q))return q;
- const first=q.parts[0];
- for(const s of q.parts.slice(1,3)){
-  s.link=true;
-  delete s.zonePoints;
- }
- first.zonePoints=chooseStops(first.moves,first.zonePoints);
- return q;
+ if(q.single)return q;
+ if(sharedRoute(q)){
+  for(const s of q.parts.slice(1,3)){
+   s.link=true;
+   delete s.zonePoints;delete s.waitRules;delete s.pointRules
+  }
+  prepareRooms(q,0);
+  delete q.zoneLimits
+ }else for(let i=0;i<routeCount(q);i++)prepareRooms(q,i);
+ return q
+}
+function misplacedWait(s){
+ const rules=s.waitRules||[];
+ return rules.findIndex(([room],j)=>j>0&&(rules[j-1][0]>room||
+   (rules[j-1][0]===room&&rules[j-1][1]===0)))
 }
 
 ;
@@ -1635,7 +1676,10 @@ function commit(fn,msg=''){
  let next=copy(p);fn(next);
  for(let i=0;i<routeCount(next);i++){
   const s=next.parts[i];
-  if(s.zonePoints?.length){
+  if(s.waitRules){
+   const times=s.zonePoints,end=lengthUs(s.moves);
+   s.zonePoints=times.map(t=>Math.min(t,end));
+  }else if(s.zonePoints?.length){
    const kept=normalizePoints(s.zonePoints.filter(t=>t<=lengthUs(clip(next,i))),clip(next,i));
    if(kept.length<s.zonePoints.length)msg=T('Se quitaron puntos que ya no caben en el recorrido. Usa Deshacer si quieres revertir el cambio.');
    s.zonePoints=kept;
@@ -1700,7 +1744,7 @@ function heading(g){
 }
 function drawEditor(){
  const shared=routeEditor(p,part),plan=p.single?null:schedulePart(p,part);
- $('#editor').classList.toggle('hasStops',part<routeCount(p)&&!shared);
+ $('#editor').classList.toggle('hasStops',part<routeCount(p));
  const s=p.parts[part],route=isRoute(),boss=!p.single&&part===routeCount(p);
  const title=macro(p)?'<div class="tabs">'+btn('tab:moves',T('Acciones'),tab==='moves'?'on':'','key')+btn('tab:waits',T('Esperas'),tab==='waits'?'on':'','clock')+'</div>':'<h2>'+editName(p,part)+'</h2>';
  const tools='<div class="row tools">'+title+'<span class="end"></span>'+
@@ -1720,14 +1764,16 @@ function drawEditor(){
   const detail=resume?T('Continuación'):merge&&label===T('Pulsación')?'':label;
   const pause=paced(p)?'':btn('edit:'+i,icon('clock',14)+secs(g.gap),'timebtn num','',T('Pausa anterior · ')+num(g.gap,6)+' s');
   const split=g.duration>=2?sq('split:'+i+','+g.begin+','+(g.begin+g.duration),'scissors',T('Dividir el paso ')+(i+1)+T(' en dos mitades')):'';
-  return '<div class="edrow" data-row="'+i+'"><span class="index">'+(resume?'↳':String(i+1).padStart(2,'0'))+'</span><div class="row actLabel"><b class="keycap '+type+'">'+key+'</b>'+merge+(detail?'<span>'+detail+'</span>':'')+'</div>'+pause+'<div class="bar"><i class="'+type+'" style="width:'+Math.max(1.5,100*g.duration/max)+'%"></i></div>'+btn('edit:'+i,secs(g.duration),'timebtn num','',T('Duración · ')+num(g.duration,6)+' s')+'<div class="row ops">'+(route&&!shared&&g.begin+g.duration===rows[i].begin+rows[i].duration?flagButton(rows,i,points):'')+split+sq('edit:'+i,'edit',T('Editar acción ')+(i+1))+sq('remove:'+i,'trash',T('Quitar acción ')+(i+1))+'</div></div>';
+  return '<div class="edrow" data-row="'+i+'"><span class="index">'+(resume?'↳':String(i+1).padStart(2,'0'))+'</span><div class="row actLabel"><b class="keycap '+type+'">'+key+'</b>'+merge+(detail?'<span>'+detail+'</span>':'')+'</div>'+pause+'<div class="bar"><i class="'+type+'" style="width:'+Math.max(1.5,100*g.duration/max)+'%"></i></div>'+btn('edit:'+i,secs(g.duration),'timebtn num','',T('Duración · ')+num(g.duration,6)+' s')+'<div class="row ops">'+(route&&g.begin+g.duration===rows[i].begin+rows[i].duration?flagButton(rows,i,points):'')+split+sq('edit:'+i,'edit',T('Editar acción ')+(i+1))+sq('remove:'+i,'trash',T('Quitar acción ')+(i+1))+'</div></div>';
  };
  const controls=route?stageRows(rows,renderRow):rows.map((g,i)=>renderRow(g,i)).join('')+(boss?bossStop():'');
  const empty='<div class="empty"><span class="badge">'+icon('key')+H('</span><h3>Sin acciones</h3><p>Usa Grabar para empezar o añade una acción a mano.</p></div>');
  const head=H('<div class="edrow head"><span>N.º</span><span>Acción</span>')+(paced(p)?'':H('<span>Pausa previa</span>'))+H('<span class="barHead"></span><span>Duración</span><span></span></div>');
  const summary='<div class="summaryRow"><span>'+rows.length+(rows.length===1?T(' acción · '):T(' acciones · '))+secs(lengthUs(plan?.part.moves||list))+'</span>'+
   (route?H('<span>Arrastra los separadores para moverlos</span>'):'')+'</div>';
- $('#editor').innerHTML=tools+(rows.length?head+controls+summary:empty);
+ const issue=route?misplacedWait(s):-1;
+ const warning=issue<0?'':'<div class="note row wrap roomWarning">'+roomWarning(s,issue)+btn('jumpStop:'+issue,T('Ir a la espera'),'solid end')+'</div>';
+ $('#editor').innerHTML=tools+warning+(rows.length?head+controls+summary:empty);
 }
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('[data-act]');if(!b)return;
@@ -1774,7 +1820,7 @@ function updatesDialog(){
   post('updates',{action});
  }
  const interval=H('<label class="field">Buscar actualizaciones automáticamente<select id="updateMinutes">')+[5,15,30,60].map(m=>'<option value="'+m+H('">Cada ')+m+H(' minutos</option>')).join('')+'</select></label>';
- dialog('ACX Auto Raids',H('<div class="stack"><h3>Versión ')+esc(q.version||'1.1.14')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Consultando GitHub…'))+'</div>'+interval+H('<p>Las versiones públicas firmadas se descargan e instalan en segundo plano. Tú decides cuándo reiniciar ACX. Se conservan las grabaciones y las victorias.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
+ dialog('ACX Auto Raids',H('<div class="stack"><h3>Versión ')+esc(q.version||'1.1.15')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Consultando GitHub…'))+'</div>'+interval+H('<p>Las versiones públicas firmadas se descargan e instalan en segundo plano. Tú decides cuándo reiniciar ACX. Se conservan las grabaciones y las victorias.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
  const picker=$('#updateMinutes');
  picker.value=[5,15,30,60].includes(db.updateMinutes)?db.updateMinutes:15;
  picker.onchange=()=>{db.updateMinutes=Number(picker.value);save();post('updates',{action:'interval',minutes:db.updateMinutes})};
@@ -1787,13 +1833,15 @@ function mainAction(a,v){
   case 'library':libraryPage(v==='macro');break;
   case 'pref':flipPref(v);break;
   case 'pace':gapDialog();break;
-  case 'stopRemove':commit(q=>q.parts[part].zonePoints.splice(+v,1));break;
+  case 'stopRemove':removeStop(+v);break;
+  case 'stopAdd':addBefore(+v);break;
+  case 'jumpStop':jumpStop(+v);break;
 
   case 'stopEdit':editStop(+v);break;
   case 'stopUp':nudgeStop(+v,-1);break;
   case 'stopDown':nudgeStop(+v,1);break;
 
-  case 'flag':togglePoint(+v);break;
+  case 'flag':addPoint(+v);break;
 
   case 'sourceWindow':windowDialog();break;
   case 'pickWindow':post('pickWindow',{id:p.id});break;
@@ -1981,7 +2029,7 @@ function importText(text){
   }
   dialog(T('Importar en ')+editName(p,part),H('<p>La grabación dura ')+clock(raw.total,true)+H('. Se copiará al recorrido del tramo activo. Si incluye clics de cartas, quítalos antes de usar el asistente.</p>'),actions(T('Importar copia')),{
    ok:()=>{
-    commit(q=>{let s=q.parts[part];s.moves=raw.events;s.link=false;delete s.sourceRect;delete s.cuts;delete s.zonePoints;delete s.pointRules;s.tail=0},T('Grabación importada'));tab='moves';drawEditor();
+    commit(q=>{let s=q.parts[part];s.moves=raw.events;s.link=false;delete s.sourceRect;delete s.cuts;delete s.zonePoints;delete s.pointRules;delete s.waitRules;s.tail=0},T('Grabación importada'));tab='moves';drawEditor();
    }
   });
  }catch(e){warn(e)}
@@ -1989,7 +2037,7 @@ function importText(text){
 function guide(){
  const keys=currentKeys();
  const hot=H('<h3>Atajos</h3><div class="stack">')+Object.entries(keyTitles()).map(([a,t])=>keys[a]?'<div class="row">'+t+'<kbd class="end">'+esc(labelKey(keys[a]))+'</kbd></div>':'').join('')+'</div>';
- dialog(T('Cómo grabar y reproducir'),hot+H('<h3>Macros normales</h3><p>En Macros, elige una ventana y graba las acciones. Detén la toma, revísala y pulsa Guardar toma o Sustituir macro. Bucle está activado de inicio. En Esperas puedes cambiar el tiempo entre vueltas.</p><h3>Insertar una grabación</h3><p>En Grabar, elige dónde insertar la toma. También puedes hacerlo al terminar, incluso si empezaste con el atajo. Elige Insertar toma para conservar el resto del recorrido. Para grabar en medio de un paso, divídelo primero con las tijeras.</p><h3>Añadir pulsaciones</h3><p>Abre el paso y pulsa Añadir pulsación para elegir tecla, inicio y duración. Doble salto añade dos Espacios al final de la última W, antes de soltarla. Revisa los tiempos y pulsa Guardar.</p><h3>Dividir y fusionar pasos</h3><p>Usa las tijeras de la fila para obtener dos mitades editables. La pausa anterior queda en la primera mitad. Si dos pasos seguidos mantienen la misma tecla, pulsa Fusionar en el segundo para sumar sus duraciones y quitar la pausa. También puedes volver a unir las mitades creadas con las tijeras. Un separador entre los pasos impide fusionarlos. Usa Deshacer para recuperar el estado anterior.</p><h3>Raids por tramos</h3><p>En Recorrido ×3 graba una vez y termina la toma antes de las cartas. Arrastra los dos separadores entre los movimientos. Antes de las cartas se comprueba que la zona esté despejada. En Holiday graba las salas 1–4 y 5–9. Los separadores admiten un máximo de enemigos. Graba el acercamiento al jefe en Jefe. Después de su derrota se gestionan los equipos, los cofres y el reintento automáticamente.</p><h3>Ritmo y puntos de espera</h3><p>Pausa cambia el intervalo de los movimientos de esta raid. Los separadores sustituyen ese intervalo. Usa las banderas para añadir puntos en Holiday y pulsa en el límite para ajustarlo. Al final se comprueba que la sala esté vacía. Puedes cambiar la prioridad de las cartas desde el lápiz del nombre de la raid.</p><h3>Reproducción</h3><p>Pon la ventana del juego en primer plano. Al iniciar una raid se comprueban la etapa y la sala para retomar desde el primer movimiento compatible. Usa la pausa para volver al instante exacto. Cambiar de ventana detiene la reproducción. En Macros, Vista previa simula la secuencia dentro del editor.</p><p class="small">No grabes datos privados. Usa las automatizaciones solo donde estén permitidas. Roblox prohíbe los programas que juegan por el usuario.</p>'),btn('close',T('Entendido'),'primary'));
+ dialog(T('Cómo grabar y reproducir'),hot+H('<h3>Macros normales</h3><p>En Macros, elige una ventana y graba las acciones. Detén la toma, revísala y pulsa Guardar toma o Sustituir macro. Bucle está activado de inicio. En Esperas puedes cambiar el tiempo entre vueltas.</p><h3>Insertar una grabación</h3><p>En Grabar, elige dónde insertar la toma. También puedes hacerlo al terminar, incluso si empezaste con el atajo. Elige Insertar toma para conservar el resto del recorrido. Para grabar en medio de un paso, divídelo primero con las tijeras.</p><h3>Añadir pulsaciones</h3><p>Abre el paso y pulsa Añadir pulsación para elegir tecla, inicio y duración. Doble salto añade dos Espacios al final de la última W, antes de soltarla. Revisa los tiempos y pulsa Guardar.</p><h3>Dividir y fusionar pasos</h3><p>Usa las tijeras de la fila para obtener dos mitades editables. La pausa anterior queda en la primera mitad. Si dos pasos seguidos mantienen la misma tecla, pulsa Fusionar en el segundo para sumar sus duraciones y quitar la pausa. También puedes volver a unir las mitades creadas con las tijeras. Un separador entre los pasos impide fusionarlos. Usa Deshacer para recuperar el estado anterior.</p><h3>Raids por tramos</h3><p>En Recorrido ×3 graba una vez. En Holiday graba las salas 1–4 y 5–9. Cada sala tiene un fin de sala obligatorio a cero enemigos. Mueve los separadores que falten desde el final del tramo. Graba el acercamiento al jefe en Jefe. Después se gestionan los cofres y el reintento automáticamente.</p><h3>Ritmo y puntos de espera</h3><p>La bandera de una acción añade una espera intermedia. Elige la sala y el máximo de enemigos. Mueve los separadores arrastrándolos o editando su posición. La última espera de cada sala siempre exige cero enemigos.</p><h3>Reproducción</h3><p>Pon la ventana del juego en primer plano. Al iniciar una raid se comprueban la etapa y la sala para retomar desde el primer movimiento compatible. Usa la pausa para volver al instante exacto. Cambiar de ventana detiene la reproducción. En Macros, Vista previa simula la secuencia dentro del editor.</p><p class="small">No grabes datos privados. Usa las automatizaciones solo donde estén permitidas. Roblox prohíbe los programas que juegan por el usuario.</p>'),btn('close',T('Entendido'),'primary'));
 }
 
 ;
@@ -2017,8 +2065,8 @@ function takePositions(q,i){
   const add=(at,label)=>slots.push({n,complete,at,passed,split:!!prev?.right,label});
   add(end,title+(points[passed]<=gapEnd?T(' · antes de la espera'):''));
   while(passed<points.length&&points[passed]<=gapEnd){
-   const t=points[passed++],room=s.pointRules?.[t]?.[0];
-   const gate=sharedRoute(q)?T('zona ')+passed:room?T('sala ')+room:T('punto ')+passed;
+   const t=points[passed++],room=s.waitRules?.[passed-1]?.[0]||s.pointRules?.[t]?.[0];
+   const gate=(room?T('sala ')+room:T('punto ')+passed)+(s.waitRules?' · '+(s.waitRules[passed-1][1]?'≤ '+s.waitRules[passed-1][1]:'0')+T(' enemigos'):'');
    add(t,T('Después de la espera · ')+gate+(next?T(' · antes de la acción ')+(n+1):''));
   }
  }
@@ -2055,10 +2103,18 @@ function insertTake(q,i,slot,buffer,rect,marks=[],endWait=0){
  if(i>=routeCount(q))return;
  const moved=points.map((t,j)=>j<slot.passed?t:t+delta);
  const added=normalizePoints(marks,incoming).map(t=>offset+t);
- if(sharedRoute(q)){
-  // Standard routes have exactly two stops. Never displace an existing
-  // stop (and its enemy limit) when a new take includes extra markers.
-  s.zonePoints=chooseStops(s.moves,moved.concat(added.slice(0,Math.max(0,2-moved.length))));
+ if(s.waitRules){
+  const entries=roomEntries(s);
+  entries.forEach((e,j)=>e.t=moved[j]);
+  for(const t of added){
+   const next=entries.find(e=>e.t>=t&&!e.limit);
+   if(next)entries.push({t,room:next.room,limit:1});
+   else{
+    const finish=entries.at(-1);
+    if(finish){finish.limit=1;entries.push({t,room:finish.room,limit:0})}
+   }
+  }
+  storeRooms(s,entries)
  }else if(points.length||added.length){
   s.zonePoints=normalizePoints([...moved,...added],s.moves);
   if(s.pointRules){
@@ -2075,7 +2131,7 @@ function recordDialog(whole=false,direct=false,selected=null){
  const stage=!whole&&part<routeCount(p),kind=stage?T('Recorrido'):T('Acciones');
  let marks=[],sourceRect=null;
  const shared=stage&&sharedRoute(p);
- const markHint=!keyName('skip')?'':shared?T(' Pulsa ')+keyName('skip')+T(' al final de la primera zona y de la segunda. La tercera zona se comprueba al final.'):stage?T(' Pulsa ')+keyName('skip')+T(' para marcar dónde esperar si quedan enemigos.'):'';
+ const markHint=!keyName('skip')?'':shared?T(' Pulsa ')+keyName('skip')+T(' al final de cada sala.'):stage?T(' Pulsa ')+keyName('skip')+T(' para marcar dónde esperar si quedan enemigos.'):'';
  const target=regular?T('Grabar macro · ')+p.name:whole?T('Grabar toma completa · ')+p.name:shared?T('Grabar · Recorrido ×3'):T('Grabar · ')+labels(p)[part]+' · '+kind;
  const data=whole?flatten(scheduled(p),true).events:active();
  const slots=data.length&&(!whole||p.single)?takePositions(p,part):[];
@@ -2155,7 +2211,7 @@ function recordDialog(whole=false,direct=false,selected=null){
   if(stage)marks=normalizePoints(marks,buffer);
   const gs=groups(buffer);
   const hint=shared?T('El recorrido se usará en las tres etapas.'):stage?T('Los puntos nuevos esperan a que queden 0 enemigos.'):whole?(data.length?T('Si sustituyes la grabación, se guarda una copia de la anterior en la biblioteca.'):T('Espera final · ')+secs(endWait)+'.'):'';
-  const extra=slots.length?(shared&&marks.length?T('Al insertar se conservan los dos separadores actuales. Puedes moverlos después.'):T('Al insertar se conservan las acciones que vienen después.')):'';
+  const extra=slots.length?(shared&&marks.length?T('Al insertar se conservan los separadores actuales. Puedes moverlos después.'):T('Al insertar se conservan las acciones que vienen después.')):'';
   $('#recBody').innerHTML='<div class="note">'+esc(reason)+'</div><h3>'+gs.length+(gs.length===1?T(' acción · '):T(' acciones · '))+secs(lengthUs(buffer)+(whole?endWait:0))+'</h3><div class="row wrap">'+gs.slice(0,26).map(g=>'<span class="keycap">'+heading(g)[1]+'</span>').join('')+(gs.length>26?'…':'')+'</div>'+
    (buffer.length?picker()+'<p class="small">'+hint+' '+extra+'</p>':'')+(marks.length?H('<div class="note">Puntos de espera · ')+marks.map(t=>num(t,3)+' s').join(' · ')+'</div>':'');
   const label=whole&&!regular?T('Sustituir raid completa'):data.length?(regular?T('Sustituir macro'):T('Sustituir tramo')):T('Guardar toma');
@@ -2179,11 +2235,8 @@ function recordDialog(whole=false,direct=false,selected=null){
   commit(q=>{
    const segment=q.parts[part];
    segment.link=false;segment.moves=buffer;segment.sourceRect=sourceRect;
-   delete segment.cuts;delete segment.pointRules;
-   if(stage){
-    if(shared)segment.zonePoints=chooseStops(buffer,marks);
-    else if(marks.length||segment.zonePoints!=null)segment.zonePoints=marks;
-   }
+   delete segment.cuts;delete segment.pointRules;delete segment.waitRules;
+   if(stage)segment.zonePoints=marks;
   },T('Toma guardada'));
  }
  recordingResult=r=>{
@@ -2607,21 +2660,18 @@ function splitStep(value){
 
 const isRoute=()=>part<routeCount(p);
 const stopsHere=()=>stagePoints(p,part)||[];
-function checkpoint(i){
- const t=stopsHere()[i];
- if(sharedRoute(p))return [i+1,p.zoneLimits?.[i]??0];
- return p.parts[part].pointRules?.[t]||[0,0]
-}
-function stopRow(i,t,final=false){
- const shared=sharedRoute(p),[room,limit]=checkpoint(i);
- const title=final?T('Sala despejada antes de las cartas'):shared?T('Zona ')+(i+1):room?T('Sala ')+room:T('Sala actual');
- const grip='<span class="grip" aria-hidden="true">'+(final?icon('cards',18):'<svg width="16" height="22" viewBox="0 0 16 22">'+[5,11,17].map(y=>'<circle cx="5" cy="'+y+'" r="1.5"/><circle cx="11" cy="'+y+'" r="1.5"/>').join('')+'</svg>')+'</span>';
- return '<div id="stop'+i+'" class="stageStop '+(final?'fixedStop':'movableStop')+'" data-stop="'+i+'" '+(final?'':'draggable="true"')+'>'+grip+
-  '<strong>'+title+'</strong><span class="stopLine"></span>'+
-  (final?H('<span class="fixedLabel">0 enemigos</span>'):
-  btn('stopEdit:'+i,(limit?'≤ '+limit:'0')+(limit===1?T(' enemigo'):T(' enemigos')),'editStop','edit',T('Editar punto ')+(i+1)+' · '+title+T(' · máximo ')+limit+T(' enemigos'))+
+function checkpoint(i){return p.parts[part].waitRules[i]}
+function stopRow(i,t){
+ const [room,limit]=checkpoint(i);
+ const title=T('Sala ')+room;
+ const grip='<span class="grip" aria-hidden="true"><svg width="16" height="22" viewBox="0 0 16 22">'+[5,11,17].map(y=>'<circle cx="5" cy="'+y+'" r="1.5"/><circle cx="11" cy="'+y+'" r="1.5"/>').join('')+'</svg></span>';
+ const detail=limit?T('Intermedia'):T('Fin de sala');
+ const text=(limit?'≤ '+limit:'0')+(limit===1?T(' enemigo'):T(' enemigos'));
+ return '<div id="stop'+i+'" class="stageStop movableStop '+(limit?'partialStop':'fixedStop')+'" data-stop="'+i+'" draggable="true">'+grip+
+  '<strong>'+title+'</strong><span class="stopKind">'+detail+'</span><span class="stopLine"></span>'+
+  btn('stopEdit:'+i,text,'editStop','edit',title+' · '+detail+' · '+text)+
   sq('stopUp:'+i,'up',T('Subir separador ')+(i+1))+sq('stopDown:'+i,'down',T('Bajar separador ')+(i+1))+
-  (shared?'':sq('stopRemove:'+i,'trash',T('Eliminar punto ')+(i+1))))+'</div>'
+  (limit?sq('stopRemove:'+i,'trash',T('Eliminar punto ')+(i+1)):sq('stopAdd:'+i,'plus',T('Añadir espera intermedia')+' · '+title))+'</div>'
 }
 function stageRows(rows,render){
  const stops=stopsHere();
@@ -2642,7 +2692,7 @@ function stageRows(rows,render){
   while(index<stops.length&&stops[index]===until){html+=stopRow(index,stops[index]);index++}
  });
 
- return html+stopRow(stops.length,undefined,true);
+ return html;
 }
 function jumpStop(i){
  if(!isRoute())return;
@@ -2651,53 +2701,69 @@ function jumpStop(i){
  if(el){el.scrollIntoView({block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1100)}
 }
 function boundaries(){
- const end=lengthUs(active());
- return activeRows().map((g,j)=>({t:g.begin+g.duration,j,label:heading(g)[1]})).filter(r=>r.t>0&&(sharedRoute(p)?r.t<end:r.t<=end))
+ return activeRows().map((g,j)=>({t:g.begin+g.duration,j,label:heading(g)[1]}))
 }
 function moveStop(i,t,rule=checkpoint(i)){
- const times=stopsHere().slice(),prev=times[i],end=lengthUs(active());
- ok(t>=0&&t<=end&&(!sharedRoute(p)||t>0&&t<end),T('El separador debe ir dentro del recorrido.'));
+ const end=lengthUs(active()),adding=i<0,required=!adding&&!checkpoint(i)[1];
+ ok(us(t)&&t<=end,T('El separador debe ir dentro del recorrido.'));
  ok(normalizePoints([t],active())[0]===t,T('Coloca el separador antes o después del clic.'));
- ok(times.every((v,k)=>v!==t||k===i),T('Ya hay un separador en esa posición.'));
- ok(Number.isInteger(rule[1])&&rule[1]>=0&&rule[1]<=99,T('Elige un máximo de 0 a 99 enemigos.'));
- times[i]=t;times.sort((a,b)=>a-b);
- const index=times.indexOf(t);
+ const [room,limit]=rule;
+ ok(roomNumbers(p,part).includes(room)&&Number.isInteger(limit)&&
+   (required?room===checkpoint(i)[0]&&limit===0:limit>=1&&limit<=99),T('Revisa el límite de enemigos.'));
+ const entries=roomEntries(p.parts[part]),item={t,room,limit};
+ if(!adding)entries.splice(i,1);
+ if(required){
+  ok(!entries.some(e=>e.room===room&&e.t>t),T('El fin de sala debe ir después de las esperas intermedias.'))
+ }else{
+  const finish=entries.find(e=>e.room===room&&!e.limit);
+  ok(finish&&t<=finish.t,T('Coloca la espera antes del fin de esa sala.'))
+ }
+ entries.push(item);
+ // Sort only the destination boundary. Unplaced waits stay at the bottom.
+ entries.sort((a,b)=>a.t-b.t||(a.t===t?a.room-b.room||Number(!a.limit)-Number(!b.limit):0));
+ commit(q=>storeRooms(q.parts[part],entries));
+ jumpStop(entries.indexOf(item))
+}
+function removeStop(i){
+ if(!checkpoint(i)?.[1])return;
  commit(q=>{
-  const s=q.parts[part];s.zonePoints=times;
-  if(sharedRoute(q)){
-   const limits=q.zoneLimits||[0,0];
-   limits.splice(i,1);limits.splice(index,0,rule[1]);q.zoneLimits=limits
-  }else{
-   const rules=s.pointRules||{};delete rules[prev];
-   if(rule[0]||rule[1])rules[t]=rule;
-   s.pointRules=rules
-  }
- });
- jumpStop(index)
+  const s=q.parts[part];s.zonePoints.splice(i,1);s.waitRules.splice(i,1)
+ },T('Punto eliminado'))
 }
 function nudgeStop(i,d){
- const stops=stopsHere(),t=stops[i];
- const rows=boundaries().map(r=>r.t).filter(v=>!stops.includes(v)&&(v-t)*d>0);
+ const t=stopsHere()[i];
+ const rows=boundaries().map(r=>r.t).filter(v=>(v-t)*d>0);
  const next=d>0?rows[0]:rows.at(-1);
  if(next==null){editStop(i);return}
  moveStop(i,next)
 }
-function editStop(i){
- const times=stopsHere(),[room,limit]=checkpoint(i),shared=sharedRoute(p);
- const items=boundaries().filter(r=>r.t===times[i]||!times.includes(r.t)).map(r=>'<option value="'+r.t+'" '+(times[i]===r.t?'selected':'')+H('>Tras la acción ')+(r.j+1)+' · '+esc(r.label.includes('<')?T('Ratón'):r.label)+'</option>').join('');
- const rooms=(part===0?[0,1,2,3,4]:[0,5,6,7,8,9]).map(n=>'<option value="'+n+'" '+(n===room?'selected':'')+'>'+(n?T('Sala ')+n:T('Sala actual'))+'</option>').join('');
- const select=shared?'':H('<label class="field">Sala<select id="stopRoom">')+rooms+'</select></label>';
- dialog(shared?T('Separador de la zona ')+(i+1):T('Punto de espera ')+(i+1),'<div class="stack"><div class="row">'+select+H('<label class="field">Máximo de enemigos vivos<input type="number" id="stopLimit" value="')+limit+'" min="0" max="99" step="1" required></label></div>'+
-  H('<p class="small">Con 0 se espera a que se vacíe la sala. Con otro valor se avanza al llegar a ese número o menos.')+(shared?T(' Se aplica en las tres etapas.'):'')+'</p>'+
-  H('<label class="field">Posición en la lista<select id="boundary"><option value="">Tiempo exacto</option>')+items+'</select></label>'+field(T('Segundo en la grabación original'),'stopTime',times[i])+H('<p class="small">Si lo sitúas dentro de una pulsación, se retomará el tiempo restante tras la espera.</p></div>'),actions(),{ok:()=>moveStop(i,val('stopTime'),[shared?room:+$('#stopRoom').value,$('#stopLimit').valueAsNumber])});
+function addBefore(i){
+ const [room]=checkpoint(i),end=stopsHere()[i];
+ const t=boundaries().filter(r=>r.t<end).at(-1)?.t??0;
+ editStop(-1,t,room)
+}
+function editStop(i,at=null,target=null){
+ const adding=i<0,when=adding?at:stopsHere()[i];
+ const [room,limit]=adding?[target,1]:checkpoint(i);
+ const required=!adding&&!limit;
+ const items=boundaries().map(r=>'<option value="'+r.t+'" '+(when===r.t?'selected':'')+H('>Tras la acción ')+(r.j+1)+' · '+esc(r.label.includes('<')?T('Ratón'):r.label)+'</option>').join('');
+ const rooms=roomNumbers(p,part).map(n=>'<option value="'+n+'" '+(n===room?'selected':'')+'>'+T('Sala ')+n+'</option>').join('');
+ const fields=required?'<div class="note">'+T('Esta espera requiere 0 enemigos. Puedes moverla sin cambiar el límite.')+'</div>':
+  '<div class="row">'+H('<label class="field">Sala<select id="stopRoom">')+rooms+'</select></label>'+
+  H('<label class="field">Máximo de enemigos vivos<input type="number" id="stopLimit" value="')+limit+'" min="1" max="99" step="1" required></label></div>'+
+  '<p class="small">'+T('Avanza cuando queden estos enemigos o menos. La sala siempre termina con otra espera a cero.')+'</p>';
+ const title=required?T('Fin de sala')+' · '+room:adding?T('Añadir espera intermedia'):T('Espera intermedia');
+ dialog(title,'<div class="stack">'+fields+
+  H('<label class="field">Posición en la lista<select id="boundary"><option value="">Tiempo exacto</option>')+items+'</select></label>'+field(T('Segundo en la grabación original'),'stopTime',when)+H('<p class="small">Si lo sitúas dentro de una pulsación, se retomará el tiempo restante tras la espera.</p></div>'),actions(),{
+   ok:()=>moveStop(i,val('stopTime'),required?[room,0]:[+$('#stopRoom').value,$('#stopLimit').valueAsNumber])});
  $('#boundary').onchange=e=>{if(e.target.value)$('#stopTime').value=num(+e.target.value,6)};
  $('#stopTime').oninput=()=>$('#boundary').value='';
 }
 // Keep a separator attached to the same action when other rows are moved or edited.
 function setGroups(rows){
  const {events:out,cuts}=editedSteps(rows);
- const old=activeRows(),stops=isRoute()?stopsHere():[],retimed=[],rules={};
- for(const point of stops){
+ const old=activeRows(),stops=isRoute()?stopsHere():[],retimed=[];
+ for(const [index,point] of stops.entries()){
   const was=old.find((g,i)=>point<=(old[i+1]?.begin??g.begin+g.duration));
   if(!was)continue;
   let time=0;
@@ -2706,10 +2772,8 @@ function setGroups(rows){
    if(g.start===was.start){
     const fraction=was.duration?(point-was.begin)/was.duration:1;
     const at=time+Math.round(Math.min(1,Math.max(0,fraction))*lengthUs(g.seq));
-    ok(!retimed.includes(at),T('Dos separadores coincidirían. Mueve uno antes de editar el paso.'));
-    retimed.push(at);
-    const rule=p.parts[part].pointRules?.[point];
-    if(rule)rules[at]=rule;
+    const [room,limit]=checkpoint(index);
+    retimed.push({t:at,room,limit});
     break
    }
    time+=lengthUs(g.seq)
@@ -2718,10 +2782,7 @@ function setGroups(rows){
  commit(q=>{
   const s=section(q,part);s.moves=out;
   if(cuts.length)s.cuts=cuts;else delete s.cuts;
-  if(stops.length){
-   s.zonePoints=retimed.sort((a,b)=>a-b);
-   if(s.pointRules)s.pointRules=rules
-  }
+  if(stops.length)storeRooms(s,retimed)
  })
 }
 let draggingStop=null;
@@ -2742,7 +2803,7 @@ function dropRow(e){
   if(prev)row=prev
  }
  const t=+row.dataset.end;
- return t>0&&(t<lengthUs(active())||!sharedRoute(p))&&stopsHere().every((v,k)=>v!==t||k===draggingStop)?row:null;
+ return t>=0&&t<=lengthUs(active())?row:null;
 }
 document.addEventListener('dragover',e=>{
  if(draggingStop===null)return;
@@ -2772,14 +2833,13 @@ function rowMarker(rows,i,points){
 }
 function flagButton(rows,i,points){
  const marked=rowMarker(rows,i,points)!=null;
- const title=(marked?T('Quitar punto de espera'):T('Esperar si quedan enemigos'))+T(' tras la acción ')+(i+1);
+ const title=T('Añadir espera intermedia')+T(' tras la acción ')+(i+1);
  return btn('flag:'+i,'','square flagMark'+(marked?' marked':''),'flag',title);
 }
-function togglePoint(i){
- const rows=activeRows(),t=rows[i].begin+rows[i].duration;
- const previous=stopsHere(),marker=rowMarker(rows,i,previous);
- const next=marker!=null?previous.filter(v=>v!==marker):normalizePoints([...previous,t],active());
- commit(q=>q.parts[part].zonePoints=next,marker!=null?T('Punto eliminado'):T('Punto añadido · 0 enemigos'))
+function addPoint(i){
+ const g=activeRows()[i],t=g.begin+g.duration;
+ const finish=roomEntries(p.parts[part]).find(e=>e.t>=t&&!e.limit);
+ editStop(-1,t,finish?.room||last(roomNumbers(p,part)))
 }
 
 const editorKeys={undo:'Ctrl+KeyZ',redo:'Ctrl+Shift+KeyZ'};
@@ -2879,7 +2939,7 @@ document.addEventListener('keydown',e=>{
 const chestAction=e=>(e[1]==='KP'&&e[2]===18)||(e[1]==='P'&&e[5]==='Left');
 function playbackPlan(source){
  validate(source);
- const q=scheduled(source);
+ const q=scheduled(prepareProject(copy(source)));
  ok(us(total(q)),T('La pausa común hace que la grabación supere las 24 horas.'));
  const boss=routeCount(q);
  const hasChest=!q.single&&clip(q,boss+1).some(chestAction);
@@ -2891,16 +2951,22 @@ function playbackPlan(source){
   const bossClear=!q.single&&i===routeCount(q)&&q.parts.slice(i+1).some(s=>s.moves.length);
   const zones=route&&(standard||!!points?.length);
   const visualEnding=hasChest&&i===q.parts.length-1;
-  const ruleMap=zones&&q.mode==='holiday'&&points?.length?Object.fromEntries(points.map(t=>[t,s.pointRules?.[t]||[0,0]])):null;
-  return {events,visualEnding,...(ruleMap?{pointRules:ruleMap}:{}),...(standard?{zoneLimits:q.zoneLimits||[0,0]}:{}),sourceRect:sourceWindow(source,i),duration,cards:route,
+  return {events,visualEnding,...(zones?{waitRules:s.waitRules}:{}),sourceRect:sourceWindow(source,i),duration,cards:route,
           zones,points:zones?points:null,stageStops:standard,bossClear,
           finalClear:q.mode==='holiday'&&route};
  });
 }
+function roomWarning(s,j){
+ return T('Recoloca la espera de la sala')+' '+s.waitRules[j][0]+' '+T('antes de continuar. Las salas deben estar en orden.')
+}
 function startPlay(){
+ for(let i=0;i<routeCount(p);i++){
+  const j=misplacedWait(p.parts[i]);
+  if(j<0)continue;
+  part=i;tab='moves';draw();jumpStop(j);toast(roomWarning(p.parts[i],j));return
+ }
  const parts=playbackPlan(p),token=uid(),target=destination();
  ok(parts.slice(0,routeCount(p)+1).some(s=>s.events.length),T('Graba o importa acciones antes de reproducir.'));
- ok(!parts.some(s=>s.stageStops&&s.points?.length!==2),T('El recorrido debe tener espacio para dos separadores. Añade movimientos antes de reproducir.'));
  const structured=!p.single,looping=structured||p.loop===true;
  const guard=structured&&parts[routeCount(p)+1].events.some(chestAction);
  const help=structured?T('Al terminar, se abre el cofre con el equipo ')+db.chestTeam+T(' y se vuelve al ')+db.raidTeam+T(' antes de reintentar. '):'';
@@ -2980,7 +3046,8 @@ function flipPref(name){
 function startup(state){
  try{
   db=state||fresh();appearance();ok(db.v===1&&db.projects.length);
-  const migrate=!db.raidTemplatesV2;installTemplates(db);
+  const migrate=!db.raidTemplatesV2||!db.roomWaitsV1;
+  db.roomWaitsV1=true;installTemplates(db);
   const available=db.projects.filter(visibleProject);
   if(!available.some(q=>!macro(q))){
    const q=newRaid('curse');q.id=uid();db.projects.push(q);available.push(q)

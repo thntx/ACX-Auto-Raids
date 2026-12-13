@@ -63,7 +63,7 @@ Abre la aplicación con el lanzador de Python. El archivo HTML permite editar en
 
 1. Pon el juego en inglés. Pulsa **RAID 1 › CHEST 4** debajo de la secuencia para elegir las posiciones del selector **Teams**, numeradas del 1 al 5 de arriba abajo. Estos ajustes son comunes a las raids. Empieza con el equipo RAID equipado.
 2. Entra en la raid elegida y mantén Roblox visible y en primer plano. Curse está preparado para Curse City en Tier 14. La aplicación no cambia de dificultad.
-3. En las plantillas vacías, graba los tramos con **F8** para iniciar y terminar. Revisa los movimientos antes de guardar. En las raids estándar, las tres etapas comparten el recorrido. Usa **F3** para marcar las dos esperas entre zonas. Holiday tiene dos recorridos, para las salas 1–4 y 5–9, y ofrece tres cartas.
+3. En las plantillas vacías, graba los tramos con **F8** para iniciar y terminar. Revisa los movimientos antes de guardar. En las raids estándar, las tres etapas comparten el recorrido. Usa **F3** para marcar dónde termina cada sala. Holiday tiene dos recorridos, para las salas 1–4 y 5–9, y ofrece tres cartas.
 4. Pulsa **F9** para iniciar o detener. **F12** pausa o reanuda. En Linux, acepta el permiso de pantalla si aparece y vuelve al juego.
 
 ### Insertar una toma en una grabación existente
@@ -72,7 +72,7 @@ Abre la aplicación con el lanzador de Python. El archivo HTML permite editar en
 2. Graba los movimientos nuevos. **F8** inicia y detiene la toma. Si empiezas directamente con el atajo, puedes elegir la posición al terminar.
 3. Revisa la posición y pulsa **Insertar toma** o **Añadir al final**. Se conservan las acciones posteriores, los límites de enemigos y los tiempos de las pulsaciones. Puedes revertir la inserción con **Deshacer**. Usa **Sustituir** solo si quieres reemplazar el tramo o la macro completos.
 
-Para insertar en medio de una pulsación, divide primero el paso con las tijeras. Al insertar entre las mitades, los controles se sueltan y vuelven a pulsarse al reanudar el paso. En **Recorrido ×3** se conservan los dos separadores existentes. En Holiday se añaden también los puntos marcados con **F3** durante la toma.
+Para insertar en medio de una pulsación, divide primero el paso con las tijeras. Al insertar entre las mitades, los controles se sueltan y vuelven a pulsarse al reanudar el paso. Al insertar, ACX desplaza las esperas que quedan después de la toma. Revisa los nuevos puntos marcados con **F3** y ajusta sus límites.
 
 ### Añadir pulsaciones dentro de un paso
 
@@ -104,8 +104,8 @@ El lector amplía el recorte de las letras cuando el tamaño de la ventana dific
 
 ACX lee varias veces la pantalla antes de moverse. Empieza por el primer movimiento compatible con la etapa y la sala detectadas. Si siguen quedando enemigos, empieza al principio de la sala, aunque ya se cumpla algún límite intermedio. Un contador a cero confirmado permite pasar al siguiente tramo. Al terminar la etapa espera las cartas o el botón de avance. Si no puede confirmar la ubicación ni reconocer una pantalla de transición, detiene la reproducción.
 
-- En **Recorrido ×3**, si ya estás en la zona 2 o 3, F9 empieza después del primer o segundo separador. Si una tecla cruza ese punto, la mantiene solo durante el tiempo que le quedaba. Cuando el título de la etapa es ilegible y las rutas coinciden, usa la ruta común y verifica la etapa al cerrar las cartas.
-- En **Holiday**, puedes usar la numeración continua de nueve salas o los contadores de cuatro y cinco salas. Para mayor precisión, asigna cada separador a su sala. Puedes poner varios límites parciales antes de la espera de **0 enemigos**. ACX estima a qué salas pertenecen los puntos de «Sala actual» desde el final del tramo. Si faltan referencias, conserva el inicio más temprano compatible, incluso el principio del tramo. Si los números se contradicen, revisa el orden de los separadores.
+- En **Recorrido ×3**, si ya estás en la zona 2 o 3, F9 empieza después de la espera a cero de la sala anterior. Si una tecla cruza ese punto, la mantiene solo durante el tiempo que le quedaba. Cuando el título de la etapa es ilegible y las rutas coinciden, usa la ruta común y verifica la etapa al cerrar las cartas.
+- En **Holiday**, se admiten tanto el contador continuo de nueve salas como los contadores de cuatro y cinco salas. F9 usa el último cierre de sala anterior, sin saltarse las esperas parciales de la sala actual.
 
 El contador no indica la posición exacta dentro de la sala. Usa **F12** para pausar y volver al mismo instante de la reproducción. F9 solo recorta la primera vuelta. Después de **Retry** se usa el recorrido completo.
 
@@ -113,11 +113,13 @@ El contador no indica la posición exacta dentro de la sala. Usa **F12** para pa
 
 **Pausa** ajusta el intervalo común de los movimientos de cada raid. Por defecto es de **0,1 s**. El primer movimiento comienza de inmediato. Se conservan las duraciones de las pulsaciones, las combinaciones y los gestos del ratón. También puedes volver a **Usar las pausas de la grabación**. El tiempo de cabecera es la duración base y puede variar con el combate. Durante la reproducción se muestran los últimos tiempos medidos de enemigos, equipo, cartas y botones.
 
-En **Recorrido ×3** hay dos separadores compartidos por las tres etapas. En Holiday puedes añadir y quitar separadores con las banderas de la lista. Arrástralos para moverlos y pulsa el número de enemigos para ajustarlo. En Holiday puedes elegir una sala concreta o la sala actual. En el segundo tramo se reconoce tanto el contador continuo de nueve salas como la numeración local de cinco salas.
+Cada sala debe tener un separador de **Fin de sala** que espere a que queden **0 enemigos**. En **Recorrido ×3** se comparten tres cierres entre las tres etapas. Holiday tiene cuatro en el primer tramo y cinco en el segundo. Si faltan cierres, aparecen al final de la grabación. Puedes arrastrarlos, usar las flechas o pulsar el lápiz para elegir una posición o un segundo exacto. Si hay salas desordenadas, el aviso y F9 te llevan al punto que tienes que mover.
+
+Para añadir una espera intermedia, pulsa la bandera de una acción o el **+** del cierre de sala. Elige la sala y un límite de 1 a 99. Puedes encadenar varias esperas en una sala. Por ejemplo, espera hasta que queden 4 enemigos, avanza y espera a 0. Solo se pueden eliminar las esperas intermedias.
 
 Cada separador sustituye la pausa común. El valor inicial de **0 enemigos** espera a que la zona quede vacía. Con **4**, por ejemplo, se avanza cuando quedan cuatro enemigos o menos. Si se ha visto el contador por encima del límite en la misma sala, se piden dos lecturas válidas seguidas. Si las primeras cifras ya están por debajo o justo en el límite, se requieren seis lecturas consecutivas sin aumentos. Una cifra ilegible interrumpe la confirmación. En las paradas con límite positivo se comprueba la posición del contador de enemigos a la izquierda del reloj. El registro incluye las coordenadas del contador y las lecturas a distintos niveles de contraste. Una zona ya superada se omite. Si el contador no se puede leer durante la espera, puedes saltarla manualmente con **F3**. El final del recorrido sigue exigiendo que la sala esté despejada o que se confirmen las cartas.
 
-La repetición de las raids, el ajuste a la ventana y la selección de cartas son automáticos. Para cambiar el orden de los beneficios, pulsa el lápiz junto al nombre de la raid y elige **Prioridad de cartas**. Las macros normales mantienen sus propios tiempos, la vista previa y la opción de bucle.
+La repetición de las raids, el ajuste a la ventana y la selección de cartas son automáticos. Si una carta tarda en mostrar el título, ACX vuelve a evaluar su prioridad y comprueba la elección antes de reintentar el clic. El puntero permanece en el centro de la carta si ya está colocado. Para cambiar el orden de los beneficios, pulsa el lápiz junto al nombre de la raid y elige **Prioridad de cartas**. Las macros normales mantienen sus propios tiempos, la vista previa y la opción de bucle.
 
 ### Reintentos y límites
 

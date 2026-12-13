@@ -74,6 +74,62 @@ class Checkpoints(unittest.TestCase):
         assert.equal(JSON.stringify(db.projects),before);
         """)
 
+    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
+    def test_required_room_waits_and_intermediate_edits(self):
+        self.editor("""
+        const assert=require('node:assert/strict');
+        const q=newRaid('holiday');
+        for(const s of q.parts.slice(0,2))s.moves=[[0,'KP',17],[1000,'KR',17]];
+        const [a,b]=q.parts;
+        a.zonePoints=[100,200,300,450,700];
+        a.pointRules={100:[1,0],200:[2,4],300:[2,0],450:[3,0],700:[4,2]};
+        b.zonePoints=[100,400,700,1000];
+        b.pointRules={400:[7,0],700:[8,0],1000:[9,0]};
+        validate(prepareProject(q));
+        assert.deepEqual(a.waitRules,[[1,0],[2,4],[2,0],[3,0],[4,2],[4,0]]);
+        assert.deepEqual(b.zonePoints,[100,400,700,1000,1000]);
+        assert.deepEqual(b.waitRules,[[5,0],[7,0],[8,0],[9,0],[6,0]]);
+        assert.equal(misplacedWait(b),4);
+        const first=JSON.stringify(q);
+        validate(prepareProject(q));
+        assert.equal(JSON.stringify(q),first);
+        p=q;part=1;
+        commit=fn=>{fn(q);validate(prepareProject(q))};jumpStop=()=>{};
+        moveStop(4,250);
+        assert.equal(misplacedWait(b),-1);
+        assert.deepEqual(b.waitRules,[[5,0],[6,0],[7,0],[8,0],[9,0]]);
+        moveStop(-1,180,[6,4]);
+        moveStop(-1,200,[6,2]);
+        assert.deepEqual(b.waitRules.slice(1,4),[[6,4],[6,2],[6,0]]);
+        assert.throws(()=>moveStop(3,250,[6,3]));
+        assert.throws(()=>moveStop(3,160));
+        removeStop(3);
+        assert.equal(b.waitRules.length,7);
+        removeStop(2);
+        assert.deepEqual(playbackPlan(q)[1].waitRules,[[5,0],[6,4],[6,0],[7,0],[8,0],[9,0]]);
+        assert.equal(q.parts[2].zonePoints,undefined);
+        """)
+
+    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
+    def test_new_stops_stack_at_end_without_splitting_or_adding_time(self):
+        self.editor("""
+        const assert=require('node:assert/strict');
+        const q=newRaid('curse'),s=q.parts[0];
+        s.moves=[[0,'KP',17],[800000,'KR',17]];delete s.cuts;delete s.zonePoints;
+        validate(prepareProject(q));
+        for(const part of playbackPlan(q).slice(0,3)){
+          assert.deepEqual(part.points,[800000,800000,800000]);
+          assert.deepEqual(part.waitRules,[[1,0],[2,0],[3,0]]);
+          assert.equal(part.duration,800000)
+        }
+        p=q;part=0;commit=fn=>{fn(q);validate(prepareProject(q))};jumpStop=()=>{};
+        moveStop(0,200000);moveStop(1,600000);moveStop(-1,300000,[2,4]);
+        for(const part of playbackPlan(q).slice(0,3)){
+          assert.deepEqual(part.points,[200000,300000,600000,800000]);
+          assert.deepEqual(part.waitRules,[[1,0],[2,4],[2,0],[3,0]]);
+        }
+        """)
+
     @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the embedded raid editor')
     def test_project_to_playback(self):
         self.editor("""
@@ -96,8 +152,8 @@ class Checkpoints(unittest.TestCase):
         assert.equal(JSON.stringify(q),original);
         assert.deepEqual(plan[0].events.map(e=>e[0]),[0,1000000,1000000,2000000,2100000,3100000]);
         assert.equal(plan[0].duration,3100000);
-        assert.deepEqual(plan[0].points,[1000000]);
-        assert.deepEqual(plan[0].pointRules,{'1000000':[2,4]});
+        assert.deepEqual(plan[0].points,[1000000,...Array(4).fill(3100000)]);
+        assert.deepEqual(plan[0].waitRules,[[2,4],[1,0],[2,0],[3,0],[4,0]]);
         assert.ok(plan[0].finalClear && plan[0].cards);
         assert.ok(plan[2].bossClear && !plan[2].duration);
         assert.deepEqual(plan[3].events,curseProject.parts[4].moves);
@@ -106,14 +162,14 @@ class Checkpoints(unittest.TestCase):
         assert.equal(playbackPlan(q)[0].duration,3250000);
         q.stepGap=null;
         assert.deepEqual(playbackPlan(q)[0].events,s.moves);
-        assert.deepEqual(playbackPlan(q)[0].points,s.zonePoints);
-        const c=prepareProject(newRaid('curse'));
+        assert.deepEqual(playbackPlan(q)[0].points,[5000000,...Array(4).fill(10000000)]);
+        const c=newRaid('curse');
         assert.deepEqual(editorParts(c),[0,3]);
-        assert.deepEqual(playbackPlan(c)[0].zoneLimits,[0,0]);
+        assert.deepEqual(playbackPlan(c)[0].waitRules,[[1,0],[2,0],[3,0]]);
         c.zoneLimits=[1,3];
         for(const route of playbackPlan(c).slice(0,3)){
           assert.ok(route.stageStops && route.cards);
-          assert.deepEqual(route.zoneLimits,[1,3]);
+          assert.deepEqual(route.waitRules,[[1,1],[2,3],[1,0],[2,0],[3,0]]);
         }
         const m=macroProject('Macro');
         m.parts=[onePart(s.moves,1234)];
@@ -232,22 +288,23 @@ class Checkpoints(unittest.TestCase):
     def test_insert_inside_split_hold_and_shared_route(self):
         self.editor("""
         const assert=require('node:assert/strict');
-        const q=newRaid('marine'),s=q.parts[0];
+        const q=newRaid('curse'),s=q.parts[0];
         s.moves=[[0,'KP',17],[400000,'KP',57],[600000,'KR',57],[1000000,'KR',17]];
         s.cuts=[200000,500000,800000];
         s.zonePoints=[300000,700000];
         q.zoneLimits=[3,1];
+        prepareProject(q);
         const take=[[0,'KP',32],[100000,'KR',32]];
         insertTake(q,0,takePositions(q,0)[2],take,null,[10000,50000]);
         validate(prepareProject(q));
         assert.deepEqual(s.cuts,[200000,1100000]);
-        assert.deepEqual(s.zonePoints,[300000,1000000]);
+        assert.deepEqual(s.zonePoints,[300000,610000,650000,1000000,1300000,1300000,1300000]);
         assert.deepEqual(s.moves,[[0,'KP',17],[400000,'KP',57],[500000,'KR',17],
             [500000,'KR',57],[600000,'KP',32],[700000,'KR',32],[800000,'KP',17],
             [800000,'KP',57],[900000,'KR',57],[1300000,'KR',17]]);
         const routes=playbackPlan(q).slice(0,3);
         for(const r of routes){
-          assert.deepEqual(r.zoneLimits,[3,1]);
+          assert.deepEqual(r.waitRules,[[1,3],[1,1],[1,1],[2,1],[1,0],[2,0],[3,0]]);
           assert.deepEqual(r.events,s.moves);
           assert.deepEqual(r.points,s.zonePoints);
         }
