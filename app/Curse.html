@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-H+Lqap2Cgyp9FZRaCtafLexSXEeW4s3Mqbt/MMmtI+o='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0IitZT2ZE26jf1Gv8vPdtpKKsyL2UFeELX/xB9nMoTk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ACX Auto Raids</title><style>:root{--ink:#1d2338;--sub:#677087;--rule:#e4e6f0;--accent:#5d4ce3;--soft:#efedff;--base:#f6f7fb;--bg:white}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:14px/1.45 "Ubuntu Sans","Noto Sans",system-ui,sans-serif;background:var(--base);display:flex;min-height:100vh;--rail:216px}
@@ -82,6 +82,7 @@ input,select{accent-color:var(--accent)}.field input,.field select{width:100%}
 .stack{display:flex;flex-direction:column;gap:14px}.note{font-size:13px;color:#4f5285;background:#f1f1ff;padding:12px 14px;border-radius:10px}
 #err{color:#ad2041;font-size:13px;padding:0 22px 12px}#err:empty{display:none}
 .pulse{background:var(--soft,#eff6ff);border-radius:10px;padding:10px;align-items:flex-end}
+.takePosition{max-width:100%}#recFoot{justify-content:flex-end;width:100%}
 .pulse .field{min-width:80px;flex:1}
 #pulseAdds:empty{display:none}
 #modal:has(#pulseAdds) #err:not(:empty){position:sticky;bottom:70px;z-index:4;background:white;padding-top:10px}
@@ -877,7 +878,7 @@ function updatesDialog(){
   post('updates',{action});
  }
  const interval='<label class="field">Buscar actualizaciones automáticamente<select id="updateMinutes">'+[5,15,30,60].map(m=>'<option value="'+m+'">Cada '+m+' minutos</option>').join('')+'</select></label>';
- dialog('ACX Auto Raids','<div class="stack"><h3>Versión '+esc(q.version||'1.1.12')+'</h3><div id="updateMessage" class="note">'+esc(q.text)+'</div>'+interval+'<p>Las versiones públicas firmadas se descargan e instalan en segundo plano. Tú decides cuándo reiniciar ACX. Se conservan las grabaciones y las victorias.</p></div>',buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
+ dialog('ACX Auto Raids','<div class="stack"><h3>Versión '+esc(q.version||'1.1.13')+'</h3><div id="updateMessage" class="note">'+esc(q.text)+'</div>'+interval+'<p>Las versiones públicas firmadas se descargan e instalan en segundo plano. Tú decides cuándo reiniciar ACX. Se conservan las grabaciones y las victorias.</p></div>',buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
  const picker=$('#updateMinutes');
  picker.value=[5,15,30,60].includes(db.updateMinutes)?db.updateMinutes:15;
  picker.onchange=()=>{db.updateMinutes=Number(picker.value);save();post('updates',{action:'interval',minutes:db.updateMinutes})};
@@ -1091,7 +1092,7 @@ function importText(text){
 function guide(){
  const keys=currentKeys();
  const hot='<h3>Atajos</h3><div class="stack">'+Object.entries(keyTitles).map(([a,t])=>keys[a]?'<div class="row">'+t+'<kbd class="end">'+esc(labelKey(keys[a]))+'</kbd></div>':'').join('')+'</div>';
- dialog('Cómo grabar y reproducir',hot+'<h3>Macros normales</h3><p>En Macros, elige una ventana y graba las acciones. Detén la toma, revísala y pulsa Guardar toma o Sustituir macro. Bucle está activado de inicio. En Esperas puedes cambiar el tiempo entre vueltas.</p><h3>Añadir pulsaciones</h3><p>Abre el paso y pulsa Añadir pulsación para elegir tecla, inicio y duración. Doble salto añade dos Espacios al final de la última W, antes de soltarla. Revisa los tiempos y pulsa Guardar.</p><h3>Dividir y fusionar pasos</h3><p>Usa las tijeras de la fila para obtener dos mitades editables. La pausa anterior queda en la primera mitad. Si dos pasos seguidos mantienen la misma tecla, pulsa Fusionar en el segundo para sumar sus duraciones y quitar la pausa. También puedes volver a unir las mitades creadas con las tijeras. Un separador entre los pasos impide fusionarlos. Usa Deshacer para recuperar el estado anterior.</p><h3>Raids por tramos</h3><p>En Recorrido ×3 graba una vez y termina la toma antes de las cartas. Arrastra los dos separadores entre los movimientos. Antes de las cartas se comprueba que la zona esté despejada. En Holiday graba las salas 1–4 y 5–9. Los separadores admiten un máximo de enemigos. Graba el acercamiento al jefe en Jefe. Después de su derrota se gestionan los equipos, los cofres y el reintento automáticamente.</p><h3>Ritmo y puntos de espera</h3><p>Pausa cambia el intervalo de los movimientos de esta raid. Los separadores sustituyen ese intervalo. Usa las banderas para añadir puntos en Holiday y pulsa en el límite para ajustarlo. Al final se comprueba que la sala esté vacía. Puedes cambiar la prioridad de las cartas desde el lápiz del nombre de la raid.</p><h3>Reproducción</h3><p>Pon la ventana del juego en primer plano. Al iniciar una raid se comprueban la etapa y la sala para retomar desde el primer movimiento compatible. Usa la pausa para volver al instante exacto. Cambiar de ventana detiene la reproducción. En Macros, Vista previa simula la secuencia dentro del editor.</p><p class="small">No grabes datos privados. Usa las automatizaciones solo donde estén permitidas. Roblox prohíbe los programas que juegan por el usuario.</p>',btn('close','Entendido','primary'));
+ dialog('Cómo grabar y reproducir',hot+'<h3>Macros normales</h3><p>En Macros, elige una ventana y graba las acciones. Detén la toma, revísala y pulsa Guardar toma o Sustituir macro. Bucle está activado de inicio. En Esperas puedes cambiar el tiempo entre vueltas.</p><h3>Insertar una grabación</h3><p>En Grabar, elige dónde insertar la toma. También puedes hacerlo al terminar, incluso si empezaste con el atajo. Elige Insertar toma para conservar el resto del recorrido. Para grabar en medio de un paso, divídelo primero con las tijeras.</p><h3>Añadir pulsaciones</h3><p>Abre el paso y pulsa Añadir pulsación para elegir tecla, inicio y duración. Doble salto añade dos Espacios al final de la última W, antes de soltarla. Revisa los tiempos y pulsa Guardar.</p><h3>Dividir y fusionar pasos</h3><p>Usa las tijeras de la fila para obtener dos mitades editables. La pausa anterior queda en la primera mitad. Si dos pasos seguidos mantienen la misma tecla, pulsa Fusionar en el segundo para sumar sus duraciones y quitar la pausa. También puedes volver a unir las mitades creadas con las tijeras. Un separador entre los pasos impide fusionarlos. Usa Deshacer para recuperar el estado anterior.</p><h3>Raids por tramos</h3><p>En Recorrido ×3 graba una vez y termina la toma antes de las cartas. Arrastra los dos separadores entre los movimientos. Antes de las cartas se comprueba que la zona esté despejada. En Holiday graba las salas 1–4 y 5–9. Los separadores admiten un máximo de enemigos. Graba el acercamiento al jefe en Jefe. Después de su derrota se gestionan los equipos, los cofres y el reintento automáticamente.</p><h3>Ritmo y puntos de espera</h3><p>Pausa cambia el intervalo de los movimientos de esta raid. Los separadores sustituyen ese intervalo. Usa las banderas para añadir puntos en Holiday y pulsa en el límite para ajustarlo. Al final se comprueba que la sala esté vacía. Puedes cambiar la prioridad de las cartas desde el lápiz del nombre de la raid.</p><h3>Reproducción</h3><p>Pon la ventana del juego en primer plano. Al iniciar una raid se comprueban la etapa y la sala para retomar desde el primer movimiento compatible. Usa la pausa para volver al instante exacto. Cambiar de ventana detiene la reproducción. En Macros, Vista previa simula la secuencia dentro del editor.</p><p class="small">No grabes datos privados. Usa las automatizaciones solo donde estén permitidas. Roblox prohíbe los programas que juegan por el usuario.</p>',btn('close','Entendido','primary'));
 }
 
 ;
@@ -1101,8 +1102,78 @@ for(const [code,name] of Object.entries(keyNames)){
  if(/^[0-9]$/.test(name))localKeys['Digit'+name]=+code;
 }
 localKeys.ShiftLeft=42;
+// A place between rows may have a separator on either side of the new take.
+// Count existing separators separately so equal timestamps remain unambiguous.
+function takePositions(q,i){
+ const s=section(q,i),rows=stepRows(s.moves,s.cuts),points=stagePoints(q,i)||[];
+ const slots=[];
+ let passed=0,complete=0;
+ for(let n=0;n<=rows.length;n++){
+  const prev=rows[n-1],next=rows[n];
+  if(prev&&!prev.right)complete++;
+  const end=prev?prev.begin+prev.duration:0;
+  while(passed<points.length&&points[passed]<end)passed++;
+  const gapEnd=next?.begin??end;
+  const [type,key,detail]=prev?heading(prev):[];
+  const name=type==='w'?key:detail;
+  const title=prev?'Después de la acción '+n+' · '+name+' · '+secs(prev.duration):'Al principio';
+  const add=(at,label)=>slots.push({n,complete,at,passed,split:!!prev?.right,label});
+  add(end,title+(points[passed]<=gapEnd?' · antes de la espera':''));
+  while(passed<points.length&&points[passed]<=gapEnd){
+   const t=points[passed++],room=s.pointRules?.[t]?.[0];
+   const gate=sharedRoute(q)?'zona '+passed:room?'sala '+room:'punto '+passed;
+   add(t,'Después de la espera · '+gate+(next?' · antes de la acción '+(n+1):''));
+  }
+ }
+ last(slots).label='Al final · '+last(slots).label.toLowerCase();
+ return slots;
+}
+function insertTake(q,i,slot,buffer,rect,marks=[],endWait=0){
+ const s=section(q,i),old=s.moves,points=stagePoints(q,i)||[];
+ ok(slot&&buffer.length,'Elige una posición para una toma con acciones.');
+ const ref=old.some(mouseEvent)?sourceWindow(q,i):rect||s.sourceRect||null;
+ const incoming=projectEvents(buffer,rect,ref);
+ // Only materialise the one split interrupted by this insertion. Other
+ // continuous holds and drags keep their original events and display cuts.
+ let left,right;
+ if(slot.split){
+  const rows=stepRows(old,[slot.at]),boundary=rows.findIndex(r=>r.left);
+  ok(boundary>0,'Revisa el paso dividido antes de insertar.');
+  left=joinGroups(rows.slice(0,boundary));
+  right=shift(joinGroups(rows.slice(boundary)),lengthUs(left));
+ }else{
+  const index=slot.complete?groups(old)[slot.complete-1].end+1:0;
+  left=old.slice(0,index);right=old.slice(index)
+ }
+ const offset=slot.at+(left.length?100000:0);
+ const end=offset+lengthUs(incoming);
+ const delta=end-slot.at+(right.length&&right[0][0]===slot.at?100000:0);
+ s.moves=validateEvents([...left,...shift(incoming,offset),...shift(right,delta)]);
+ s.sourceRect=ref;
+ if(q.single&&!right.length)s.tail=endWait;
+ if(s.cuts){
+  s.cuts=s.cuts.filter(t=>t!==slot.at).map(t=>t<slot.at?t:t+delta);
+  if(!s.cuts.length)delete s.cuts
+ }
+ if(i>=routeCount(q))return;
+ const moved=points.map((t,j)=>j<slot.passed?t:t+delta);
+ const added=normalizePoints(marks,incoming).map(t=>offset+t);
+ if(sharedRoute(q)){
+  // Standard routes have exactly two stops. Never displace an existing
+  // stop (and its enemy limit) when a new take includes extra markers.
+  s.zonePoints=chooseStops(s.moves,moved.concat(added.slice(0,Math.max(0,2-moved.length))));
+ }else if(points.length||added.length){
+  s.zonePoints=normalizePoints([...moved,...added],s.moves);
+  if(s.pointRules){
+   const rules={};
+   points.forEach((t,j)=>{if(s.pointRules[t])rules[moved[j]]=s.pointRules[t]});
+   s.pointRules=rules
+  }
+ }
+}
+
 let recordingResult=null;
-function recordDialog(whole=false,direct=false){
+function recordDialog(whole=false,direct=false,selected=null){
  const regular=macro(p),dest=esc(destination()),hotkey=keyName('record');
  const stage=!whole&&part<routeCount(p),kind=stage?'Recorrido':'Acciones';
  let marks=[],sourceRect=null;
@@ -1110,13 +1181,43 @@ function recordDialog(whole=false,direct=false){
  const markHint=!keyName('skip')?'':shared?' Pulsa '+keyName('skip')+' al final de la primera zona y de la segunda. La tercera zona se comprueba al final.':stage?' Pulsa '+keyName('skip')+' para marcar dónde esperar si quedan enemigos.':'';
  const target=regular?'Grabar macro · '+p.name:whole?'Grabar toma completa · '+p.name:shared?'Grabar · Recorrido ×3':'Grabar · '+labels(p)[part]+' · '+kind;
  const data=whole?flatten(scheduled(p),true).events:active();
+ const slots=data.length&&(!whole||p.single)?takePositions(p,part):[];
+ let position=selected??slots.length-1;
+ function picker(){
+  if(!slots.length)return '';
+  const choices=slots.map((s,j)=>'<option value="'+j+'"'+(j===position?' selected':'')+'>'+esc(s.label)+'</option>');
+  return '<label class="field takePosition">Dónde insertar la toma<select id="takePosition" aria-describedby="takeHint">'+choices.join('')+'</select><small class="small" id="takeHint"></small></label>'
+ }
+ function bindPosition(){
+  const field=$('#takePosition');
+  if(!field)return;
+  const change=()=>{
+   position=Number(field.value);
+   const slot=slots[position];
+   const notes=[];
+   if(slot.split)notes.push('El paso se interrumpe durante la toma. Las teclas o botones que se mantenían pulsados se sueltan y vuelven a pulsarse después.');
+   if(whole&&mode==='done')notes.push('Espera al final al insertar · '+secs(position===slots.length-1?endWait:p.parts[0].tail));
+   $('#takeHint').textContent=notes.join(' ');
+   $('#takeHint').hidden=!notes.length;
+   const button=$('#recFoot [data-act="insertTake"]');
+   if(button)button.textContent=position===slots.length-1?'Añadir al final':'Insertar toma';
+  };
+  field.onchange=change;change()
+ }
  let buffer=[],held=new Map(),mode='idle',start=0,token=uid(),endWait=0;
  const live=native?option('stage','video','Grabar en '+dest+(hotkey?' · '+hotkey:''),'Cambia a la ventana en 15 segundos. El reloj comienza con la primera acción.'):'';
  const prep=whole&&!regular?'<p>La toma completa incluye tus clics y esperas. Al guardarla, la versión por tramos se conserva como reserva. Para usar cartas y zonas automáticas, elige grabar por tramos.</p>':!whole&&part<routeCount(p)?'<p>Termina la toma antes de elegir las cartas. El asistente se encarga de la elección y el avance.'+markHint+'</p>':'';
- dialog(target,'<div id="recBody" class="stack">'+prep+live+option('pad','key','Probar en este panel','Graba teclas y clics aquí, en un área de prueba de 1920 × 1080.')+(whole&&!regular?option('resetStages','layers','Empezar de nuevo por tramos','Guardar la anterior y preparar una plantilla vacía para cartas y zonas automáticas.'):'')+'<div class="note">Se admiten letras, números, Espacio, flechas, Intro, Mayús, barra inversa y clics. Evita escribir información privada. '+(hotkey?'Detén la toma con '+hotkey+' o cambia de ventana.':'Cambia de ventana para parar.')+' Revisa la toma antes de guardarla.</div></div>','<div id="recFoot" class="row wrap">'+btn('close','Cancelar')+'</div>',{
- pad:()=>begin(false),stage:()=>begin(true),finish:()=>finish(),retry:()=>recordDialog(whole),replace:()=>apply(false),append:()=>apply(true),resetStages,
+ dialog(target,'<div id="recBody" class="stack">'+(direct?'':picker())+prep+live+option('pad','key','Probar en este panel','Graba teclas y clics aquí, en un área de prueba de 1920 × 1080.')+(whole&&!regular?option('resetStages','layers','Empezar de nuevo por tramos','Guardar la anterior y preparar una plantilla vacía para cartas y zonas automáticas.'):'')+'<div class="note">Se admiten letras, números, Espacio, flechas, Intro, Mayús, barra inversa y clics. Evita escribir información privada. '+(hotkey?'Detén la toma con '+hotkey+' o cambia de ventana.':'Cambia de ventana para parar.')+' Revisa la toma antes de guardarla.</div></div>','<div id="recFoot" class="row wrap">'+btn('close','Cancelar')+'</div>',{
+ pad:()=>begin(false),stage:()=>begin(true),finish:()=>finish(),retry:()=>recordDialog(whole,false,position),replace:replaceTake,resetStages,
+ insertTake:()=>{
+  const slot=slots[position];
+  commit(q=>insertTake(q,part,slot,buffer,sourceRect,marks,endWait),'Toma insertada · Puedes deshacer el cambio');
+  const row=$('#editor [data-row="'+slot.n+'"]');
+  if(row){row.scrollIntoView({block:'center'});row.classList.add('flash');setTimeout(()=>row.classList.remove('flash'),1100)}
+ },
  recordKey:()=>{if(mode==='idle')begin(true);else if(mode==='pad'||mode==='stage')finish()}
  });
+ bindPosition();
  const elapsed=()=>Math.round((performance.now()-start)*1000);
  function begin(external){
   mode=external?'stage':'pad';sourceRect=external?null:padRect;
@@ -1156,10 +1257,13 @@ function recordDialog(whole=false,direct=false){
   mode='done';
   if(stage)marks=normalizePoints(marks,buffer);
   const gs=groups(buffer);
-  const hint=whole?(data.length?'Al sustituir, se guardará una copia de la versión anterior en la biblioteca. ':'')+'La espera después de la última acción es de '+secs(endWait)+'.':shared?'Se usará esta toma en las tres etapas. Puedes mover los dos separadores después de guardarla.':'Solo se modificará este recorrido. Los puntos nuevos esperan a que queden 0 enemigos.';
-  $('#recBody').innerHTML='<div class="note">'+esc(reason)+'</div><h3>'+gs.length+(gs.length===1?' acción · ':' acciones · ')+secs(lengthUs(buffer)+(whole?endWait:0))+'</h3><div class="row wrap">'+gs.slice(0,26).map(g=>'<span class="keycap">'+heading(g)[1]+'</span>').join('')+(gs.length>26?'…':'')+'</div><p class="small">'+hint+'</p>'+(marks.length?'<div class="note">Puntos de espera · '+marks.map(t=>num(t,3)+' s').join(' · ')+'</div>':'');
+  const hint=shared?'El recorrido se usará en las tres etapas.':stage?'Los puntos nuevos esperan a que queden 0 enemigos.':whole?(data.length?'Si sustituyes la grabación, se guarda una copia de la anterior en la biblioteca.':'Espera final · '+secs(endWait)+'.'):'';
+  const extra=slots.length?(shared&&marks.length?'Al insertar se conservan los dos separadores actuales. Puedes moverlos después.':'Al insertar se conservan las acciones que vienen después.'):'';
+  $('#recBody').innerHTML='<div class="note">'+esc(reason)+'</div><h3>'+gs.length+(gs.length===1?' acción · ':' acciones · ')+secs(lengthUs(buffer)+(whole?endWait:0))+'</h3><div class="row wrap">'+gs.slice(0,26).map(g=>'<span class="keycap">'+heading(g)[1]+'</span>').join('')+(gs.length>26?'…':'')+'</div>'+
+   (buffer.length?picker()+'<p class="small">'+hint+' '+extra+'</p>':'')+(marks.length?'<div class="note">Puntos de espera · '+marks.map(t=>num(t,3)+' s').join(' · ')+'</div>':'');
   const label=whole&&!regular?'Sustituir raid completa':data.length?(regular?'Sustituir macro':'Sustituir tramo'):'Guardar toma';
-  $('#recFoot').innerHTML=btn('retry','Repetir','solid','restart')+(buffer.length?((data.length&&(!whole||regular)?btn('append','Añadir al final','solid'):'')+btn('replace',label,'primary')):'');
+  $('#recFoot').innerHTML=btn('retry','Repetir','solid','restart')+(buffer.length?btn('replace',label,slots.length?'solid':'primary')+(slots.length?btn('insertTake','Insertar toma','primary'):''):'');
+  bindPosition();
  }
  function finish(){
   if(mode==='stage'){post('stop',{token});return}
@@ -1167,28 +1271,21 @@ function recordDialog(whole=false,direct=false){
   for(let off of held.values())buffer.push([elapsed(),...off]);
   endWait=start?Math.max(0,elapsed()-lengthUs(buffer)):0;held.clear();summary(buffer.length?'Toma lista para revisar.':'No se recibieron acciones.');
  }
- function apply(append){
-  const ref=append&&data.some(mouseEvent)?sourceWindow(p,part):sourceRect;
-  const incoming=append?projectEvents(buffer,sourceRect,ref):buffer;
-  const out=append?[...data,...shift(incoming,lengthUs(data)+100000)]:incoming;
+ function replaceTake(){
   if(whole){
-   const next={...p,single:true,parts:[onePart(out,endWait)]};
-   next.parts[0].sourceRect=ref;
-   if(append&&p.single&&p.parts[0].cuts)next.parts[0].cuts=copy(p.parts[0].cuts);
-   if(append||(!data.length&&p.single))commit(q=>Object.assign(q,next),'Toma guardada');
+   const next={...p,single:true,parts:[onePart(buffer,endWait)]};
+   next.parts[0].sourceRect=sourceRect;
+   if(!data.length&&p.single)commit(q=>Object.assign(q,next),'Toma guardada');
    else replaceWhole(next);
    return
   }
-  const offset=append?lengthUs(data)+100000:0;
-  const previous=stage?stagePoints(p,part):null;
   commit(q=>{
    const segment=q.parts[part];
-   segment.link=false;segment.moves=out;segment.sourceRect=ref;if(!append){delete segment.cuts;delete segment.pointRules}
+   segment.link=false;segment.moves=buffer;segment.sourceRect=sourceRect;
+   delete segment.cuts;delete segment.pointRules;
    if(stage){
-    if(shared)segment.zonePoints=chooseStops(out,[...(append&&previous?previous:[]),...marks.map(t=>t+offset)]);
-    else if(marks.length)segment.zonePoints=normalizePoints([...(append&&previous?previous:[]),...marks.map(t=>t+offset)],out);
-    else if(append)segment.zonePoints=previous;
-    else if(previous!==null)segment.zonePoints=[];
+    if(shared)segment.zonePoints=chooseStops(buffer,marks);
+    else if(marks.length||segment.zonePoints!=null)segment.zonePoints=marks;
    }
   },'Toma guardada');
  }

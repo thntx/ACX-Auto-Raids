@@ -175,5 +175,83 @@ class Checkpoints(unittest.TestCase):
         assert.equal(groups(s.moves).length,2);
         """)
 
+    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the embedded raid editor')
+    def test_insert_before_or_after_holiday_checkpoint(self):
+        self.editor("""
+        const assert=require('node:assert/strict');
+        const base=newRaid('holiday'),s=base.parts[1];
+        s.moves=[[0,'KP',17],[300000,'KR',17],[600000,'KP',32],[900000,'KR',32]];
+        s.zonePoints=[400000,850000];
+        s.pointRules={'400000':[5,4],'850000':[6,0]};
+        const take=[[0,'KP',30],[200000,'KR',30]];
+        const places=takePositions(base,1);
+        assert.deepEqual(places.map(t=>t.n),[0,1,1,2]);
+        for(const [index,first] of [[1,700000],[2,400000]]){
+          const q=copy(base);
+          insertTake(q,1,places[index],take,null,[150000]);
+          validate(q);
+          const r=q.parts[1],plan=playbackPlan(q)[1];
+          assert.equal(r.moves[4][0],900000);
+          assert.deepEqual(r.pointRules,{[first]:[5,4],1150000:[6,0]});
+          assert.deepEqual(r.zonePoints,index===1?[550000,700000,1150000]:[400000,650000,1150000]);
+          assert.equal(plan.events[2][2],30);
+          assert.equal(plan.points[index===1?1:0],index===1?600000:300000);
+          assert.deepEqual(q.parts[0],base.parts[0]);
+        }
+        """)
+
+    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the embedded raid editor')
+    def test_insert_inside_split_hold_and_shared_route(self):
+        self.editor("""
+        const assert=require('node:assert/strict');
+        const q=newRaid('marine'),s=q.parts[0];
+        s.moves=[[0,'KP',17],[400000,'KP',57],[600000,'KR',57],[1000000,'KR',17]];
+        s.cuts=[200000,500000,800000];
+        s.zonePoints=[300000,700000];
+        q.zoneLimits=[3,1];
+        const take=[[0,'KP',32],[100000,'KR',32]];
+        insertTake(q,0,takePositions(q,0)[2],take,null,[10000,50000]);
+        validate(prepareProject(q));
+        assert.deepEqual(s.cuts,[200000,1100000]);
+        assert.deepEqual(s.zonePoints,[300000,1000000]);
+        assert.deepEqual(s.moves,[[0,'KP',17],[400000,'KP',57],[500000,'KR',17],
+            [500000,'KR',57],[600000,'KP',32],[700000,'KR',32],[800000,'KP',17],
+            [800000,'KP',57],[900000,'KR',57],[1300000,'KR',17]]);
+        const routes=playbackPlan(q).slice(0,3);
+        for(const r of routes){
+          assert.deepEqual(r.zoneLimits,[3,1]);
+          assert.deepEqual(r.events,s.moves);
+          assert.deepEqual(r.points,s.zonePoints);
+        }
+        """)
+
+    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the embedded raid editor')
+    def test_insert_macro_endpoints_and_window_projection(self):
+        self.editor("""
+        const assert=require('node:assert/strict');
+        const base=macroProject('Macro'),s=base.parts[0];
+        s.moves=[[0,'P','abs',10,20,'Left'],[90000,'R','abs',10,20,'Left']];
+        s.sourceRect=[10,20,101,201];s.tail=3000000;
+        const take=[[0,'P','abs',100,100,'Left'],[90000,'R','abs',200,200,'Left']];
+        const slots=takePositions(base,0);
+        for(const index of [0,1]){
+          const q=copy(base);
+          insertTake(q,0,slots[index],take,[0,0,201,201],[],500000);
+          validate(q);
+          const out=q.parts[0];
+          assert.deepEqual(out.sourceRect,s.sourceRect);
+          assert.deepEqual(out.moves[2*index].slice(3,5),[60,120]);
+          assert.deepEqual(out.moves[2*index+1].slice(3,5),[110,220]);
+          assert.equal(out.tail,index?500000:3000000);
+          assert.equal(lengthUs(out.moves),280000);
+        }
+        const boss=newRaid('holiday');
+        boss.parts[2].moves=copy(s.moves);
+        insertTake(boss,2,takePositions(boss,2)[0],[[0,'KP',30],[120000,'KR',30]],null);
+        validate(boss);
+        assert.equal(boss.parts[2].moves.length,4);
+        assert.equal(boss.parts[2].zonePoints,undefined);
+        """)
+
 
 if __name__=='__main__':unittest.main()

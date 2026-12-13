@@ -62,6 +62,14 @@ Abre la aplicación con el lanzador de Python. El archivo HTML permite editar en
 3. En las plantillas vacías, graba los tramos con **F8** para iniciar y terminar. Revisa los movimientos antes de guardar. En las raids estándar, las tres etapas comparten el recorrido. Usa **F3** para marcar las dos esperas entre zonas. Holiday tiene dos recorridos, para las salas 1–4 y 5–9, y ofrece tres cartas.
 4. Pulsa **F9** para iniciar o detener. **F12** pausa o reanuda. En Linux, acepta el permiso de pantalla si aparece y vuelve al juego.
 
+### Insertar una toma en una grabación existente
+
+1. Abre una macro, un recorrido o el tramo del jefe. Pulsa **Grabar** y elige **Dónde insertar la toma**. Puedes elegir el principio, el final o una acción de la lista. Si hay un separador entre acciones, puedes colocar la toma antes o después de la espera.
+2. Graba los movimientos nuevos. **F8** inicia y detiene la toma. Si empiezas directamente con el atajo, puedes elegir la posición al terminar.
+3. Revisa la posición y pulsa **Insertar toma** o **Añadir al final**. Se conservan las acciones posteriores, los límites de enemigos y los tiempos de las pulsaciones. Puedes revertir la inserción con **Deshacer**. Usa **Sustituir** solo si quieres reemplazar el tramo o la macro completos.
+
+Para insertar en medio de una pulsación, divide primero el paso con las tijeras. Al insertar entre las mitades, los controles se sueltan y vuelven a pulsarse al reanudar el paso. En **Recorrido ×3** se conservan los dos separadores existentes. En Holiday se añaden también los puntos marcados con **F3** durante la toma.
+
 ### Añadir pulsaciones dentro de un paso
 
 Abre el lápiz del paso y elige **Añadir pulsación**. Indica la tecla, el inicio en segundos desde el principio de ese paso y la duración. Puedes añadir varias pulsaciones y mantener otras teclas a la vez. Cada pulsación debe caber dentro del paso y debes soltar la tecla antes de pulsarla de nuevo.
