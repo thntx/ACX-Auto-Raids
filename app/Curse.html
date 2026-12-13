@@ -1,0 +1,1732 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Y1HbbrmtHt6bnHsf5MaG/LmO0cBDuPsUrAAW5w+5N+k='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>ACX Auto Raids · Curse</title><style>:root{--ink:#1d2338;--sub:#677087;--rule:#e4e6f0;--accent:#5d4ce3;--soft:#efedff;--base:#f6f7fb;--bg:white}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:14px/1.45 "Ubuntu Sans","Noto Sans",system-ui,sans-serif;background:var(--base);display:flex;min-height:100vh;--rail:216px}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;line-height:1.2;font-size:14px;font-weight:550;border:1px solid transparent;border-radius:9px;padding:0 13px;height:37px;background:none;transition:background .12s,border-color .12s,color .12s}
+button:hover{background:#edf0f7}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #a6a2ff;outline-offset:2px}
+button:disabled{opacity:.42;cursor:default}button:disabled:hover{background:inherit}
+h1,h2,h3,p{margin:0}h2{font-size:18px;font-weight:670;letter-spacing:-.3px}h3{font-size:15px}p{color:var(--sub)}
+svg{flex-shrink:0;vertical-align:middle}
+.primary{color:#fff;background:var(--accent);box-shadow:0 2px 3px #3327a017}.primary:hover{background:#493cca}.solid{background:#fff;border-color:#dbdeea;box-shadow:0 1px 2px #1d23400a}.solid:hover{border-color:#b9bcd0;background:#f9f9ff}
+.square{padding:0;width:33px;height:33px;flex-shrink:0;color:var(--sub)}
+.red{color:#bd2646}.red:hover{background:#fff0f2}.square:hover{color:var(--accent)}.end{margin-left:auto}
+.row{display:flex;align-items:center;gap:9px}.wrap{flex-wrap:wrap}
+small,.small{font-size:13px;color:var(--sub)}.quiet{color:var(--sub)}
+#rail{width:var(--rail);background:#fff;position:fixed;inset:0 auto 0 0;border-right:1px solid var(--rule);display:flex;flex-direction:column;padding:0 14px 18px}
+.brand{height:80px;flex-shrink:0;padding:0 9px;display:flex;align-items:center;gap:10px;font-weight:720;font-size:20px;letter-spacing:-.7px}
+.brand img{width:34px}.new{width:100%;margin:7px 0 26px;height:40px}
+.lab{font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#7a8095}
+#rail .lab{padding:0 11px 9px}.library{overflow-y:auto;flex:1}
+.project{justify-content:flex-start;gap:11px;width:100%;padding:0 10px;height:48px;color:#4f576d;font-weight:540;margin:1px 0}
+.project b{font-weight:inherit;overflow:hidden;text-overflow:ellipsis}
+.selected{background:var(--soft);color:#4b3ac7;font-weight:670}
+.selected:hover{background:#e8e4ff}
+.badge{width:30px;height:30px;display:inline-grid;place-items:center;flex-shrink:0;background:#e6e5fc;color:#644fd1;border-radius:8px}
+.badge.curse{background:#ffe5de;color:#dd5937}
+.railfoot{padding-top:14px;border-top:1px solid var(--rule)}.railfoot button{justify-content:flex-start;gap:12px;width:100%;color:#5d657c;font-weight:490}
+main{width:calc(100% - var(--rail));margin-left:var(--rail)}
+#top{height:65px;background:#fff;border-bottom:1px solid var(--rule);display:flex;align-items:center;padding:0 clamp(20px,3vw,44px);gap:10px}
+#top .crumb{max-width:22vw;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-weight:610}
+.save{color:#637269;font-size:12px;gap:6px;margin-right:5px}.green{color:#189563}.divider{height:20px;width:1px;background:var(--rule)}
+article{max-width:1380px;margin:auto;padding:23px clamp(20px,3vw,44px) 36px}
+#hero{position:relative;overflow:hidden;border-radius:17px;color:#fff;isolation:isolate;background:#1a224b}
+.land{position:absolute;inset:0 0 0 auto;width:100%;height:100%;z-index:-1}
+.heroText{padding:22px 29px;background:linear-gradient(90deg,rgba(13,17,48,.26),transparent 75%)}
+.heroText h1{font-size:35px;font-weight:700;letter-spacing:-1.1px;line-height:1.1;max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.heroText .square{color:#ffffffce}.heroText .square:hover{background:#ffffff24}.heroMeta{margin:9px 0 20px;gap:17px;color:#f1f3ff;font-size:14px}
+.heroMeta span{display:flex;align-items:center;gap:6px}
+.heroText .lab{display:flex;align-items:center;gap:7px;font-size:11px;color:#d6e0ff;margin-bottom:7px}
+.preview{color:#252742;background:white;padding:0 15px;height:35px;font-size:13px}.preview:hover{background:#e3e7ff}
+#parts{margin:22px 0 20px}.partHead{margin-bottom:11px;gap:10px}
+.parts{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:10px}
+.part{position:relative;min-width:0;background:#fff;border:1px solid #dfe2ec;justify-content:flex-start;text-align:left;height:77px;padding:0 13px;gap:11px;border-radius:12px;box-shadow:0 1px 3px #0f173805}
+.part .badge{width:32px;height:34px;border-radius:9px;background:#f1f3f9;color:#64718b}
+.part small{font-size:12px;display:block;font-weight:480;margin-top:5px;font-variant-numeric:tabular-nums}
+.part.chosen{color:#4c3ed3;background:#f1efff;border:1px solid #7666f0;box-shadow:inset 0 0 0 .5px #7666f0}
+.part.chosen .badge{background:var(--accent);color:white}.part.chosen small{color:#6859c7}
+.part:not(.chosen):hover{background:#fff;border-color:#aaa5eb}
+.direction{position:absolute;right:-11px;top:calc(50% - 7px);color:#8791a9;z-index:2;background:#f6f7fb;border-radius:50%}
+#editor{background:white;border:1px solid var(--rule);border-radius:14px;box-shadow:0 3px 6px #12205304;overflow:hidden}
+.tools{padding:14px 18px;gap:8px;flex-wrap:wrap}
+.tabs{display:flex;align-items:center;background:var(--base);border-radius:9px;padding:4px;gap:1px}
+.tabs button{font-size:13px;height:30px;padding:0 13px;color:#656c82;font-weight:580;gap:6px;border-radius:6px}
+.tabs .on{background:#fff;color:var(--accent);box-shadow:0 1px 5px #2b37671a;border-color:#e8e9f4}
+.tools>.solid,.tools>.primary{height:35px;font-size:13px}
+.dot{width:9px;height:9px;background:currentColor;border-radius:50%;box-shadow:0 0 0 3px #ffffff38}
+.inc{background:#f9fafc;padding:11px 20px;border-top:1px solid var(--rule);font-size:13px;color:#626e88}
+.linkbtn{height:auto;white-space:normal;color:var(--accent);padding:3px;font-size:13px}
+.edrow{display:grid;grid-template-columns:42px minmax(135px,1.35fr) minmax(112px,1fr) minmax(85px,1.35fr) 77px 92px;align-items:center;border-top:1px solid #edeff5;padding:0 20px;min-height:53px;gap:7px}
+.edrow:hover{background:#fafafe}.edrow.head{min-height:36px;font-size:12px;background:#fafbfe;color:#737b92;font-weight:520}
+.index{color:#838da5;font-size:12px;font-variant-numeric:tabular-nums}.num{font-variant-numeric:tabular-nums}
+.keycap,kbd{display:inline-flex;align-items:center;justify-content:center;min-height:27px;border:1px solid #dfe2ef;box-shadow:0 1px 0 #d9deed;background:#f7f8fc;min-width:30px;color:#394359;font:600 13px/1.2 "Ubuntu Sans",sans-serif;border-radius:6px;padding:4px 7px}
+.keycap.m{color:#05798b;background:#ebf9fc;border-color:#d1edef;box-shadow:none}.keycap.c{background:#fff0df;color:#bc6415;border-color:#f6e5c4;box-shadow:none}.keycap.w{color:#5943ca;background:#efedff;border-color:#ddd9ff;box-shadow:none}
+.actLabel{font-size:13px;font-weight:510;overflow:hidden}.actLabel>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar{height:7px;border-radius:5px;background:#f1f2f8;overflow:hidden}.bar i{display:block;height:100%;background:#9286f3;border-radius:5px}.bar i.m{background:#4fc1cb}.bar i.c{background:#f1ad5f}
+.timebtn{font-size:13px;justify-content:flex-start;gap:6px;height:29px;padding:0 3px;color:#505a73}.timebtn:hover{color:var(--accent);background:#efedff}.timebtn span{font-weight:450;color:#747f95}
+.edrow .square{height:29px;width:28px}.edrow .row.ops{gap:3px;justify-content:flex-end}
+.summaryRow{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--rule);padding:12px 20px;font-size:13px;color:var(--sub)}
+.empty{text-align:center;padding:35px 20px;border-top:1px solid var(--rule)}.empty h3{margin:9px 0 3px}.empty p{margin-bottom:14px}
+.waitrow{display:flex;align-items:center;gap:15px;padding:18px 22px;border-top:1px solid var(--rule)}.waitrow p{font-size:13px;margin-top:4px}
+.waitrow input{width:110px}
+dialog{background:white;border-radius:18px;padding:0;color:var(--ink);border:1px solid #e8e8f4;box-shadow:0 24px 80px #121e4933;width:min(510px,94vw);max-height:92vh;overflow:auto}
+dialog.wide{width:min(720px,94vw)}
+dialog::backdrop{background:rgba(17,21,49,.46)}
+.dhead,.dfoot{display:flex;align-items:center;gap:8px;padding:15px 22px}.dhead{justify-content:space-between;border-bottom:1px solid var(--rule)}.dhead h2{font-size:19px}
+.dbody{padding:20px 22px}.dfoot{justify-content:flex-end;border-top:1px solid var(--rule)}
+.dbody p{margin:0 0 15px}.dbody p:last-child{margin-bottom:0}
+.dbody .small{line-height:1.55}.dbody h3{margin-bottom:6px}
+label.field{display:flex;flex:1;flex-direction:column;gap:7px;font-size:13px;font-weight:550;min-width:0}
+input:not([type=checkbox],[type=range]),select{min-width:0;background:#fff;border:1px solid #d9ddea;height:39px;border-radius:8px;padding:6px 10px;font-weight:440}
+input,select{accent-color:var(--accent)}.field input,.field select{width:100%}
+.stack{display:flex;flex-direction:column;gap:14px}.note{font-size:13px;color:#4f5285;background:#f1f1ff;padding:12px 14px;border-radius:10px}
+#err{color:#ad2041;font-size:13px;padding:0 22px 12px}#err:empty{display:none}
+#toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,10px);opacity:0;pointer-events:none;background:#232843;color:white;padding:12px 18px;border-radius:10px;transition:.15s;box-shadow:0 4px 16px #30335126;max-width:75vw;z-index:20}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.option{border:1px solid var(--rule);padding:14px;white-space:normal;justify-content:flex-start;text-align:left;gap:13px;height:auto;line-height:1.4}.option small{display:block;font-weight:420;margin-top:4px}.option:hover{border-color:var(--accent);background:#f8f8ff}
+.pad,.screen{height:190px;overflow:hidden;border:1px solid #cdd1e6;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background-color:#f5f6fc;background-image:radial-gradient(#d7daed 1px,transparent 1px);background-size:16px 16px;position:relative;user-select:none;touch-action:none}
+.pad{cursor:crosshair}.pad.live{border-color:#e8506b;background-color:#fff8f8}.live .dot{color:#e0455d}
+.screen{background-color:#192442;background-image:radial-gradient(#333f62 1px,transparent 1px);color:white;height:auto;aspect-ratio:16/8;max-height:35vh}.screen .keycap{background:#2b3759;color:#b1bbdc;border-color:#465376;box-shadow:none}.screen .keycap.held{background:#a9fada;color:#123442}
+.ptr{position:absolute;pointer-events:none;color:#b7bcff;transform:translate(-2px,-2px)}.ptr.down{color:#ff994c;box-shadow:0 0 0 10px #f9b05155;border-radius:50%}
+#scrub{width:100%;margin:0}#speed{height:34px}.statusrec{font-size:20px;font-weight:630;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+@media(min-width:1350px){body{--rail:236px}.heroText{padding:26px 34px}}
+@media(max-width:1180px){body{--rail:192px}.part{padding:0 9px;gap:7px;font-size:13px}.part .badge{width:27px;height:29px}.tabs button{padding:0 9px}.brand{font-size:18px}.edrow{grid-template-columns:30px 1.4fr 1fr 1fr 65px 92px}.parts[data-n="6"] .part{flex-direction:column;align-items:flex-start;gap:4px;height:88px;padding-left:13px}.parts[data-n="6"] .badge{height:20px;width:22px}}
+@media(max-width:1020px){body{--rail:72px}#rail{padding:0 10px 18px}.brand,.project,.railfoot button{justify-content:center}#rail .lab,#rail span.tt,#rail .project b{display:none}.land{width:90%}#hero{background:#1b2142}.parts[data-n="6"] .part{height:86px}.heroText{background:linear-gradient(90deg,#18234b 10%,transparent 80%)}}
+@media(max-width:820px){#top{gap:6px}#top .save{font-size:0}.part{height:63px;font-size:12px}.part .badge{display:none}.parts[data-n="6"] .part{height:62px;justify-content:center}.edrow{padding:0 12px;grid-template-columns:23px 1.3fr 1fr .8fr 58px 89px}.tools{padding:11px}.tabs button{padding:0 7px}.tools button svg{display:none}.heroText{padding:18px 20px}.heroMeta{gap:10px}.direction{display:none}.heroMeta span{font-size:13px}}
+@media(max-width:680px){body{--rail:0;display:block}#rail{position:static;width:auto;flex-direction:row;padding:6px;align-items:center}.brand{height:auto}.library{display:flex;overflow:auto}.project{width:auto}.new{width:38px;flex-shrink:0;margin:0}.railfoot{display:flex;padding:0;border:0}.railfoot button{padding:0 7px}.brand img{width:26px}#top{height:47px;padding:0 12px}#top>.quiet,#top>svg,.save{display:none}article{padding:12px}.land{width:100%;opacity:.75}.heroText{background:linear-gradient(90deg,#18234b 0%,transparent 105%)}.parts{grid-template-columns:repeat(3,1fr);gap:5px}#parts{margin:14px 0}.part{justify-content:center}.tools{gap:7px}.tabs{width:100%}.tabs button{flex-grow:1}.edrow{grid-template-columns:16px 1.3fr 1fr 61px 55px;gap:5px;padding:0 7px}.edrow>:nth-child(4){display:none}.heroText h1{font-size:30px}.timebtn{font-size:12px}.dfoot{flex-wrap:wrap}.dhead,.dbody,.dfoot{padding:12px}.waitrow{flex-wrap:wrap}.save{font-size:0}.actLabel{font-size:12px;gap:5px}.inc{flex-wrap:wrap}.summaryRow{flex-wrap:wrap;gap:5px}}
+.imageBox{display:flex;justify-content:center;align-items:center;min-height:110px;background:#1a2037;border-radius:10px;overflow:hidden}
+#shot{display:block;max-height:37vh;max-width:100%;height:auto;width:auto}
+#marks{position:absolute;inset:0}#marks i{position:absolute;outline:2px solid #6affc5;outline-offset:3px;box-shadow:0 0 0 5px #13222b75}
+#marks i:after{content:'';position:absolute;top:50%;left:50%;background:#ff6e51;width:6px;height:6px;border-radius:6px;transform:translate(-50%,-50%);box-shadow:0 0 0 1px white}
+.dfoot,.dhead{position:sticky;z-index:5;background:white}.dfoot{bottom:0}.dhead{top:0}
+.screen{width:100%;max-height:42vh}.toolEye{width:35px;padding:0}
+@media(min-width:821px) and (max-width:1180px){.parts[data-n="6"] .part{flex-direction:row;align-items:center;justify-content:flex-start;padding:0 7px;height:77px;gap:6px}.parts[data-n="6"] .badge{height:30px;width:25px}}
+@media(max-width:900px){.parts[data-n="6"] .badge{display:none}.parts[data-n="6"] .part{justify-content:center}}
+.tools .toolEye svg{display:inline}
+.buffHero{background:#ffffff17;color:#fff;border:1px solid #ffffff73;margin-left:10px;height:35px;font-size:13px;backdrop-filter:blur(8px)}
+.buffHero:hover{background:#ffffff32}.cardEngine{padding:21px 23px 20px;border-top:1px solid var(--rule)}
+.cardEngine p{font-size:14px;margin:9px 0 0}.autoLabel{display:inline-block;background:#e1f8ef;color:#11694b;font-size:12px;padding:3px 8px;border-radius:20px;font-weight:600}.favs{margin:17px 0 21px}
+.fav{display:inline-flex;align-items:center;gap:8px;font-size:13px;background:#f4f3ff;border-radius:9px;padding:7px 12px 7px 8px;color:#43369e;font-weight:590}.fav b{background:#fff;text-align:center;border-radius:6px;min-width:23px;padding:2px}
+.advance{border-top:1px solid var(--rule);padding:16px 0 0;gap:13px}.advance p{margin:2px 0 0;font-size:13px}
+.cardEngine .backup{font-size:12px;margin-top:14px}.rankrow{padding:4px 0;border-bottom:1px solid var(--rule)}
+#ranking{max-height:46vh;overflow:auto;overscroll-behavior:contain;border-block:1px solid var(--rule);margin:0 0 14px;padding-right:6px}
+.rankrow strong{font-weight:550}.rankrow:first-child .keycap{background:#e7e5ff;color:#4737b2}
+.buff-cards{display:flex;gap:12px;margin:18px 0}
+.buff-example{flex:1;background:#f6f7fb;border:1px solid var(--rule);border-radius:13px;padding:14px 6px;display:grid;justify-items:center;align-content:center;gap:14px;text-align:center;min-height:145px}
+.buff-example strong{font-size:17px;line-height:1.1}.buff-example.winner{border-color:var(--accent);background:#f1efff;color:#4938b8}
+.buff-example span{font-size:13px;min-height:20px;font-weight:570}
+#chosenRow:empty{display:none}
+@media(max-width:680px){.buff-example strong{font-size:13px}.buff-cards{gap:4px}.cardEngine{padding:14px}.buffHero{padding:0 8px;margin-left:5px}}
+.pageTabs{flex-shrink:0;gap:3px}
+.pageTabs button{flex:1;padding:0 6px;font-size:13px}
+.new{margin:14px 0 23px}.transport{gap:9px}.transport .buffHero{margin:0}
+.transport kbd,.tools kbd,.dfoot kbd{font-size:11px;min-height:20px;min-width:24px;padding:1px 5px}
+.primary kbd{color:#fff;background:#ffffff21;border-color:#ffffff30;box-shadow:none}
+.keyInfoRow{padding:9px 0;border-bottom:1px solid var(--rule)}
+.preference{margin:14px 0 0;gap:9px}
+.pref,.dest{font-size:13px;height:32px;color:#636983;background:white;border-color:#e0e2ef}
+.pref.enabled{color:#5144c3;border-color:#cec9fb;background:#eeedff}
+.pref.enabled:hover{background:#e2dfff}
+.dest{max-width:275px;overflow:hidden}
+.macroBackdrop{position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 93% -10%,#a293ff 0,transparent 60%),linear-gradient(110deg,#161938 5%,#2d276c 48%,#694bdd)}
+.macroBackdrop:after{content:'';position:absolute;inset:0;background:repeating-radial-gradient(ellipse 180px 110px at 85% 140%,transparent 0 12px,#e6e2ff60 13px,transparent 14px 24px);mask-image:linear-gradient(to right,transparent 25%,black)}
+#parts{margin-bottom:14px}.dfoot{flex-wrap:wrap}
+@media(max-width:1020px){.pageTabs{flex-direction:column}.pageTabs button{width:37px;min-height:31px}}
+@media(max-width:680px){.pageTabs{flex-direction:row}.partHead{flex-wrap:wrap}.preference{gap:5px}}
+
+/* Conditional waits in stage recordings */
+.pointBtn{height:32px;font-size:13px}
+.flagMark.marked,.pointBtn.marked{color:#5144c3;border-color:#cec9fb;background:#eeedff}
+.flagMark.marked svg{fill:#7869ee33}
+.hasStops .edrow{grid-template-columns:37px minmax(110px,1.35fr) minmax(98px,1fr) minmax(48px,1.35fr) 77px 122px}
+.pointTabs{align-self:flex-start;max-width:100%;flex-wrap:wrap}
+.dbody .pDesc{margin:0;line-height:1.55}
+.pointEntry{display:grid;grid-template-columns:125px minmax(130px,1fr) auto;gap:12px;align-items:end}
+.pointEntry button{height:39px}
+.pointTrack{margin:23px 6px 0;position:relative}
+#pRange{width:100%;height:22px;margin:0;cursor:pointer}
+#pointTicks{position:absolute;inset:0 6px;pointer-events:none}
+#pointTicks i{width:8px;height:8px;background:var(--accent);position:absolute;top:-5px;transform:translateX(-50%) rotate(45deg);border-radius:1px}
+#pAt{margin:auto;color:var(--accent);font-weight:550}
+#pList{max-height:215px;overflow:auto;margin-top:12px}
+.pointItem{padding:9px 5px;border-top:1px solid var(--rule)}
+.pointItem .badge{height:25px;width:25px;font-size:12px}
+.pointItem strong{min-width:103px;font-variant-numeric:tabular-nums}
+.pointItem.editing{background:var(--soft)}
+@media(max-width:820px){.hasStops .edrow{grid-template-columns:29px minmax(90px,1.25fr) minmax(85px,1fr) 68px 122px}.hasStops .edrow .bar,.hasStops .edrow.head span:nth-child(4){display:none}}
+.parts[data-n="4"]{grid-template-columns:1.32fr 1fr 1fr 1fr}
+.stageGuide{background:#f8f8fe;padding:10px 19px 12px;border-top:1px solid var(--rule);font-size:13px}
+.stageGuide p{margin:4px 0 0;font-size:13px;line-height:1.45}
+.jumpStop{border-color:#d6d3f6;color:#5241bf;background:white;padding:2px 9px;min-height:28px;height:auto;font-size:12px}
+.jumpStop:hover{background:#edebff}
+.stageStop{display:flex;align-items:center;gap:8px;min-height:44px;padding:5px 17px;color:#5143bd;background:#f1f0ff;border-block:1px solid #dcd7ff;scroll-margin-block:25px;font-size:13px}
+.stageStop strong{font-weight:620}.stageStop .square{color:inherit;width:27px;height:28px}
+.stageStop.movableStop{cursor:grab}.stageStop.movableStop:active{cursor:grabbing}
+.stageStop .grip{color:#7366cb;fill:currentColor;padding-right:6px;pointer-events:none}
+.stageStop .stopLine{flex:1;background:#c1b9f4;height:1px;margin:0 6px}
+.stageStop .editStop{padding:1px 9px;height:29px;font-size:13px;background:#fff;border-color:#dad5fa}
+.stageStop button:hover{background:#e2defe}.stageStop.flash{box-shadow:inset 0 0 0 2px var(--accent)}
+.fixedStop{color:#17665a;background:#edf9f6;border-color:#cfeee5}
+.fixedStop .grip{color:#208675}.fixedStop .stopLine{background:#b4dfd3}
+.fixedLabel{font-size:12px;border:1px solid #b4dfd3;padding:2px 10px;border-radius:20px}
+.dropStop{box-shadow:inset 0 -3px 0 var(--accent)}
+@media(max-width:820px){.parts[data-n="4"]{grid-template-columns:1.45fr 1fr 1fr 1fr}.stageStop{padding:6px 12px;gap:4px}.stageGuide .end{display:none}}
+
+.edrow [data-act^="split:"]:hover{color:var(--accent);background:#eeecff}
+@media(max-width:820px){.edrow{grid-template-columns:24px minmax(100px,1.3fr) minmax(82px,1fr) 68px 92px}.edrow .bar,.edrow.head span:nth-child(4){display:none}}
+</style><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNjQgNjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJsIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YzY5ZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM1MDQyZGIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNyIgZmlsbD0idXJsKCNsKSIvPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Im05IDQ1IDE4LTMxIDEzIDIyaC05bC00LTctOSAxNnptMjQtMjAgNi0xMCAxOCAzMEgyNWw1LThoMTN6Ii8+PC9zdmc+Cg=="></head>
+<body><aside id="rail"></aside><main><header id="top"></header><article><section id="hero"></section><div id="parts"></div><section id="editor"></section></article></main>
+<dialog id="modal"></dialog><div role="status" id="toast"></div><input hidden type="file" id="file" accept=".json,.macro"><script>const curseProject={"name":"Curse","mode":"standard","theme":"curse","rooms":3,"id":"curse","parts":[{"moves":[[0,"KP",30],[1520893,"KR",30],[1639104,"KP",17],[1970013,"KR",17],[2026383,"KP",30],[2714217,"KR",30],[2814778,"KP",17],[3063532,"KR",17],[3140778,"KP",30],[3861210,"KR",30],[3906545,"KP",17],[4271665,"KR",17],[4334905,"KP",30],[4766475,"KR",30],[4885256,"KP",32],[5652319,"KR",32],[5829634,"KP",17],[8668120,"KR",17],[8859456,"KP",30],[11229652,"KR",30],[11587685,"KP",31],[16256157,"KR",31],[16576147,"KP",30],[18593609,"KR",30],[19025424,"KP",17],[28549183,"KR",17],[28911992,"KP",31],[29562418,"KR",31],[29904539,"KP",30],[31462439,"KR",30],[31586694,"KP",17],[32697067,"KR",17],[32913416,"KP",31],[33239685,"KR",31],[33429351,"KP",32],[33976908,"KR",32],[34086631,"KP",17],[38062468,"KR",17],[38062468,"KP",32],[38562468,"KR",32]],"cards":[[0,"P","abs",1351,557,"Left"],[105083,"R","abs",1351,557,"Left"],[1108308,"M","abs",1353,553],[1118930,"M","abs",1353,551],[1126947,"M","abs",1354,549],[1129273,"M","abs",1354,547],[1164977,"M","abs",1354,546],[1168491,"M","abs",1355,546],[1172764,"M","abs",1355,545],[1212786,"M","abs",1356,544],[1230536,"M","abs",1357,541],[1250391,"M","abs",1358,540],[1265174,"M","abs",1359,537],[1298262,"M","abs",1365,530],[1327158,"M","abs",1371,516],[1327158,"M","abs",1373,513],[1359412,"M","abs",1376,503],[1359412,"M","abs",1379,498],[1360354,"M","abs",1380,497],[1373670,"M","abs",1381,494],[1382910,"M","abs",1383,490],[1385444,"M","abs",1384,489],[1393541,"M","abs",1386,487],[1397134,"M","abs",1387,484],[1419095,"M","abs",1389,479],[1419095,"M","abs",1390,477],[1429736,"M","abs",1391,475],[1446319,"M","abs",1393,467],[1448121,"M","abs",1393,466],[1460503,"M","abs",1395,464],[1460503,"M","abs",1396,463],[1479963,"M","abs",1397,459],[1479963,"M","abs",1398,457],[1490671,"M","abs",1398,455],[1503883,"M","abs",1401,446],[1513675,"M","abs",1403,440],[1524534,"M","abs",1404,437],[1534645,"M","abs",1406,433],[1534645,"M","abs",1409,425],[1555396,"M","abs",1411,417],[1555396,"M","abs",1411,415],[1564283,"M","abs",1413,411],[1564283,"M","abs",1415,408],[1575114,"M","abs",1416,400],[1575114,"M","abs",1417,399],[1586139,"M","abs",1419,395],[1586139,"M","abs",1420,393],[1603371,"M","abs",1425,381],[1615449,"M","abs",1426,378],[1620872,"M","abs",1428,377],[1622367,"M","abs",1429,374],[1631126,"M","abs",1430,374],[1635151,"M","abs",1430,372],[1645190,"M","abs",1430,371],[1663044,"M","abs",1432,368],[1674950,"M","abs",1433,367],[1676519,"M","abs",1434,364],[1688428,"M","abs",1434,362],[1697969,"M","abs",1437,359],[1698169,"M","abs",1437,357],[1707496,"M","abs",1438,356],[1708161,"M","abs",1440,354],[1719906,"M","abs",1441,353],[1727648,"M","abs",1442,350],[1729052,"M","abs",1442,349],[1740085,"M","abs",1443,347],[1748286,"M","abs",1443,346],[1756987,"M","abs",1444,344],[1767429,"M","abs",1444,343],[1778736,"M","abs",1445,338],[1792200,"M","abs",1446,337],[1800095,"M","abs",1446,336],[1821005,"M","abs",1447,331],[1832903,"M","abs",1448,330],[1848503,"M","abs",1449,328],[1864046,"M","abs",1449,326],[1864046,"M","abs",1450,326],[1871955,"M","abs",1450,325],[1880147,"M","abs",1450,323],[1886546,"M","abs",1450,322],[1900650,"M","abs",1451,321],[1915410,"M","abs",1451,320],[1915410,"M","abs",1452,318],[1925040,"M","abs",1452,315],[1925040,"M","abs",1452,314],[1934343,"M","abs",1452,313],[1946255,"M","abs",1453,305],[1955388,"M","abs",1453,303],[1968345,"M","abs",1455,297],[1989589,"M","abs",1455,292],[2008471,"M","abs",1455,286],[2020540,"M","abs",1455,284],[2032819,"M","abs",1455,281],[2053191,"M","abs",1455,278],[2061345,"M","abs",1455,277],[2069378,"M","abs",1455,276],[2083878,"M","abs",1455,275],[2106025,"M","abs",1455,274],[2278924,"M","abs",1455,268],[2286245,"M","abs",1455,267],[2298522,"M","abs",1455,265],[2306857,"M","abs",1455,264],[2506057,"M","abs",1455,262],[2516897,"M","abs",1455,260],[2517974,"M","abs",1455,258],[2528303,"M","abs",1455,256],[2528528,"M","abs",1455,255],[2547948,"M","abs",1455,250],[2578755,"M","abs",1455,244],[2578755,"M","abs",1455,243],[2712970,"M","abs",1454,242],[2727759,"M","abs",1454,239],[2751130,"M","abs",1454,237],[2762349,"M","abs",1453,235],[2762954,"M","abs",1453,234],[2772060,"M","abs",1451,232],[2782739,"M","abs",1451,230],[2939020,"M","abs",1450,228],[2939020,"M","abs",1450,227],[2954632,"M","abs",1449,225],[2958542,"M","abs",1449,224],[2978443,"M","abs",1448,223],[2992099,"M","abs",1448,222],[2996706,"M","abs",1448,221],[3010506,"M","abs",1447,221],[3023521,"M","abs",1447,220],[3056395,"P","abs",1447,220,"Left"],[3134259,"R","abs",1447,220,"Left"],[3208155,"M","abs",1447,218],[3218168,"M","abs",1446,213],[3234445,"M","abs",1445,212],[3265893,"P","abs",1445,212,"Left"],[3343065,"R","abs",1445,212,"Left"],[3437073,"P","abs",1445,212,"Left"],[3524973,"R","abs",1445,212,"Left"],[3608584,"P","abs",1445,212,"Left"],[3705505,"R","abs",1445,212,"Left"]],"lead":[[7150409,"M","abs",1523,256],[7160568,"M","abs",1504,278],[7170825,"M","abs",1496,285],[7170825,"M","abs",1494,289],[7170825,"M","abs",1493,290],[7180442,"M","abs",1484,301],[7191878,"M","abs",1469,320],[7201651,"M","abs",1465,325],[7211354,"M","abs",1457,334],[7211354,"M","abs",1451,340],[7211354,"M","abs",1450,341],[7225036,"M","abs",1438,350],[7235205,"M","abs",1432,353],[7245601,"M","abs",1430,354],[7263860,"M","abs",1428,355],[7263860,"M","abs",1427,355],[7273549,"M","abs",1424,359],[7283547,"M","abs",1421,361],[7283547,"M","abs",1418,365],[7288144,"M","abs",1415,371],[7299463,"M","abs",1400,389],[7309404,"M","abs",1390,401],[7309404,"M","abs",1384,407],[7322150,"M","abs",1370,422],[7332532,"M","abs",1345,450],[7332532,"M","abs",1339,456],[7353484,"M","abs",1322,470],[7383650,"M","abs",1300,496],[7404701,"M","abs",1287,509],[7420584,"M","abs",1277,522],[7435468,"M","abs",1269,532],[7435981,"M","abs",1269,533],[7446491,"M","abs",1268,534],[7456480,"M","abs",1268,535],[7581846,"M","abs",1268,545],[7592507,"M","abs",1268,549],[7602149,"M","abs",1264,563],[7602149,"M","abs",1263,570],[7622657,"M","abs",1261,588],[7632626,"M","abs",1260,591],[7715008,"M","abs",1268,593],[7725634,"M","abs",1272,594],[7744459,"M","abs",1281,592],[7755816,"M","abs",1293,585],[7756907,"M","abs",1298,580],[7766546,"M","abs",1300,580],[7778543,"M","abs",1309,575],[7787370,"M","abs",1314,570],[7808739,"M","abs",1324,566],[7808739,"M","abs",1328,565],[7819721,"M","abs",1333,563],[7831199,"M","abs",1337,561],[7842657,"M","abs",1339,560],[7844907,"M","abs",1340,559],[7847006,"M","abs",1341,559],[7854159,"M","abs",1341,558],[7968695,"M","abs",1342,558],[7981191,"M","abs",1344,558],[7992655,"M","abs",1347,558],[7992655,"M","abs",1349,557],[8000000,"M","abs",1351,557]],"wait":15000000,"tail":3000000,"link":false,"zonePoints":[23787303,33976908],"cuts":[23787303]},{"moves":[[0,"KP",30],[1169001,"KR",30],[1310783,"KP",17],[1645740,"KR",17],[1698460,"KP",30],[2382502,"KR",30],[2437364,"KP",17],[2662397,"KR",17],[2662415,"KP",30],[3580908,"KR",30],[3641232,"KP",17],[3777919,"KR",17],[3831859,"KP",30],[4482509,"KR",30],[4520814,"KP",17],[5004965,"KR",17],[5386960,"KP",32],[6134009,"KR",32],[6377140,"KP",17],[9292539,"KR",17],[9630902,"KP",30],[12047788,"KR",30],[12367236,"KP",31],[17227077,"KR",31],[17331921,"KP",30],[19239712,"KR",30],[19347884,"KP",17],[28756992,"KR",17],[29742779,"KP",31],[30128845,"KR",31],[30542052,"KP",30],[32243678,"KR",30],[32402510,"KP",17],[33486580,"KR",17],[33861483,"KP",31],[34273344,"KR",31],[34425095,"KP",32],[34950346,"KR",32],[35073427,"KP",17],[38916378,"KR",17],[38916378,"KP",32],[39416378,"KR",32]],"cards":[[0,"P","abs",1368,553,"Left"],[111482,"R","abs",1368,553,"Left"],[1571587,"M","abs",1369,548],[1580794,"M","abs",1372,545],[1580794,"M","abs",1372,544],[1591805,"M","abs",1373,543],[1591805,"M","abs",1373,542],[1601053,"M","abs",1374,540],[1607410,"M","abs",1376,539],[1610034,"M","abs",1376,537],[1630754,"M","abs",1377,536],[1647168,"M","abs",1378,535],[1662857,"M","abs",1378,534],[1665562,"M","abs",1378,533],[1692806,"M","abs",1380,531],[1692806,"M","abs",1380,530],[1702251,"M","abs",1381,528],[1702251,"M","abs",1381,526],[1706496,"M","abs",1382,526],[1718725,"M","abs",1384,522],[1718725,"M","abs",1385,521],[1729274,"M","abs",1386,519],[1729274,"M","abs",1387,518],[1729885,"M","abs",1387,515],[1740148,"M","abs",1389,513],[1749396,"M","abs",1390,509],[1749396,"M","abs",1391,506],[1757205,"M","abs",1393,504],[1769851,"M","abs",1396,497],[1770604,"M","abs",1397,493],[1790776,"M","abs",1401,484],[1790776,"M","abs",1403,482],[1811252,"M","abs",1405,472],[1821638,"M","abs",1408,468],[1821638,"M","abs",1408,464],[1840400,"M","abs",1412,447],[1852348,"M","abs",1414,446],[1852348,"M","abs",1415,442],[1863420,"M","abs",1417,438],[1876306,"M","abs",1418,431],[1876306,"M","abs",1420,428],[1886963,"M","abs",1421,426],[1886963,"M","abs",1422,422],[1917473,"M","abs",1428,402],[1927180,"M","abs",1431,389],[1927180,"M","abs",1435,381],[1937401,"M","abs",1435,380],[1937401,"M","abs",1435,378],[1937401,"M","abs",1436,376],[1948787,"M","abs",1438,370],[1959679,"M","abs",1439,366],[1959679,"M","abs",1440,363],[1968222,"M","abs",1441,361],[1968222,"M","abs",1441,360],[1991340,"M","abs",1443,353],[2011543,"M","abs",1445,340],[2021846,"M","abs",1448,332],[2030392,"M","abs",1448,330],[2039978,"M","abs",1448,327],[2050810,"M","abs",1448,321],[2050810,"M","abs",1448,319],[2063391,"M","abs",1448,317],[2073647,"M","abs",1448,315],[2081802,"M","abs",1448,314],[2081802,"M","abs",1448,313],[2082763,"M","abs",1448,312],[2101664,"M","abs",1448,310],[2101664,"M","abs",1448,309],[2115821,"M","abs",1448,308],[2116215,"M","abs",1448,304],[2142315,"M","abs",1448,297],[2142315,"M","abs",1448,295],[2162715,"M","abs",1448,287],[2181342,"M","abs",1448,285],[2183394,"M","abs",1448,284],[2198091,"M","abs",1448,283],[2203439,"M","abs",1448,282],[2214457,"M","abs",1447,281],[2214457,"M","abs",1447,280],[2234590,"M","abs",1447,277],[2254208,"M","abs",1447,274],[2268316,"M","abs",1447,273],[2370670,"M","abs",1446,268],[2379706,"M","abs",1446,262],[2390031,"M","abs",1446,259],[2391084,"M","abs",1446,258],[2401897,"M","abs",1446,257],[2401897,"M","abs",1446,254],[2422774,"M","abs",1446,251],[2422774,"M","abs",1446,249],[2440361,"M","abs",1446,245],[2458216,"M","abs",1446,241],[2481814,"M","abs",1446,238],[2493517,"M","abs",1446,236],[2502109,"M","abs",1446,235],[2851402,"M","abs",1447,233],[2865402,"M","abs",1448,226],[2875246,"M","abs",1448,224],[2875246,"M","abs",1448,223],[2961311,"P","abs",1448,223,"Left"],[3049416,"R","abs",1448,223,"Left"],[3071697,"M","abs",1450,215],[3091696,"M","abs",1453,203],[3093578,"M","abs",1453,199],[3103169,"M","abs",1454,199],[3134908,"P","abs",1454,199,"Left"],[3229312,"R","abs",1454,199,"Left"],[3334039,"P","abs",1454,199,"Left"],[3405743,"R","abs",1454,199,"Left"],[3427416,"M","abs",1458,203],[3436598,"M","abs",1461,206],[3445921,"M","abs",1468,212],[3454699,"M","abs",1469,214],[3487608,"M","abs",1469,216],[3509917,"M","abs",1472,222],[3514693,"P","abs",1472,222,"Left"],[3519993,"M","abs",1472,225],[3526596,"M","abs",1472,226],[3598500,"R","abs",1472,226,"Left"],[3622901,"M","abs",1473,227],[3681330,"P","abs",1473,227,"Left"],[3767425,"R","abs",1473,227,"Left"],[3888770,"P","abs",1473,227,"Left"],[3967899,"R","abs",1473,227,"Left"]],"lead":[[10747621,"M","abs",1450,220],[10767549,"M","abs",1456,227],[10777398,"M","abs",1478,271],[10777398,"M","abs",1486,290],[10805913,"M","abs",1494,318],[10818509,"M","abs",1498,331],[10837679,"M","abs",1500,337],[10838470,"M","abs",1501,338],[10849066,"M","abs",1501,340],[10870051,"M","abs",1507,355],[10870051,"M","abs",1509,361],[10890415,"M","abs",1518,376],[10910675,"M","abs",1534,405],[10931759,"M","abs",1541,423],[10943217,"M","abs",1547,435],[10963500,"M","abs",1551,449],[10974264,"M","abs",1552,452],[10982784,"M","abs",1555,461],[11016062,"M","abs",1565,483],[11016062,"M","abs",1568,491],[11035855,"M","abs",1576,506],[11062500,"M","abs",1576,507],[11141859,"M","abs",1581,531],[11151362,"M","abs",1585,544],[11161025,"M","abs",1585,547],[11161025,"M","abs",1585,550],[11163317,"M","abs",1585,551],[11172855,"M","abs",1585,552],[11367931,"M","abs",1581,553],[11382130,"M","abs",1570,553],[11382130,"M","abs",1567,553],[11382771,"M","abs",1564,554],[11391845,"M","abs",1555,554],[11402951,"M","abs",1536,554],[11412499,"M","abs",1526,556],[11423991,"M","abs",1507,558],[11437961,"M","abs",1494,560],[11447926,"M","abs",1491,560],[11448020,"M","abs",1489,560],[11469983,"M","abs",1484,560],[11490910,"M","abs",1481,560],[11626999,"M","abs",1477,560],[11627394,"M","abs",1476,560],[11647462,"M","abs",1471,560],[11647462,"M","abs",1465,559],[11657458,"M","abs",1457,559],[11657737,"M","abs",1450,559],[11667440,"M","abs",1448,559],[11680089,"M","abs",1439,557],[11680089,"M","abs",1433,557],[11680089,"M","abs",1426,557],[11699196,"M","abs",1408,555],[11711142,"M","abs",1402,553],[11729271,"M","abs",1396,553],[11740460,"M","abs",1393,553],[11748975,"M","abs",1390,553],[11749736,"M","abs",1389,553],[11763217,"M","abs",1385,553],[11774053,"M","abs",1384,553],[11790110,"M","abs",1382,553],[11866934,"M","abs",1380,553],[11876089,"M","abs",1379,553],[11876089,"M","abs",1378,553],[11891930,"M","abs",1377,553],[11969206,"M","abs",1376,553],[11980319,"M","abs",1374,553],[11980319,"M","abs",1373,553],[11982252,"M","abs",1372,553],[11992439,"M","abs",1369,553],[12000000,"M","abs",1368,553]],"wait":19000000,"tail":3000000,"link":true},{"moves":[[0,"KP",30],[1227120,"KR",30],[1338663,"KP",17],[1627931,"KR",17],[1688516,"KP",30],[2500105,"KR",30],[2562715,"KP",17],[2817443,"KR",17],[2862435,"KP",30],[3622740,"KR",30],[3631362,"KP",17],[4278221,"KR",17],[4985760,"KP",30],[5188813,"KR",30],[5302220,"KP",32],[6008498,"KR",32],[6231093,"KP",17],[9043592,"KR",17],[9956728,"KP",30],[12374567,"KR",30],[13511150,"KP",31],[18666087,"KR",31],[18768154,"KP",30],[20830168,"KR",30],[21067179,"KP",17],[31154254,"KR",17],[31441113,"KP",31],[32088432,"KR",31],[32391494,"KP",30],[34135899,"KR",30],[34293610,"KP",17],[35633636,"KR",17],[36115850,"KP",31],[36445966,"KR",31],[36689184,"KP",32],[37137135,"KR",32],[37462312,"KP",17],[41987550,"KR",17],[41987550,"KP",32],[42487550,"KR",32]],"cards":[[0,"P","abs",1332,597,"Left"],[135087,"R","abs",1332,597,"Left"],[892324,"M","abs",1333,597],[909978,"M","abs",1334,597],[919878,"M","abs",1335,597],[936211,"M","abs",1336,597],[944452,"M","abs",1337,596],[957648,"M","abs",1337,595],[965405,"M","abs",1338,595],[987428,"M","abs",1339,592],[999091,"M","abs",1339,591],[999834,"M","abs",1339,590],[1007537,"M","abs",1340,589],[1010719,"M","abs",1340,588],[1041247,"M","abs",1343,582],[1041247,"M","abs",1344,580],[1059056,"M","abs",1350,568],[1070929,"M","abs",1351,566],[1083164,"M","abs",1353,560],[1102927,"M","abs",1357,553],[1113234,"M","abs",1360,549],[1113234,"M","abs",1361,548],[1127275,"M","abs",1363,543],[1127275,"M","abs",1366,539],[1137001,"M","abs",1367,537],[1157592,"M","abs",1373,529],[1181013,"M","abs",1387,508],[1192037,"M","abs",1390,502],[1203339,"M","abs",1395,494],[1212855,"M","abs",1398,489],[1222815,"M","abs",1399,486],[1234898,"M","abs",1402,481],[1234898,"M","abs",1403,478],[1254106,"M","abs",1407,471],[1254106,"M","abs",1408,469],[1275364,"M","abs",1413,461],[1293987,"M","abs",1421,448],[1296347,"M","abs",1423,444],[1306105,"M","abs",1425,441],[1315855,"M","abs",1429,435],[1327082,"M","abs",1431,431],[1327082,"M","abs",1432,430],[1327082,"M","abs",1434,427],[1335630,"M","abs",1435,426],[1345854,"M","abs",1440,419],[1356792,"M","abs",1442,414],[1356892,"M","abs",1443,412],[1367612,"M","abs",1444,408],[1377861,"M","abs",1449,401],[1387196,"M","abs",1452,396],[1398370,"M","abs",1456,391],[1398370,"M","abs",1457,387],[1410153,"M","abs",1458,386],[1410153,"M","abs",1458,385],[1410153,"M","abs",1460,382],[1420811,"M","abs",1461,380],[1420811,"M","abs",1461,379],[1420811,"M","abs",1463,375],[1428960,"M","abs",1465,373],[1441606,"M","abs",1466,370],[1449032,"M","abs",1470,364],[1450974,"M","abs",1474,359],[1461999,"M","abs",1475,358],[1461999,"M","abs",1475,357],[1482739,"M","abs",1479,348],[1494568,"M","abs",1480,347],[1502428,"M","abs",1487,335],[1513826,"M","abs",1490,330],[1534767,"M","abs",1494,321],[1544253,"M","abs",1495,314],[1554856,"M","abs",1499,307],[1554856,"M","abs",1499,305],[1555429,"M","abs",1500,304],[1564717,"M","abs",1500,302],[1575733,"M","abs",1501,301],[1586857,"M","abs",1502,296],[1586857,"M","abs",1503,293],[1606791,"M","abs",1505,286],[1618276,"M","abs",1507,277],[1618326,"M","abs",1508,273],[1627878,"M","abs",1509,268],[1627878,"M","abs",1511,265],[1635832,"M","abs",1511,263],[1648204,"M","abs",1514,254],[1671149,"M","abs",1516,247],[1699481,"M","abs",1516,240],[1725704,"M","abs",1516,238],[1794556,"M","abs",1516,236],[1807742,"M","abs",1515,234],[1818085,"M","abs",1514,233],[1825952,"M","abs",1514,231],[1847248,"M","abs",1514,230],[1859523,"M","abs",1514,229],[1870171,"M","abs",1513,229],[1949246,"M","abs",1512,229],[1963248,"M","abs",1511,227],[2146751,"M","abs",1510,227],[2176648,"M","abs",1509,227],[2208876,"M","abs",1508,227],[2222946,"M","abs",1507,227],[2242058,"M","abs",1505,227],[2263955,"M","abs",1504,227],[2283231,"M","abs",1503,227],[2306316,"M","abs",1500,229],[2328399,"M","abs",1496,230],[2341223,"M","abs",1495,230],[2350447,"M","abs",1495,231],[2358955,"M","abs",1494,231],[2387907,"M","abs",1493,232],[2395603,"M","abs",1492,232],[2474256,"M","abs",1490,232],[2486880,"M","abs",1489,232],[2507619,"M","abs",1488,233],[2514083,"M","abs",1487,233],[2534918,"M","abs",1485,233],[2549251,"M","abs",1483,233],[2549251,"M","abs",1481,233],[2559116,"M","abs",1480,233],[2566981,"M","abs",1475,232],[2578132,"M","abs",1471,231],[2578644,"M","abs",1469,230],[2597529,"M","abs",1465,230],[2597529,"M","abs",1465,229],[2607104,"M","abs",1464,229],[2608519,"M","abs",1463,229],[2633139,"M","abs",1462,228],[2672596,"M","abs",1461,228],[2695092,"M","abs",1461,227],[2716975,"M","abs",1460,227],[2730926,"M","abs",1459,225],[2753455,"M","abs",1459,224],[2753455,"M","abs",1458,224],[2763116,"M","abs",1458,223],[2785416,"M","abs",1457,222],[2805266,"M","abs",1457,221],[2814191,"M","abs",1456,221],[2826032,"M","abs",1456,220],[2841288,"M","abs",1455,219],[2847589,"M","abs",1455,218],[2921408,"P","abs",1455,218,"Left"],[3055846,"R","abs",1455,218,"Left"],[3118222,"P","abs",1455,218,"Left"],[3222069,"R","abs",1455,218,"Left"],[3304135,"P","abs",1455,218,"Left"],[3394269,"R","abs",1455,218,"Left"],[3472024,"P","abs",1455,218,"Left"],[3561477,"R","abs",1455,218,"Left"],[3648812,"P","abs",1455,218,"Left"],[3730394,"R","abs",1455,218,"Left"],[4034608,"M","abs",1459,218],[4052283,"M","abs",1461,218]],"lead":[[15326538,"M","abs",1467,261],[15326538,"M","abs",1467,266],[15336904,"M","abs",1465,273],[15345748,"M","abs",1462,281],[15356813,"M","abs",1460,287],[15369441,"M","abs",1460,289],[15379194,"M","abs",1459,289],[15387564,"M","abs",1459,290],[15407758,"M","abs",1457,291],[15407758,"M","abs",1457,293],[15421054,"M","abs",1457,294],[15439997,"M","abs",1454,298],[15439997,"M","abs",1454,299],[15449430,"M","abs",1454,300],[15449430,"M","abs",1453,302],[15462085,"M","abs",1453,304],[15476798,"M","abs",1451,309],[15491115,"M","abs",1451,311],[15491351,"M","abs",1451,312],[15500538,"M","abs",1451,313],[15512119,"M","abs",1451,315],[15522108,"M","abs",1450,320],[15543061,"M","abs",1448,327],[15562995,"M","abs",1446,347],[15577797,"M","abs",1444,357],[15587230,"M","abs",1444,360],[15594757,"M","abs",1443,366],[15606132,"M","abs",1442,371],[15630002,"M","abs",1439,379],[15631488,"M","abs",1437,386],[15639876,"M","abs",1437,388],[15640799,"M","abs",1435,392],[15650046,"M","abs",1433,397],[15651036,"M","abs",1432,402],[15664654,"M","abs",1431,408],[15673056,"M","abs",1429,410],[15685688,"M","abs",1427,418],[15718557,"M","abs",1420,435],[15728847,"M","abs",1417,445],[15737313,"M","abs",1413,456],[15758972,"M","abs",1405,477],[15758972,"M","abs",1402,481],[15758972,"M","abs",1400,484],[15766424,"M","abs",1399,487],[15788603,"M","abs",1392,498],[15788603,"M","abs",1391,500],[15799788,"M","abs",1388,506],[15809352,"M","abs",1384,513],[15828220,"M","abs",1377,525],[15828220,"M","abs",1376,528],[15840169,"M","abs",1375,529],[15840169,"M","abs",1373,531],[15851125,"M","abs",1368,536],[15851125,"M","abs",1368,538],[15852878,"M","abs",1367,540],[15863462,"M","abs",1366,543],[15863462,"M","abs",1362,547],[15872755,"M","abs",1361,551],[15885344,"M","abs",1353,565],[15885344,"M","abs",1352,567],[15910115,"M","abs",1346,581],[15910115,"M","abs",1343,584],[15910610,"M","abs",1343,585],[15920895,"M","abs",1342,585],[15920895,"M","abs",1342,588],[15927343,"M","abs",1340,588],[15941195,"M","abs",1339,590],[15941195,"M","abs",1338,590],[15947543,"M","abs",1337,591],[15971140,"M","abs",1334,594],[15981125,"M","abs",1333,595],[15981578,"M","abs",1333,596],[16000000,"M","abs",1332,597]],"wait":23000000,"tail":5678111,"link":true},{"moves":[[0,"KP",31],[2330270,"KR",31],[2391807,"KP",32],[4392696,"KR",32],[4666251,"KP",30],[5280829,"KR",30],[5620993,"KP",17],[9611898,"KR",17]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[[0,"KP",18],[104915,"KR",18]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[[0,"P","abs",1609,727,"Left"],[135246,"R","abs",1609,727,"Left"],[1021763,"M","abs",1604,717],[1052152,"M","abs",1599,709],[1055777,"M","abs",1598,709],[1075396,"M","abs",1593,701],[1095111,"M","abs",1585,694],[1104381,"M","abs",1580,690],[1114411,"M","abs",1579,689],[1134371,"M","abs",1574,684],[1141588,"M","abs",1569,681],[1161460,"M","abs",1566,678],[1182038,"M","abs",1563,676],[1186228,"M","abs",1563,675],[1189381,"M","abs",1562,674],[1206748,"M","abs",1559,670],[1215973,"M","abs",1558,669],[1217818,"M","abs",1557,668],[1236854,"M","abs",1551,663],[1240026,"M","abs",1549,661],[1261412,"M","abs",1548,659],[1263191,"M","abs",1546,658],[1272203,"M","abs",1546,657],[1275491,"M","abs",1545,656],[1290358,"M","abs",1543,652],[1295038,"M","abs",1542,650],[1301989,"M","abs",1539,648],[1309747,"M","abs",1538,646],[1312411,"M","abs",1536,644],[1332344,"M","abs",1533,641],[1352581,"M","abs",1532,639],[1356609,"M","abs",1531,639],[1375570,"M","abs",1530,637],[1380068,"M","abs",1529,637],[1395949,"M","abs",1527,635],[1400769,"M","abs",1526,634],[1419370,"M","abs",1525,633],[1442586,"M","abs",1524,632],[1501416,"M","abs",1520,630],[1523708,"M","abs",1516,629],[1544896,"M","abs",1515,629],[1923509,"P","abs",1515,629,"Left"],[2060640,"R","abs",1515,629,"Left"],[2198384,"M","abs",1619,325],[2207211,"M","abs",1608,322],[2220341,"M","abs",1601,318],[2232277,"M","abs",1576,311],[2242359,"M","abs",1547,302],[2242359,"M","abs",1521,294],[2253106,"M","abs",1514,292],[2253106,"M","abs",1504,290],[2253106,"M","abs",1496,288],[2263031,"M","abs",1486,284],[2263031,"M","abs",1470,281],[2284284,"M","abs",1450,276],[2294782,"M","abs",1441,271],[2294782,"M","abs",1438,269],[2316031,"M","abs",1433,266],[2316031,"M","abs",1431,265],[2317704,"M","abs",1430,262],[2325232,"M","abs",1428,260],[2327350,"M","abs",1427,259],[2339065,"M","abs",1427,258],[2348722,"M","abs",1425,254],[2359218,"M","abs",1424,253],[2369362,"M","abs",1424,250],[2378811,"M","abs",1424,246],[2382736,"M","abs",1424,245],[2392225,"M","abs",1424,243],[2394639,"M","abs",1424,242],[2416868,"M","abs",1424,236],[2426444,"M","abs",1424,235],[2426444,"M","abs",1424,234],[2426444,"M","abs",1424,233],[2447419,"M","abs",1423,231],[2462391,"M","abs",1422,228],[2520522,"M","abs",1423,226],[2538658,"M","abs",1424,223],[2541032,"M","abs",1424,222],[2560575,"M","abs",1424,218],[2596165,"M","abs",1427,216],[2617443,"M","abs",1433,211],[2634961,"M","abs",1436,209],[2667327,"M","abs",1441,207],[2668960,"M","abs",1443,207],[2686775,"M","abs",1446,207],[2738756,"M","abs",1446,206],[2777519,"M","abs",1446,205],[2795797,"M","abs",1447,200],[2819295,"M","abs",1448,196],[2850698,"M","abs",1448,193],[3013796,"M","abs",1448,192],[3095181,"M","abs",1448,190],[3189825,"P","abs",1448,190,"Left"],[3318844,"R","abs",1448,190,"Left"],[3495463,"M","abs",1445,215],[3532436,"M","abs",1445,262],[3532436,"M","abs",1447,282],[3555044,"M","abs",1454,331],[3574255,"M","abs",1469,374],[3594414,"M","abs",1475,394],[3607529,"M","abs",1476,405],[3630061,"M","abs",1484,439],[3640145,"M","abs",1486,451],[3670184,"M","abs",1495,491],[3701489,"M","abs",1500,524],[3701489,"M","abs",1500,528],[3711124,"M","abs",1501,540],[3720392,"M","abs",1501,543],[3742336,"M","abs",1503,567],[3751528,"M","abs",1505,578],[3761293,"M","abs",1505,579],[3763574,"M","abs",1506,586],[3784387,"M","abs",1506,593],[3784387,"M","abs",1508,598],[3794783,"M","abs",1508,599],[3804695,"M","abs",1508,600],[3876212,"M","abs",1508,604],[3899082,"M","abs",1509,610],[3999575,"M","abs",1509,615],[4019011,"M","abs",1509,618],[4043411,"M","abs",1509,619],[4450905,"P","abs",1509,619,"Left"],[4562141,"R","abs",1509,619,"Left"]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false}],"autoCards":true,"loop":true};
+;
+const paths={
+ scissors:'M9 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8.2 8.2 21 21M8.2 15.8 21 3',
+ target:'M21 12a9 9 0 1 0-18 0 9 9 0 0 0 18 0M12 1v6M12 17v6M1 12h6M17 12h6M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ snow:'M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l4-1-1-4M20 14l-4 1 1 4M4 14l4 1-1 4M20 10l-4-1 1-4',
+ fire:'M12 2c1 6-5 7-5 11-2-1-2-3-2-3-5 14 17 17 15 3-.4-3-2-6-4-7 0 2-1 3-1 3s1-4-3-7Zm0 11q-5 5 0 8 5-2 0-8',
+
+ anchor:'M12 8v14M8 11h8M3 15q1 6 9 7 8-1 9-7M2 18l1-3 3 2M18 17l3-2 1 3M15 5a3 3 0 1 0-6 0 3 3 0 0 0 6 0',
+ layers:'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+ plus:'M5 12h14M12 5v14',minus:'M5 12h14',edit:'M15 5l4 4M4 20l1-5L17 3q1-1 2 0l2 2q1 1 0 2L9 19z',
+ folder:'M2 7V5q0-1 2-1h5l2 3h9q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V7h18',
+ help:'M22 12a10 10 0 1 0-20 0 10 10 0 0 0 20 0M9 9a3 3 0 1 1 5 2l-2 2v1M12 17v.2',
+ download:'M4 15v4q0 1 2 1h12q2 0 2-1v-4M12 3v12M7 10l5 5 5-5',
+ upload:'M4 15v4q0 1 2 1h12q2 0 2-1v-4M12 15V3M7 8l5-5 5 5',
+ clock:'M22 12a10 10 0 1 0-20 0 10 10 0 0 0 20 0M12 6v6l4 2',
+ undo:'M9 5 3 11l6 6M3 11h11q6 0 7 7',redo:'m15 5 6 6-6 6M21 11H10q-6 0-7 7',
+ play:'M6 4q0-2 2-1l13 8q1 1 0 2L8 21q-2 1-2-1Z',pause:'M7 4h3v16H7zM15 4h3v16h-3z',
+ check:'m4 12 5 5L20 6',chev:'M9 6l6 6-6 6',up:'M6 15l6-6 6 6',down:'M6 9l6 6 6-6',
+ copy:'M9 8h10q2 0 2 2v9q0 2-2 2H10q-2 0-2-2V9q0-1 1-1M15 5q0-2-2-2H5Q3 3 3 5v8q0 2 2 2',
+ trash:'M3 6h18M9 6V3h6v3M5 6l1 14h12l1-14M10 10v6m4-6v6',
+ flag:'M5 22V3m0 1c6-5 8 4 15 0v11c-8 4-9-5-15 0',
+ map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3ZM9 3v15M15 6v15',
+ boss:'m3 6 5 6 4-8 4 8 5-6-2 11H5ZM6 21h12',
+ box:'M3 10V7q0-3 3-3h12q3 0 3 3v3M3 10v9h18v-9H3ZM7 4v15M17 4v15M11 10h2v3h-2Z',
+ cards:'M8 5h12v16H8ZM5 17 2 4l12-3M14 10l2 3-2 3-2-3Z',
+ close:'m6 6 12 12M6 18 18 6',mouse:'M5 9a7 7 0 0 1 14 0v6a7 7 0 0 1-14 0ZM12 6v3',
+ cursor:'M3 3l7 18 3-8 8-3Z',link:'M9 15l6-6M6 11l-2 2a5 5 0 0 0 7 7l2-2M11 6l2-2a5 5 0 0 1 7 7l-2 2',
+ key:'M3 5h18q1 0 1 1v12q0 1-1 1H3q-1 0-1-1V6q0-1 1-1M6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8',
+ restart:'M4 4v6h6M4 10a9 9 0 1 1 1 7',
+ repeat:'M17 2l4 4-4 4M21 6H7q-4 0-4 5m4 11-4-4 4-4M3 18h14q4 0 4-5',
+ settings:'M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0M18 17a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0',
+ video:'M3 6h12v12H3ZM15 10l6-3v10l-6-3',
+ stop:'M5 5h14v14H5Z'
+};
+const themeIcon={curse:'fire',custom:'map'};
+function icon(k,n=18){return '<svg aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="'+(['play','pause','stop'].includes(k)?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'}
+function scene(key){
+ const winter=false;
+ const [top,sky,light,dark,mid,far,snow]=({
+
+ curse:['#371d50','#bd5373','#ffbf6a','#291736','#602459','#ae4568','#ffd5c1'],
+
+
+ custom:['#263968','#669bc3','#f4ce91','#152d46','#276069','#618fa0','#eff9e1']
+ })[key];
+ let seed=23,rand=()=>((seed=seed*16807%2147483647)/2147483647);
+ const tree=(x,y,h,c,ice)=>'<g transform="translate('+Math.round(x)+' '+Math.round(y)+') scale('+(h/100).toFixed(2)+')"><path fill="'+c+'" d="M-3 0v-8h-23l10-12-5 1 12-19-9 4 10-19-5 3 9-22-5 4 9-32 10 32-5-3 10 23-6-4 11 22-9-6 14 21-7-2 10 10H3v7Z"/>'+(ice?'<path fill="'+far+'" d="M0-100-9-68 0-77-13-50 0-64-18-34 0-47-21-19-6-29-24-9-4-19Z"/>':'')+'</g>';
+ let stars='',woods='',front='';
+ for(let i=0;i<130;i++){let x=rand()*990,y=rand()*175;stars+='<circle fill="white" opacity="'+(.25+rand()*.65)+'" cx="'+x+'" cy="'+y+'" r="'+(rand()*1.25+.25)+'"/>'}
+ for(let i=0;i<120;i++){let x=240+i*6.5;woods+=tree(x,179+10*Math.sin(x/90),16+rand()*39,mid,false)}
+ for(let i=0;i<28;i++){let x=i<13?350+rand()*226:893+rand()*102;front+=tree(x,225+rand()*26,53+rand()*107,dark,winter&&i%3===0)}
+ const house=winter? `<g transform="translate(769 125)">
+ <path fill="#423455" d="M-3 25 33-5l41 36v40H-3Z"/><path fill="#272448" d="M71 30h59v39H71Z"/>
+ <path fill="#904b52" d="M95-16h10v25H95Z"/><path fill="#fff4e1" d="M93-16h14v4H93Z"/>
+ <path d="M98-18q-15-9 1-15t-2-16q32 8 11 17t-5 14Z" fill="#faeeec" opacity=".39"/>
+ <path fill="#744064" d="M33-12h63l45 44H70Z"/><path fill="#b7cafa" d="M33-12h63l41 39H70Z"/>
+ <path fill="#f3f9ff" d="M-13 30 33-16h67l8 9H41l38 37H68L33-4-3 30Z"/>
+ <path fill="#ffb553" d="M9 37h15v16H9ZM43 37h15v16H43ZM83 38h16v13H83ZM110 38h12v13h-12ZM27 17h12v11H27Z"/>
+ <path fill="#ffdf83" d="M28 42h11v24H28Z"/>
+ <path d="M16 37v16m35-16v16m-42-9h15m19 0h15m33-6v13m25-13v13" stroke="#573443" stroke-width="2"/>
+ </g>`:`<g transform="translate(788 87)" fill="${dark}"><path d="M-2 4q65 18 130 0l-7 14Q65 26 5 18Z M9 31h110v7H9Z M25 13h11l-4 96H16ZM92 13h11l9 96H97ZM60 16h9v18h-9Z"/><path d="M9 20h113M37 20v80M91 20v80" stroke="${light}" stroke-width="2"/></g>`;
+ return `<svg class="land" preserveAspectRatio="xMaxYMid slice" viewBox="0 0 980 224" aria-hidden="true">
+ <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="${top}"/><stop offset=".46" stop-color="${sky}"/><stop offset=".74" stop-color="${light}"/></linearGradient>
+ <linearGradient id="fade"><stop stop-color="${dark}"/><stop offset=".27" stop-color="${dark}" stop-opacity=".85"/><stop offset=".62" stop-color="${dark}" stop-opacity="0"/></linearGradient></defs>
+ <path fill="url(#sky)" d="M0 0H980V224H0Z"/><circle cx="786" cy="69" r="52" fill="#fffadf" opacity=".08"/><circle cx="786" cy="69" r="38" fill="#fffadf" opacity=".1"/><circle cx="786" cy="69" r="29" fill="#fff3d4"/>
+ <path fill="#f8d7ce" opacity=".56" d="M660 99h144l-34-4-4-4-34-1-15 6ZM793 82h163l-66-5-22-8-28 3-7 5ZM499 61h144l-70-6-8-4-19 6Z"/>
+ <path fill="${far}" d="M270 180 419 62l21 8 36-32 117 85 74-43 26 13 29-19 52 51 84-45 100-31 32 16v130Z"/>
+ <path fill="${snow}" opacity=".79" d="M655 112l67-38 49 48-37-23-9 3-4-17-24 19 5-11Z M403 98l73-60 76 57-63-31 10 15-35-23Z"/>
+ <path fill="${mid}" d="M330 187 551 78l60-45 46 43 23 5 55 46 60 41L980 42v158Z"/>
+ <path fill="${far}" d="M409 157 611 33l-19 40-28 38-42 9-6 14ZM612 33l69 48 69 57-75-30-31-26Z"/>
+ <path fill="${snow}" d="M502 103 611 33l46 43 23 5 31 26-51-20-26-16 7 14-26-23-5 13-7-18-25 34 3-13-38 26 18-30Z"/>
+ <path fill="${light}" d="M611 33 550 72l24-8-12 11 40-22Z"/>
+ <path fill="${far}" d="M451 173q197-52 321-12l208-62v99H430Z"/>
+ ${woods}<path fill="${snow}" d="M364 194Q560 127 787 185l193-31v72H360Z"/>
+ <path fill="${far}" d="M330 189q165-57 337 3l162 32H320Z"/>${tree(695,174,55,mid,true)}${house}
+ <path d="M580 223Q767 158 987 201V229H580Z" fill="${snow}"/><path fill="${far}" opacity=".78" d="M787 186q-64 8-16 20t9 23h72q3-14-61-23t-4-20Z"/>
+ ${front}${tree(578,237,131,dark,winter)}${tree(617,235,91,dark,winter)}${tree(935,233,180,dark,winter)}
+ ${stars}<path fill="url(#fade)" d="M0 0h980v224H0Z"/></svg>`;
+}
+
+;
+const defaultBuffs = ["Elemental Fury","Overload","Giant Slayer","Showdown","Finisher","Deadeye","Double Dose","No Respite","Quickcast","Unknown","Second Wind","Brace","Grievous Wounds","Triage","Mend","Overtime"];
+
+;
+'use strict';
+const keyNames={16:'Q',17:'W',18:'E',30:'A',31:'S',32:'D',46:'C',57:'Espacio',28:'Intro',43:'\\',103:'↑',105:'←',106:'→',108:'↓',42:'Mayús'};
+for(const [row,start] of [['1234567890',2],['QWERTYUIOP',16],['ASDFGHJKL',30],['ZXCVBNM',44]]){
+ Array.from(row).forEach((letter,i)=>keyNames[start+i]=letter);
+}
+const copy=x=>JSON.parse(JSON.stringify(x));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+const last=a=>a[a.length-1], lengthUs=a=>last(a)?.[0]||0;
+const shift=(a,t)=>a.map(([v,...e])=>[v+t,...e]);
+const routeCount=p=>p.single?0:3;
+const labels=p=>p.single?[p.mode==='macro'?'Macro':'Raid completa']:[...(['Etapa 1','Etapa 2','Etapa 3']),'Jefe','Cofres','Ending'];
+const section=(p,i,k='moves')=>p.parts[p.parts[i].link&&k==='moves'?0:i];
+const clip=(p,i,k='moves')=>section(p,i,k)[k];
+const partsUs=(p,i)=>lengthUs(clip(p,i))+p.parts[i].wait+lengthUs(p.parts[i].cards)+p.parts[i].tail;
+const total=p=>p.parts.reduce((t,s,i)=>t+partsUs(p,i),0);
+const prefix=(p,i)=>p.parts.slice(0,i).reduce((t,s,j)=>t+partsUs(p,j),0);
+const blank=(name,mode,theme,rooms=3)=>{
+ const p={name:name.slice(0,42),mode,theme,rooms,id:uid(),parts:[]};
+ p.parts=labels(p).map((_,i)=>({moves:[],cards:[],lead:[],wait:0,tail:0,link:mode==='standard'&&(i===1||i===2)}));
+ last(p.parts).tail=10000000;
+ return p;
+};
+function flatten(p,automatic=false){
+ const out=[];let t=0;
+ p.parts.forEach((s,i)=>{
+  const moves=clip(p,i);
+  out.push(...shift(moves,t));t+=lengthUs(moves);
+  if(!automatic)out.push(...shift(s.lead,t));t+=s.wait;
+  if(!automatic)out.push(...shift(s.cards,t));t+=lengthUs(s.cards)+s.tail;
+ });
+ return {events:out,total:t};
+}
+function ok(cond,msg='El archivo contiene acciones o tiempos no válidos.'){if(!cond)throw Error(msg)}
+const us=x=>Number.isSafeInteger(x)&&x>=0&&x<=86400000000;
+function validateEvents(a){
+ ok(Array.isArray(a)&&a.length<=65000);const hold=new Set();let t=0;
+ for(const e of a){
+  ok(Array.isArray(e)&&us(e[0])&&e[0]>=t);t=e[0];
+  const op=e[1];
+  if(op==='KP'||op==='KR')ok(e.length===3&&Number.isInteger(e[2])&&Object.hasOwn(keyNames,e[2]),'Hay teclas fuera de los controles admitidos.');
+  else ok(['M','P','R'].includes(op)&&e[2]==='abs'&&e.slice(3,5).length===2&&e.slice(3,5).every(n=>Number.isInteger(n)&&Math.abs(n)<=65535)&&(op==='M'?e.length===5:e.length===6&&['Left','Right','Middle'].includes(e[5])),'Solo se admiten clics y coordenadas absolutas.');
+  if(op==='M')continue;
+  const id=op[0]==='K'?'K'+e[2]:'B'+e[5];
+  if(op==='KP'||op==='P'){ok(!hold.has(id),'Se ha repetido una pulsación sin soltarla.');hold.add(id)}
+  else ok(hold.delete(id),'Hay una liberación sin pulsación anterior.');
+ }
+ ok(hold.size===0,'Quedan pulsaciones sin soltar.');return a;
+}
+function validate(p){
+ ok(p.single===undefined||typeof p.single==='boolean');
+ if(Array.isArray(p.buffOrder)&&p.buffOrder.length===defaultBuffs.length-1&&
+    !p.buffOrder.includes('Quickcast')&&p.buffOrder.includes('Unknown')){
+  p.buffOrder.splice(p.buffOrder.indexOf('Unknown'),0,'Quickcast');
+ }
+ if(p.buffOrder!==undefined)ok(Array.isArray(p.buffOrder)&&p.buffOrder.length===defaultBuffs.length&&defaultBuffs.every(n=>p.buffOrder.includes(n)),'Prioridades incompletas.');
+ ok(typeof p.name==='string'&&p.name.trim().length&&p.name.length<=42);
+ for(const k of ['loop','autoCards','autoZones'])ok(p[k]===undefined||typeof p[k]==='boolean');
+ ok(p.mode!=='macro'||p.single);
+ ok((p.mode==='standard'&&p.theme==='curse')||(p.mode==='macro'&&p.theme==='custom'));
+ ok([3,4].includes(p.rooms)&&p.parts.length===labels(p).length&&typeof p.id==='string'&&/^[a-z0-9]{1,60}$/.test(p.id));
+ p.parts.forEach((s,i)=>{
+  ok(typeof s.link==='boolean'&&(!s.link||p.mode==='standard'&&i>0&&i<3)&&us(s.wait)&&us(s.tail));
+  for(let k of ['moves','cards','lead'])validateEvents(s[k]);
+  ok(s.lead.every(e=>e[1]==='M')&&lengthUs(s.lead)<=s.wait);
+  if(i>=routeCount(p))ok(!s.cards.length&&!s.wait&&!s.lead.length&&s.zonePoints===undefined);
+  if(s.sourceRect!=null)ok(validRect(s.sourceRect),'Referencia de ventana no válida.');
+  if(s.cuts!==undefined){
+   ok(Array.isArray(s.cuts)&&s.cuts.length<=65000&&s.cuts.every((t,j)=>us(t)&&t>0&&t<lengthUs(s.moves)&&(!j||t>s.cuts[j-1])),'Revisa las divisiones de los pasos.');
+  }
+  if(s.zonePoints!=null){
+   const a=s.zonePoints;
+   ok(Array.isArray(a)&&a.every((t,j)=>us(t)&&t<=lengthUs(clip(p,i))&&(!j||t>a[j-1]))&&
+      JSON.stringify(normalizePoints(a,clip(p,i)))===JSON.stringify(a),'Revisa los puntos de espera de la etapa.');
+  }
+ });
+ ok(us(total(p)));return p;
+}
+function parseMacro(text){
+ let t=0,tail=0;const ev=[];let inEvents=false;
+ ok(text.length<6000000&&/^# Format: CrossMacroFormatV4\s*$/m.test(text),'Selecciona una grabación absoluta CrossMacro V4.');
+ for(const raw of text.split(/\r?\n/)){
+  const line=raw.trim();
+  if(line.startsWith('# TrailingDelayUs:'))tail=Number(line.split(':')[1]);
+  if(!line||line.startsWith('#')||line==='[Script]')continue;
+  if(line==='[Events]'){inEvents=true;continue}
+  ok(inEvents,'Se admiten grabaciones, sin instrucciones de script.');
+  const [op,...s]=line.split(',');
+  if(op==='WU'){ok(us(+s[0]));t+=Number(s[0]);continue}
+  if(op==='KP'||op==='KR')ev.push([t,op,+s[0]]);
+  else if(['M','P','R'].includes(op))ev.push([t,op,s[0],+s[1],+s[2],...s.slice(3)]);
+  else throw Error('Evento no compatible en este archivo.');
+ }
+ ok(inEvents&&ev.length>0&&us(tail));return {events:validateEvents(ev),total:t+tail};
+}
+function serialize(p,automatic=false){
+ validate(p);const {events,total}=flatten(p,automatic);ok(events.length,'Añade alguna acción antes de exportar una macro.');
+ const lines=['# Name: '+p.name.replace(/[\r\n]/g,' '),'# Created: '+new Date().toISOString(),'# DurationMs: '+Math.floor(lengthUs(events)/1000),'# IsAbsolute: True','# SkipInitialZero: False','# TrailingDelayUs: '+(total-lengthUs(events)),'# Format: CrossMacroFormatV4','[Script]','[Events]'];
+ let t=0;for(const [v,...e] of events){if(v>t)lines.push('WU,'+(v-t));lines.push(e.join(','));t=v}
+ return lines.join('\n')+'\n';
+}
+function changeWait(s,t){
+ s.lead=s.lead.map(([v,...e])=>[s.wait?Math.round(v*t/s.wait):0,...e]);s.wait=t;
+}
+// Group simultaneous actions without discarding the original timestamps.
+function groups(events){
+ const a=[];let held=0;let start=0;
+ events.forEach(([t,op],j)=>{
+  if(op==='KP'||op==='P')held++;
+  if(op==='KR'||op==='R')held--;
+  if(held||op==='M'&&events[j+1]?.[1]==='M'&&events[j+1][0]-t<=150000)return;
+  const begin=events[start][0],prev=start?events[start-1][0]:0;
+  a.push({start,end:j,begin,duration:t-begin,gap:begin-prev,seq:shift(events.slice(start,j+1),-begin)});
+  start=j+1;
+ });return a;
+}
+function joinGroups(a){
+ let t=0;const out=[];
+ for(const g of a){t+=g.gap;out.push(...shift(g.seq,t));t+=lengthUs(g.seq)}
+ return out;
+}
+function pairs(a){
+ const pending={},ps=[];
+ a.forEach((e,i)=>{
+  if(e[1]==='M')return;
+  const id=e[1][0]==='K'?'K'+e[2]:'B'+e[5];
+  if(['KP','P'].includes(e[1])){let pair={i,start:e[0],press:e};ps.push(pair);pending[id]=pair}
+  else {pending[id].end=e[0];pending[id].j=i;delete pending[id]}
+ });
+ return ps;
+}
+
+// Missing settings inherit the first route when linked. null means continuous
+// detection, [] disables waits and a sorted list limits them to local times.
+function stagePoints(q,i){
+ const s=q.parts[i];
+ if(s.link&&s.zonePoints===undefined)return q.parts[0].zonePoints??null;
+ return s.zonePoints??null;
+}
+function normalizePoints(times,moves){
+ if(!moves.length)return [];
+ const end=lengthUs(moves);
+ const points=[...new Set(times.map(t=>Math.min(end,t)))].sort((a,b)=>a-b);
+ // Never split a pointer press or a drag. Wait for the final button-up instead.
+ let j=0,held=0;
+ const out=[];
+ for(const point of points){
+  let t=point;
+  while(j<moves.length){
+   const [when,op]=moves[j];
+   if(when>t&&!held)break;
+   if(when===t&&op==='P'&&!held)break;
+   if(op==='P')held++;
+   if(op==='R')held--;
+   t=Math.max(t,when);
+   j++;
+  }
+  if(t>=(last(out)??0)&&last(out)!==t)out.push(t)
+ }
+ return out;
+}
+function detachStage(q,i){
+ const s=q.parts[i];
+ s.zonePoints=copy(stagePoints(q,i));
+ s.moves=copy(clip(q,i));
+ s.link=false;
+}
+
+// Standard raids have one editable movement sequence and three time windows.
+const sharedRoute=q=>q.mode==='standard'&&!q.single;
+const routeEditor=(q,i)=>sharedRoute(q)&&i===0;
+const editorParts=q=>sharedRoute(q)?[0,3,4,5]:q.parts.map((_,i)=>i);
+const editName=(q,i)=>routeEditor(q,i)?'Recorrido ×3':labels(q)[i];
+const blockUs=(q,i)=>routeEditor(q,i)?prefix(q,3):partsUs(q,i);
+
+function chooseStops(moves,specified=[]){
+ const end=lengthUs(moves);
+ if(!end)return [];
+ const valid=t=>t>0&&t<end;
+ const stops=normalizePoints((specified||[]).filter(valid),moves).filter(valid).slice(0,2);
+ if(stops.length===2)return stops;
+ const boundaries=groups(moves).map(r=>r.begin+r.duration).filter(valid);
+ const nearest=(a,at)=>a.reduce((x,y)=>Math.abs(at-y)<Math.abs(at-x)?y:x,a[0]);
+ // Prefer a boundary at about one third and two thirds of the route.
+ // A long continuous key hold can contain both separators.
+ const targets=[end/3,2*end/3];
+ if(stops.length===1&&stops[0]<end/2)targets.reverse();
+ for(const target of targets){
+  if(stops.length===2)break;
+  const choices=boundaries.filter(t=>!stops.includes(t));
+  if(choices.length)stops.push(nearest(choices,target));
+ }
+ if(stops.length<2){
+  const cuts=[0,...stops,end].sort((a,b)=>a-b);
+  const midpoints=cuts.slice(1).map((b,j)=>[b-cuts[j],Math.round((cuts[j]+b)/2)]).sort((a,b)=>b[0]-a[0]).map(r=>r[1]);
+  const preferred=stops.length?midpoints:[Math.round(end/3),Math.round(2*end/3)];
+  for(const t of [...preferred.map(v=>normalizePoints([v],moves)[0]),...normalizePoints(moves.filter(e=>e[1]==='P').map(e=>e[0]),moves)]){
+   if(valid(t)&&!stops.includes(t)&&stops.length<2)stops.push(t)
+  }
+ }
+ return stops.sort((a,b)=>a-b);
+}
+function prepareProject(q){
+ if(!sharedRoute(q))return q;
+ const first=q.parts[0];
+ for(const s of q.parts.slice(1,3)){
+  s.link=true;
+  delete s.zonePoints;
+ }
+ first.zonePoints=chooseStops(first.moves,first.zonePoints);
+ return q;
+}
+
+;
+'use strict';
+// Each take carries its own source window. Absolute recordings stay unchanged.
+const oldSober=[993,32,927,1048],padRect=[0,0,1920,1080];
+const mouseEvent=e=>['P','R','M'].includes(e[1]);
+const validRect=r=>Array.isArray(r)&&r.length===4&&r.every(v=>Number.isInteger(v)&&Math.abs(v)<=65535)&&r[2]>=2&&r[3]>=2;
+const inWindow=(e,r)=>!mouseEvent(e)||(e[3]>=r[0]&&e[3]<r[0]+r[2]&&e[4]>=r[1]&&e[4]<r[1]+r[3]);
+function sourceWindow(q,i){
+ const s=section(q,i);
+ if(s.sourceRect)return s.sourceRect;
+ if(!s.moves.some(mouseEvent))return null;
+ if(q.theme==='curse'&&s.moves.every(e=>inWindow(e,oldSober)))return oldSober;
+ return s.moves.every(e=>inWindow(e,padRect))?padRect:null;
+}
+function projectEvents(events,src,dst){
+ if(!src||!dst||src.every((v,i)=>v===dst[i]))return events;
+ return events.map(e=>{
+  if(!mouseEvent(e))return e;
+  ok(inWindow(e,src),'El punto no cabe en la ventana de origen. Revisa las medidas del tramo.');
+  const out=e.slice();
+  for(let i=0;i<2;i++)out[3+i]=dst[i]+Math.round((e[3+i]-src[i])*(dst[i+2]-1)/(src[i+2]-1));
+  return out
+ });
+}
+function windowDialog(){
+ const rect=sourceWindow(p,part)||padRect;
+ const names=['X de origen','Y de origen','Ancho','Alto'];
+ const fields=names.map((n,i)=>'<label class="field">'+n+'<input id="box'+i+'" type="number" step="1" value="'+rect[i]+'"></label>');
+ dialog('Tamaño automático de Roblox','<div class="stack"><p>ACX Auto Raids adapta los clics y arrastres al tamaño y la posición actuales de Roblox. Las nuevas tomas guardan la ventana de origen automáticamente.</p><div class="note">'+esc(editName(p,part))+' · Ajusta estas medidas solo si la grabación original utilizó otra ventana. No cambian el tamaño del juego.</div><div class="row">'+fields.slice(0,2).join('')+'</div><div class="row">'+fields.slice(2).join('')+'</div><p class="small">Esta referencia se usa en Roblox. Una ventana de otra aplicación conserva sus coordenadas de escritorio.</p></div>',actions(),{ok:()=>{
+   const r=names.map((_,i)=>$('#box'+i).valueAsNumber);
+   ok(validRect(r)&&active().every(e=>inWindow(e,r)),'Revisa el origen y el tamaño. Todos los puntos deben quedar dentro de la ventana original.');
+   commit(q=>section(q,part).sourceRect=r,'Referencia guardada')
+ }});
+}
+
+;
+'use strict';
+const $=s=>document.querySelector(s), modal=$('#modal');
+const windowsHost=document.documentElement.dataset.host==='windows';
+const native=windowsHost||!!window.webkit?.messageHandlers?.studio;
+const post=(op,data={})=>windowsHost?window.pywebview.api.post(JSON.stringify({op,...data})):window.webkit.messageHandlers.studio.postMessage(JSON.stringify({op,...data}));
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+const num=(n,d=2)=>Number((n/1e6).toFixed(d)).toString().replace('.',',');
+const secs=n=>num(n)+' s';
+const clock=(us,tenth=false)=>{const s=Math.floor(us/1e6);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+(tenth?','+(Math.floor(us/100000)%10):'')};
+function textUs(x){
+ const s=String(x).trim().replace(',','.');
+ ok(/^(\d+\.?\d{0,6}|\.\d{1,6})$/.test(s)&&Number(s)<=86400,'Usa una duración de 0 a 86 400 segundos, con hasta seis decimales.');
+ return Math.round(Number(s)*1e6);
+}
+const val=id=>textUs($('#'+id).value);
+const btn=(a,t,c='',k='',title='')=>'<button type="button" class="'+c+'" data-act="'+a+'" '+(title?'aria-label="'+esc(title)+'" title="'+esc(title)+'"':'')+'>'+(k?icon(k,c==='square'?16:17):'')+t+'</button>';
+const sq=(a,k,title)=>btn(a,'','square',k,title);
+const field=(name,id,v)=>'<label class="field">'+name+'<input autocomplete="off" id="'+id+'" inputmode="decimal" value="'+num(v,6)+'"></label>';
+const option=(a,k,t,s)=>btn(a,'<span class="badge">'+icon(k)+'</span><span>'+t+'<small>'+s+'</small></span>','option');
+let db,p,part=0,tab='moves',undo=[],redo=[],handlers={},timer,closeHook=null,detail=null,working=false;
+function toast(message){clearTimeout(timer);$('#toast').textContent=message;$('#toast').className='show';timer=setTimeout(()=>$('#toast').className='',4000)}
+function warn(e){let text=e.message||String(e); if(modal.open)$('#err').textContent=text;else toast(text)}
+function close(){
+ if(closeHook){let f=closeHook;closeHook=null;f()}
+ if(modal.open)modal.close();handlers={};
+}
+modal.addEventListener('cancel',e=>{e.preventDefault();close()});
+modal.addEventListener('click',e=>{if(e.target===modal){let r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}});
+function dialog(title,body,foot='',events={},wide=false){
+ close();handlers=events;modal.className=wide?'wide':'';
+ modal.innerHTML='<div class="dhead"><h2>'+esc(title)+'</h2>'+sq('close','close','Cerrar')+'</div><div class="dbody">'+body+'</div><div id="err" role="alert"></div>'+(foot?'<div class="dfoot">'+foot+'</div>':'');
+ modal.showModal();
+}
+const actions=(label='Guardar')=>btn('close','Cancelar')+btn('ok',label,'primary');
+function fresh(){
+ let projects=[copy(curseProject)];
+ return {v:1,current:projects[0].id,projects};
+}
+function save(){
+ db.current=p.id;db[macro(p)?'lastMacro':'lastRaid']=p.id;
+ const el=$('#saved');if(el)el.textContent='Guardando…';
+ try{
+  if(native)post('save',{db});else{localStorage.setItem('raidstudio-curse-v1',JSON.stringify(db));saved(true)}
+ }catch(e){saved(false)}
+}
+function saved(good){let s=$('#saved');if(s)s.textContent=good?'Guardado local':'Sin guardar';if(!good)toast('No se pudo guardar. Exporta una copia en formato de proyecto.')}
+function replaceProject(x){db.projects[db.projects.findIndex(q=>q.id===p.id)]=x;p=x}
+function commit(fn,msg=''){
+ let next=copy(p);fn(next);
+ for(let i=0;i<routeCount(next);i++){
+  const s=next.parts[i];
+  if(s.zonePoints?.length){
+   const kept=normalizePoints(s.zonePoints.filter(t=>t<=lengthUs(clip(next,i))),clip(next,i));
+   if(kept.length<s.zonePoints.length)msg='Se quitaron puntos que ya no caben en el recorrido. Ctrl+Z para deshacer.';
+   s.zonePoints=kept;
+  }
+ }
+ validate(prepareProject(next));
+ undo.push({p,part,tab});if(undo.length>24)undo.shift();redo=[];replaceProject(next);close();draw();save();if(msg)toast(msg)
+}
+function historyStep(a,b){
+ if(!a.length)return;b.push({p,part,tab});let prev=a.pop();replaceProject(prev.p);part=prev.part;tab=prev.tab;draw();save();
+}
+function select(q){close();p=q;undo=[];redo=[];part=0;tab='moves';draw();save();window.scrollTo(0,0)}
+function add(q){validate(prepareProject(validate(q)));q.id=uid();db.projects.unshift(q);select(q)}
+function active(){return clip(p,part)}
+function setList(list){commit(next=>{section(next,part).moves=list})}
+function draw(){
+ const n=routeCount(p),regular=macro(p);
+ if(windowProject!==p.id){
+   windowProject=p.id;windowTarget='Sober';
+   if(native)post('resetWindow');
+ }
+ const title=regular?'Mis macros':'Curse',create=regular?'Nueva macro':'Nueva raid';
+ const switcher='<div class="tabs pageTabs">'+btn('library:raid','<span class="tt">Raids</span>',regular?'':'on','layers','Raids')+btn('library:macro','<span class="tt">Macros</span>',regular?'on':'','key','Macros')+'</div>';
+
+ $('#rail').innerHTML='<div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNjQgNjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJsIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YzY5ZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM1MDQyZGIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNyIgZmlsbD0idXJsKCNsKSIvPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Im05IDQ1IDE4LTMxIDEzIDIyaC05bC00LTctOSAxNnptMjQtMjAgNi0xMCAxOCAzMEgyNWw1LThoMTN6Ii8+PC9zdmc+Cg==" alt=""><span class="tt">ACX Auto Raids</span></div>'+switcher+(regular?btn('new','<span class="tt">'+create+'</span>','new primary','plus',create):btn('restoreCurse','<span class="tt">Restaurar Curse</span>','new primary','restart','Recuperar copia de Curse'))+
+ '<div class="lab">'+title+'</div><div class="library">'+db.projects.filter(q=>macro(q)===regular).map(q=>btn('select:'+q.id,'<span class="badge '+q.theme+'">'+icon(regular?'key':themeIcon[q.theme],19)+'</span><b>'+esc(q.name)+'</b>','project '+(q.id===p.id?'selected':''),'',q.name)).join('')+'</div><div class="railfoot">'+(native?btn('updates','<span class=tt>Versiones</span>','','download','Versiones')+btn('hotkeys','<span class="tt">Atajos</span>','','key','Atajos y reproducción'):'')+btn('import','<span class="tt">Importar</span>','','upload','Importar una grabación o proyecto')+btn('help','<span class="tt">Cómo grabar</span>','','help','Cómo grabar')+'</div>';
+ refreshUpdate();
+ $('#top').innerHTML=icon('folder')+'<span class="quiet">'+title+'</span>'+icon('chev',14)+'<span class="crumb">'+esc(p.name)+'</span><span class="end"></span><span class="save row"><span class="green">'+icon('check',15)+'</span><span id="saved">Guardado local</span></span><i class="divider"></i>'+sq('undo','undo','Deshacer (Ctrl+Z)')+sq('redo','redo','Rehacer (Ctrl+Mayús+Z)')+btn('export','Exportar','solid','download');
+ $('[data-act="undo"]').disabled=!undo.length;$('[data-act="redo"]').disabled=!redo.length;
+ if(regular){
+  const count=activeRows().length;
+  $('#hero').innerHTML='<div class="macroBackdrop"></div><div class="heroText"><div class="lab">'+icon('key',17)+'Macro</div><div class="row"><h1>'+esc(p.name)+'</h1>'+sq('rename','edit','Editar macro')+'</div><div class="heroMeta row"><span>'+icon('clock',16)+clock(total(p),true)+'</span><span>'+count+(count===1?' acción':' acciones')+'</span><span>'+icon('restart',16)+(p.loop?'En bucle':'Una vez')+'</span></div>'+transportButtons()+'</div>';
+  $('#parts').innerHTML=playbackOptions();drawEditor();return;
+ }
+ $('#hero').innerHTML=scene(p.theme)+'<div class="heroText"><div class="lab">'+icon(themeIcon[p.theme],16)+(p.single?'Toma completa':'Raid estándar')+'</div><div class="row"><h1>'+esc(p.name)+'</h1>'+sq('rename','edit','Editar proyecto')+'</div><div class="heroMeta row"><span>'+icon('map',16)+(p.single?'Una sola toma':'3 etapas'+'</span><span>'+icon('cards',16)+'2'+' cartas')+'</span><span>'+icon('clock',16)+clock(total(p))+'</span></div>'+transportButtons()+'</div>';
+ const indices=editorParts(p);
+ const blocks=indices.map((i,j)=>{
+  const name=editName(p,i),duration=blockUs(p,i);
+  const glyph=i<n?'map':['boss','box','flag'][i-n]||'map';
+  const content='<span class="badge">'+icon(glyph)+'</span><span>'+name+'<small>'+ (clip(p,i).length||p.parts[i].cards.length?clock(duration):'Sin grabar')+'</small></span>';
+  return btn('part:'+i,content+(j<indices.length-1?'<span class="direction">'+icon('chev',14)+'</span>':''),'part '+(part===i?'chosen':''),'',name+' · '+secs(duration))
+ }).join('');
+ $('#parts').innerHTML='<div class="partHead row"><h2>Secuencia</h2><span class="small">· &nbsp;'+indices.length+(p.single?' toma':' tramos')+'</span>'+btn('overwrite','Regrabar raid','linkbtn end','restart')+(p.single?'':btn('importPart','Traer tramo','linkbtn','copy','Copiar un tramo de otro proyecto'))+'</div><div class="parts" data-n="'+indices.length+'" style="--n:'+indices.length+'">'+blocks+'</div>'+playbackOptions();
+ drawEditor();
+}
+function heading(g){
+ let keys=pairs(g.seq),k=keys[0];
+ if(!k)return ['m',icon('cursor',15),'Movimiento del ratón'];
+ let label=k.press[1]==='P'?['c',icon('mouse',15),'Clic '+({Left:'izquierdo',Right:'derecho',Middle:'central'}[k.press[5]])]:['w',keyNames[k.press[2]],'Pulsación'];
+ if(keys.length>1){
+   const rest=keys.slice(1).map(z=>z.press[1]==='KP'?keyNames[z.press[2]]:'Clic');
+   label[2]='+ '+(rest.length===1?rest[0]:rest.every(x=>x==='Espacio')?rest.length+' saltos':rest.length+' pulsaciones');
+ }
+ return label;
+}
+function drawEditor(){
+ const shared=routeEditor(p,part);
+ $('#editor').classList.toggle('hasStops',part<routeCount(p)&&!shared);
+ if(tab==='cards'){drawCards();return}
+ const s=p.parts[part],route=part<routeCount(p);
+ const tools='<div class="row tools"><div class="tabs">'+[['moves',route?'Recorrido':'Acciones','key'],...(route?[['cards','Cartas','cards']]:[]),['waits','Esperas','clock']].map(([k,t,i])=>btn('tab:'+k,t,tab===k?'on':'',i)).join('')+'</div><span class="end"></span>'+(tab!=='waits'?(native?btn('vision','','solid toolEye','target','Buscar un botón en una captura PNG'):'')+btn('add','Acción','solid','plus')+btn('record','<span class="dot"></span>Grabar'+keyHint('record'),'primary'):btn('timing','Ajustar tiempos','solid','settings'))+'</div>';
+ let extra='';
+ if(shared&&tab==='moves')extra=stageGuide();
+ const boss=!p.single&&part===routeCount(p);
+ if(!p.single&&part>routeCount(p))extra='<div class="stageGuide row">'+icon('boss',16)+'<strong>Este tramo empieza después de confirmar la derrota del jefe.</strong></div>';
+ if(!p.single&&part===routeCount(p)+1&&s.moves.some(chestAction)){
+  extra='<div class="stageGuide row">'+icon('boss',16)+'<div><strong>Teams</strong> · Tras confirmar cero enemigos, se elige la posición 4 para abrir el cofre. Con Ending automático, se cierra la recompensa antes de volver a la 1.</div></div>';
+ }
+ if(!p.single&&part===p.parts.length-1&&savedEnding(p,s.moves)){
+  const msg=p.loop?'Bucle activo. Retry se confirma en pantalla, también si se agota el tiempo.':'Al terminar se detendrá. Activa Bucle para reintentar tras una victoria o si se agota el tiempo.';
+  extra='<div class="stageGuide row">'+icon('target',16)+'<div><strong>Ending automático</strong> · '+msg+' Los clics originales se conservan para editar y exportar.</div></div>';
+ }
+ if(tab==='waits'){
+  if(shared){$('#editor').innerHTML=tools+stageTimes();return}
+  const waitRow=(a,b,t)=>'<div class="waitrow"><span class="badge">'+icon('clock')+'</span><div><h3>'+a+'</h3><p>'+b+'</p></div><b class="end num">'+secs(t)+'</b>'+sq('timing','edit','Editar tiempo')+'</div>';
+  $('#editor').innerHTML=tools+extra+(boss?bossStop():'')+(route?waitRow('Antes de las cartas','Pausa durante la que pueden aparecer las cartas. El asistente responde cuando las detecta.',s.wait):'')+waitRow(boss?'Pausa fija antes de leer el contador':macro(p)?'Después de la última acción, antes de repetir':part===p.parts.length-1?'Al terminar la raid':'Antes de '+labels(p)[part+1],boss?'Con 0 s, empieza a comprobar los enemigos al soltar la última tecla.':route?'Margen adicional para elegir y avanzar. El archivo .macro sigue un horario fijo.':'Después de soltar la última pulsación o clic del tramo.',s.tail)+'<div class="summaryRow">'+(route?'Tiempo total entre tramos · '+secs(s.wait+lengthUs(s.cards)+s.tail)+(s.cards.length?' (incluye '+secs(lengthUs(s.cards))+' reservados para las cartas)':''):'Las pausas entre acciones se editan en cada fila.')+'</div>';return;
+ }
+ const list=active(),rows=activeRows(),max=Math.max(1,...rows.map(g=>g.duration));
+ const points=route?stagePoints(p,part):null;
+ const renderRow=(g,i,resume=false)=>{
+  const [type,key,label]=heading(g);
+  const split=g.duration>=2?sq('split:'+i+','+g.begin+','+(g.begin+g.duration),'scissors','Dividir el paso '+(i+1)+' en dos mitades'):'';
+  return '<div class="edrow" data-row="'+i+'"><span class="index">'+(resume?'↳':String(i+1).padStart(2,'0'))+'</span><div class="row actLabel"><b class="keycap '+type+'">'+key+'</b><span>'+(resume?'Continuación':label)+'</span></div>'+btn('edit:'+i,icon('clock',14)+secs(g.gap),'timebtn num','','Pausa anterior · '+num(g.gap,6)+' s')+'<div class="bar"><i class="'+type+'" style="width:'+Math.max(1.5,100*g.duration/max)+'%"></i></div>'+btn('edit:'+i,secs(g.duration),'timebtn num','','Duración · '+num(g.duration,6)+' s')+'<div class="row ops">'+(route&&!shared?flagButton(g,i,points):'')+split+sq('edit:'+i,'edit','Editar acción '+(i+1))+sq('remove:'+i,'trash','Quitar acción '+(i+1))+'</div></div>';
+ };
+ const controls=shared?stageRows(rows,renderRow):rows.map((g,i)=>renderRow(g,i)).join('')+(boss?bossStop():'');
+ const empty='<div class="empty"><span class="badge">'+icon('key')+'</span><h3>'+editName(p,part)+' · Sin acciones</h3><p>Graba este tramo o añade acciones a mano.</p>'+btn('record',(macro(p)?'Grabar macro':p.single?'Grabar raid':'Grabar tramo')+keyHint('record'),'primary','video')+'</div>';
+ $('#editor').innerHTML=tools+extra+(rows.length?'<div class="edrow head"><span>N.º</span><span>Acción</span><span>Pausa previa</span><span>Duración</span><span></span><span></span></div>'+controls+'<div class="summaryRow"><span>'+rows.length+(rows.length===1?' acción · ':' acciones · ')+secs(lengthUs(list))+'</span>'+btn('previewPart',macro(p)?'Vista previa':'Ver tramo','linkbtn','play')+'</div>':empty+(shared||boss?controls:''));
+}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('[data-act]');if(!b)return;
+ const [a,v]=b.dataset.act.split(':');
+ try{
+  if(a==='close')close();
+  else if(handlers[a])handlers[a](v);
+  else if(!modal.open)mainAction(a,v);
+ }catch(e){warn(e)}
+});
+document.addEventListener('keydown',e=>{
+ if(!modal.open&&e.ctrlKey&&e.key.toLowerCase()==='z'){
+  e.preventDefault();mainAction(e.shiftKey?'redo':'undo');
+ }
+});
+let updateState={text:'Consultando GitHub…'}, updateDialogOpen=false;
+function refreshUpdate(){
+ const b=document.querySelector('[data-act="updates"]');
+ if(!b)return;
+ b.classList.toggle('primary',!!updateState.available);
+ b.querySelector('.tt').textContent=updateState.ready?'Instalada':updateState.available?'Actualizar':'Versiones';
+ b.title=updateState.text;
+}
+function updatesDialog(){
+ const q=updateState;
+ const buttons=btn('close','Cerrar')+(q.ready?'':q.available?btn('installRelease','Actualizar a '+esc(q.available),'primary'):btn('checkRelease','Buscar versiones','solid'));
+ function send(action){
+  for(const b of document.querySelectorAll('#modal .dfoot button:not([data-act="close"])'))b.disabled=true;
+  $('#updateMessage').textContent=action==='install'?'Descargando y verificando la firma…':'Consultando GitHub…';
+  post('updates',{action});
+ }
+ dialog('ACX Auto Raids · Curse','<div class="stack"><h3>Versión '+esc(q.version||'1.0.0')+'</h3><div id="updateMessage" class="note">'+esc(q.text)+'</div><p>Solo se instalan versiones públicas firmadas. Tus grabaciones y victorias se conservan. La actualización se activa cuando vuelvas a abrir la aplicación.</p></div>',buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install')});
+ updateDialogOpen=true;
+ closeHook=()=>{updateDialogOpen=false};
+}
+
+;
+function mainAction(a,v){
+ const s=p.parts[part];
+ switch(a){
+  case 'library':libraryPage(v==='macro');break;
+  case 'pref':flipPref(v);break;
+  case 'stopJump':jumpStop(+v);break;
+  case 'stopEdit':editStop(+v);break;
+  case 'stopUp':nudgeStop(+v,-1);break;
+  case 'stopDown':nudgeStop(+v,1);break;
+  case 'points':pointDialog();break;
+  case 'flag':togglePoint(+v);break;
+  case 'zoneInfo':zoneInfo();break;
+  case 'sourceWindow':windowDialog();break;
+  case 'pickWindow':post('pickWindow',{id:p.id});break;
+  case 'updates':updatesDialog();break;
+  case 'hotkeys':keySettings();break;
+  case 'play':startPlay();break;
+  case 'overwrite':recordDialog(true);break;
+  case 'openBuffs':if(part>=routeCount(p))part=0;tab='cards';draw();break;
+  case 'priority':editPriority();break;
+  case 'tryCards':tryCards();break;
+  case 'liveCards':liveCards();break;
+  case 'select':select(db.projects.find(q=>q.id===v));break;
+  case 'part':part=sharedRoute(p)&&+v<3?0:+v;tab='moves';draw();break;
+  case 'tab':tab=v;drawEditor();break;
+  case 'undo':historyStep(undo,redo);break;
+  case 'redo':historyStep(redo,undo);break;
+  case 'new':if(macro(p))newMacro();break;
+  case 'restoreCurse':dialog('Recuperar Curse','<p>Se añadirá una copia del recorrido original de Curse y se conservarán tus cambios.</p>',actions('Añadir copia'),{ok:()=>add(copy(curseProject))});break;
+  case 'rename':projectDialog(true);break;
+  case 'import':if(native)post('import');else $('#file').click();break;
+  case 'export':exportDialog();break;
+  case 'importPart':bring();break;
+  case 'timing':timing();break;
+  case 'record':recordDialog(!!p.single);break;
+  case 'add':editGroup();break;
+  case 'edit':editGroup(+v);break;
+  case 'split':splitStep(v);break;
+  case 'remove':{let gs=activeRows();gs.splice(+v,1);setGroups(gs);toast('Acción eliminada · Ctrl+Z para recuperar');break}
+  case 'preview':case 'previewPart':preview(a==='previewPart');break;
+  case 'vision':visionDialog();break;
+  case 'help':guide();break;
+ }
+}
+function projectDialog(edit=false){
+ const name=edit?p.name:'';
+ const theme='';
+ dialog(edit?(macro(p)?'Editar macro':'Editar proyecto'):'Nueva raid','<div class="stack"><label class="field">Nombre<input id="name" maxlength="42" placeholder="Nombre de la raid" value="'+esc(name)+'"></label>'+theme+'</div>',(edit?btn('duplicate','Duplicar','solid','copy')+'<span class="end"></span>':'')+actions(edit?'Guardar':'Crear raid'),{
+  duplicate:()=>{let q=copy(p);q.name=(q.name.slice(0,34)+' · copia');add(q)},
+  ok:()=>{
+   const n=$('#name').value.trim();ok(n,'Escribe un nombre para la raid.');
+   commit(q=>q.name=n);
+  }
+ });
+ $('#name').focus();
+}
+function bring(){
+ const projects=db.projects.filter(q=>!q.single);
+ dialog('Traer tramo','<div class="stack"><label class="field">Desde la raid<select id="from">'+projects.map(q=>'<option value="'+q.id+'">'+esc(q.name)+'</option>').join('')+'</select></label><label class="field">Tramo de origen<select id="origin"></select></label><div class="note">Se copiará el tramo completo sobre <b>'+editName(p,part)+'</b>. Podrás deshacerlo.</div></div>',actions('Copiar tramo'),{
+  ok:()=>{
+   let origin=projects.find(q=>q.id===$('#from').value),i=+$('#origin').value;
+   ok((i<routeCount(origin))===(part<routeCount(p)),'Elige un tramo del mismo tipo.');
+   let seg=copy(origin.parts[i]);if(seg.link)seg.zonePoints=copy(stagePoints(origin,i));seg.moves=copy(clip(origin,i));seg.sourceRect=sourceWindow(origin,i);seg.link=false;
+   commit(q=>q.parts[part]=seg,'Tramo copiado');
+  }
+ });
+ const show=()=>{
+  const q=projects.find(q=>q.id===$('#from').value);
+  $('#origin').innerHTML=editorParts(q).map(i=>(i<routeCount(q))===(part<routeCount(p))?'<option '+(editName(q,i)===editName(p,part)?'selected':'')+' value="'+i+'">'+editName(q,i)+' · '+clock(blockUs(q,i))+'</option>':'').join('');
+ };
+ $('#from').value=projects.find(q=>q.id!==p.id)?.id||p.id;$('#from').onchange=show;show()
+}
+function timing(){
+ if(routeEditor(p,part)){editStageTimes();return}
+ const s=p.parts[part],route=part<routeCount(p);
+ dialog('Esperas · '+editName(p,part),'<div class="stack">'+(route?field('Antes de las cartas (s)','wait',s.wait):'')+field(macro(p)?'Espera entre vueltas (s)':part===p.parts.length-1?'Al terminar, tras el último evento (s)':'Después del tramo (s)','tail',s.tail)+'<p class="small">Los tiempos de pulsación se conservan. Se admiten decimales con coma o punto.</p></div>',actions(),{ok:()=>commit(q=>{let seg=q.parts[part];if(route)changeWait(seg,val('wait'));seg.tail=val('tail')})});
+}
+function editGroup(idx){
+ let gs=activeRows(),add=idx===undefined;
+ if(add)idx=gs.length;
+ const g=add?{gap:100000,duration:500000,seq:[[0,'KP',17],[500000,'KR',17]]}:gs[idx];
+ const ps=pairs(g.seq),choices=Object.entries(keyNames).map(([v,k])=>'<option value="'+v+'">'+esc(k)+'</option>').join('');
+ const input=(i,click,key,start,dur,e)=>'<div class="row wrap">'+(ps.length>1?field('Inicio (s)','start'+i,start):'')+(click?'<label class="field">Botón<select id="button'+i+'"><option value="Left">Izquierdo</option><option value="Right">Derecho</option><option value="Middle">Central</option></select></label>':'<label class="field">Tecla<select id="key'+i+'">'+choices+'</select></label>')+field('Duración (s)','dur'+i,dur)+'</div>'+(click?'<div class="row"><label class="field">X<input type="number" step="1" id="x'+i+'" value="'+e[3]+'"></label><label class="field">Y<input type="number" step="1" id="y'+i+'" value="'+e[4]+'"></label></div>':'');
+ const base=ps.map((a,i)=>input(i,a.press[1]==='P',a.press[2],a.start,a.end-a.start,a.press)).join('');
+ let opts=add?'<div class="tabs">'+btn('key','Tecla','on','key')+btn('click','Clic','','mouse')+'</div>':'';
+ let movement=!ps.length;
+ let pos='<label class="field">Posición<select id="pos">'+Array.from({length:gs.length+(add?1:0)},(_,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+(add&&i===gs.length?'Al final':i+1)+'</option>').join('')+'</select></label>';
+ let click=false;
+ function setClick(value){
+  const [ox,oy,sw,sh]=sourceWindow(p,part)||padRect;
+  click=value;$('#detailed').innerHTML=value?input(0,true,null,0,140000,[0,'P','abs',ox+Math.floor(sw/2),oy+Math.floor(sh/2)]):base;
+  if(!value)$('#key0').value='17';
+  $('[data-act="key"]').classList.toggle('on',!value);$('[data-act="click"]').classList.toggle('on',value);
+ }
+ dialog(add?'Añadir acción':'Acción '+(idx+1)+' · '+editName(p,part),'<div class="stack">'+opts+'<div class="row">'+field('Pausa anterior (s)','gap',g.gap)+pos+'</div><div class="stack" id="detailed">'+(movement?field('Duración del movimiento (s)','move',g.duration):base)+'</div>'+(ps.length>1?'<p class="small">Los inicios se cuentan desde el primer evento de este grupo. Las pulsaciones pueden solaparse.</p>':'')+'</div>',(!add?btn('dup','Duplicar','solid','copy')+'<span class="end"></span>':'')+actions(add?'Añadir':'Guardar'),{
+ key:()=>setClick(false),click:()=>setClick(true),
+ dup:()=>{gs.splice(idx+1,0,{gap:g.gap,seq:copy(g.seq)});setGroups(gs)},
+ ok:()=>{
+  const gap=val('gap'),pos=+$('#pos').value;
+  let seq=copy(g.seq);
+  if(add&&click)seq=[[0,'P','abs',0,0,'Left'],[140000,'R','abs',0,0,'Left']];
+  if(movement){
+   let d=val('move');if(!g.duration&&d)seq.push([d,...seq[0].slice(1)]);else seq.forEach(e=>e[0]=g.duration?Math.round(e[0]*d/g.duration):0);
+  }else{
+   const pp=pairs(seq);
+   pp.forEach((v,i)=>{
+    const start=pp.length>1?val('start'+i):v.start;
+    const d=val('dur'+i);ok(d>0,'La duración debe ser mayor que cero.');
+    const first=seq[v.i],end=seq[v.j];
+    if(first[1]==='KP')first[2]=end[2]=Number($('#key'+i).value);
+    else{
+     const x=Number($('#x'+i).value),y=Number($('#y'+i).value);ok([x,y].every(n=>Number.isInteger(n)&&Math.abs(n)<65536),'Revisa las coordenadas.');
+     const dx=x-first[3],dy=y-first[4];first[5]=end[5]=$('#button'+i).value;
+     for(let j=v.i;j<=v.j;j++){let e=seq[j];if(['M','P','R'].includes(e[1])){e[3]+=dx;e[4]+=dy;if(e[1]==='M')e[0]=start+Math.round((e[0]-v.start)*d/Math.max(1,v.end-v.start))}}
+    }
+    first[0]=start;end[0]=start+d;
+   });
+   seq.sort((a,b)=>a[0]-b[0]);validateEvents(seq);
+  }
+  let changed=gs.slice();if(!add)changed.splice(idx,1);
+  changed.splice(pos,0,{gap,seq,start:g.start,left:g.left,right:g.right});setGroups(changed)
+ }
+ },ps.length>1);
+ ps.forEach(({press:e},i)=>{if(e[1]==='KP')$('#key'+i).value=e[2];else $('#button'+i).value=e[5]});
+}
+function exportDialog(){
+ const write=(text,ext)=>{
+  const name=p.name.replace(/[^\p{L}\p{N} _.-]/gu,'_').replace(/^\.+/,'')+ext;
+  close();
+  if(native){post('export',{name,text});return}
+  const link=document.createElement('a');let url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),4000);
+ };
+ dialog('Exportar '+p.name,'<div class="stack">'+option('json','layers','Proyecto editable · .json','Conserva los puntos de espera, el orden de buffs, los tramos y los clics de respaldo.')+option('macro','download','Grabación CrossMacro · .macro',''+(p.single?'Incluye todas las acciones y la espera de la toma.':'Solo tiempos fijos. Omite las esperas por enemigos, las cartas y el avance.')+'')+(archive(p)?option('legacy','clock','Copia con clics antiguos · .macro','Para reproducir el patrón anterior sin el asistente. No contiene decisiones dinámicas.'):'')+'</div>','',{
+  legacy:()=>write(serialize(p),'-con-clics.macro'),json:()=>write(JSON.stringify({version:1,project:{...p,buffOrder:priority(p)}}),'.raid.json'),macro:()=>write(serialize(p,true),p.single?'.macro':'-sin-cartas.macro')
+ });
+}
+function importText(text){
+ try{
+  ok(text.length<=6000000,'El archivo supera el límite.');
+  if(text.trim().startsWith('{')){
+   const o=JSON.parse(text);ok(o.version===1&&o.project,'Selecciona un proyecto de ACX Auto Raids.');add(validate(o.project));return;
+  }
+  const raw=parseMacro(text);
+  if(macro(p)){
+    dialog('Importar como macro','<div class="stack"><label class="field">Nombre<input id="importName" value="Macro importada" maxlength="42"></label><p>Se creará una macro de '+clock(raw.total,true)+' con sus clics y pausas. Tu macro actual se conserva.</p></div>',actions('Importar copia'),{
+     ok:()=>{const name=$('#importName').value.trim();ok(name,'Escribe un nombre.');const q=macroProject(name);q.parts=[onePart(raw.events,raw.total-lengthUs(raw.events))];add(q)}
+    });return;
+  }
+  dialog('Importar en '+editName(p,part),'<p>La grabación dura '+clock(raw.total,true)+'. Se copiará al recorrido del tramo activo. Si incluye clics de cartas, quítalos antes de usar el asistente.</p><div class="stack"><label class="row"><input id="include" type="checkbox" checked> Usar también su espera final para este tramo</label></div>',actions('Importar copia'),{
+   ok:()=>{
+    commit(q=>{let s=q.parts[part];s.moves=raw.events;s.link=false;delete s.sourceRect;delete s.cuts;delete s.zonePoints;if($('#include').checked)s.tail=raw.total-lengthUs(raw.events)},'Grabación importada');tab='moves';drawEditor();
+   }
+  });
+ }catch(e){warn(e)}
+}
+function guide(){
+ const keys=currentKeys();
+ const hot=keys.play?'<h3>Atajos</h3><p>'+keys.record+' inicia o detiene una toma. '+keys.play+' reproduce o detiene el proyecto guardado. '+keys.pause+' pausa o reanuda. F3 marca un punto de espera al grabar y omite la espera de zona al reproducir.</p>':'';
+ dialog('Cómo grabar y reproducir',hot+'<h3>Macros normales</h3><p>En Macros, elige una ventana y graba las acciones. Detén la toma, revísala y pulsa Guardar toma o Sustituir macro. Bucle está activado de inicio. En Esperas puedes cambiar el tiempo entre vueltas.</p><h3>Dividir un paso</h3><p>Usa las tijeras de la fila para obtener dos mitades editables. La pausa anterior queda en la primera mitad. Puedes deshacer el corte con Ctrl+Z.</p><h3>Raids por tramos</h3><p>En Recorrido ×3 graba una vez y termina la toma antes de las cartas. Arrastra los dos separadores entre los movimientos. La espera final es fija. Graba por separado Jefe, Cofres y Ending. La aplicación confirma la derrota del jefe antes de pasar a Cofres o Ending.</p><h3>Reemplazar una raid</h3><p>Regrabar raid permite sustituir todas las acciones por una toma continua o empezar de nuevo por tramos. La anterior queda en la biblioteca con el nombre «reserva». Una toma continua conserva tus clics y no analiza cartas ni enemigos.</p><h3>Reproducción</h3><p>Pon la ventana del juego en primer plano. Cambiar de ventana detiene la reproducción. Vista previa simula la secuencia dentro del editor.</p><p class="small">No grabes datos privados. Usa las automatizaciones solo donde estén permitidas. Roblox prohíbe los programas que juegan por el usuario.</p>',btn('close','Entendido','primary'));
+}
+
+;
+const localKeys={KeyQ:16,KeyW:17,KeyE:18,KeyA:30,KeyS:31,KeyD:32,KeyC:46,Space:57,ArrowLeft:105,ArrowRight:106,ArrowUp:103,ArrowDown:108,Enter:28,Backslash:43};
+for(const [code,name] of Object.entries(keyNames)){
+ if(/^[A-Z]$/.test(name))localKeys['Key'+name]=+code;
+ if(/^[0-9]$/.test(name))localKeys['Digit'+name]=+code;
+}
+localKeys.ShiftLeft=42;
+let recordingResult=null;
+function recordDialog(whole=false,direct=false){
+ const regular=macro(p),dest=esc(destination()),hotkey=currentKeys().record;
+ const stage=!whole&&part<routeCount(p),kind=stage?'Recorrido':'Acciones';
+ let marks=[],sourceRect=null;
+ const shared=stage&&sharedRoute(p);
+ const markHint=shared?' Pulsa F3 al final de la primera zona y de la segunda. La espera de la tercera es fija.':stage?' Pulsa F3 para marcar dónde esperar si quedan enemigos.':'';
+ const target=regular?'Grabar macro · '+p.name:whole?'Regrabar raid · '+p.name:shared?'Grabar · Recorrido ×3':'Grabar · '+labels(p)[part]+' · '+kind;
+ const data=whole?flatten(p,true).events:active();
+ let buffer=[],held=new Map(),mode='idle',start=0,token=uid(),endWait=0;
+ const live=native?option('stage','video','Grabar en '+dest+(hotkey?' · '+hotkey:''),'Cambia a la ventana en 15 segundos. El reloj comienza con la primera acción.'):'';
+ const prep=whole&&!regular?'<p>La toma completa incluye tus clics y esperas. Al guardarla, la versión por tramos se conserva como reserva. Para usar cartas y zonas automáticas, elige grabar por tramos.</p>':!whole&&part<routeCount(p)?'<p>Termina la toma antes de elegir las cartas. El asistente se encarga de la elección y el avance.'+markHint+'</p>':'';
+ dialog(target,'<div id="recBody" class="stack">'+prep+live+option('pad','key','Probar en este panel','Graba teclas y clics aquí, en un área de prueba de 1920 × 1080.')+(whole&&!regular?option('resetStages','layers','Empezar de nuevo por tramos','Guardar la anterior y preparar una plantilla vacía para cartas y zonas automáticas.'):'')+'<div class="note">Se admiten letras, números, Espacio, flechas, Intro, Mayús, barra inversa y clics. Evita escribir información privada. '+(hotkey?'Detén la toma con '+hotkey+' o cambia de ventana.':'Cambia de ventana para parar.')+' Revisa la toma antes de guardarla.</div></div>','<div id="recFoot" class="row wrap">'+btn('close','Cancelar')+'</div>',{
+ pad:()=>begin(false),stage:()=>begin(true),finish:()=>finish(),retry:()=>recordDialog(whole),replace:()=>apply(false),append:()=>apply(true),resetStages,
+ recordKey:()=>{if(mode==='idle')begin(true);else if(mode==='pad'||mode==='stage')finish()}
+ });
+ const elapsed=()=>Math.round((performance.now()-start)*1000);
+ function begin(external){
+  mode=external?'stage':'pad';sourceRect=external?null:padRect;
+  $('#recBody').innerHTML='<div id="pad" class="pad live" tabindex="0"><div class="row"><i class="dot"></i><b id="recTime" class="statusrec">0:00,0</b></div><b id="recState">'+(external?'Cambia a '+dest+' para empezar':'Pulsa una tecla o haz clic aquí')+'</b><span id="markCount"></span><span id="heldKeys" class="row"></span></div><p class="small">'+(external?'Solo se graban los controles de la ventana seleccionada. Al cambiar de ventana se detiene la toma. Límite de 10 minutos.':'La primera acción inicia el reloj. Los clics se miden dentro de este recuadro.')+' '+(hotkey?'Pulsa '+hotkey+' para parar. ':'')+'Esc descarta la toma.'+markHint+'</p>';
+  $('#recFoot').innerHTML=btn('close','Descartar')+btn('finish','Detener','solid','stop');
+  if(external){post('record',{token,stage,shared});return}
+  const pad=$('#pad');pad.focus();
+  pad.addEventListener('pointerdown',e=>pointer(e,true));pad.addEventListener('pointerup',e=>pointer(e,false));
+  pad.oncontextmenu=e=>e.preventDefault();
+  pad.addEventListener('pointercancel',()=>finish());
+ }
+ function startNow(){if(!start){start=performance.now();$('#recState').textContent='Grabando en el panel'}}
+ function pointer(e,down){
+  const button=['Left','Middle','Right'][e.button];if(!button||mode!=='pad'||held.has(button)===down)return;
+  if(down){e.currentTarget.setPointerCapture(e.pointerId);e.currentTarget.focus()}
+  const r=e.currentTarget.getBoundingClientRect();startNow();
+  const x=Math.min(1919,Math.max(0,Math.round((e.clientX-r.left)*1919/r.width)));
+  const y=Math.min(1079,Math.max(0,Math.round((e.clientY-r.top)*1079/r.height)));
+  const t=elapsed();buffer.push([t,down?'P':'R','abs',x,y,button]);
+  if(down)held.set(button,['R','abs',x,y,button]);else held.delete(button);
+ }
+ function keyboard(e){
+  if(mode!=='pad')return;
+  if(stage&&e.code==='F3'&&e.type==='keydown'){
+   e.preventDefault();
+   if(start&&!e.repeat&&(!shared||marks.length<2)){marks.push(elapsed());$('#markCount').textContent='Puntos de espera · '+marks.length}
+   return
+  }
+  if(e.code===(native?hotkey:'F8')&&e.type==='keydown'){e.preventDefault();finish();return}
+  const code=localKeys[e.code],down=e.type==='keydown';
+  if(!code||e.altKey||e.ctrlKey||e.metaKey||down&&document.activeElement!==$('#pad'))return;
+  e.preventDefault();if(e.repeat||down===held.has(code))return;
+  startNow();buffer.push([elapsed(),down?'KP':'KR',code]);
+  if(down)held.set(code,['KR',code]);else held.delete(code)
+ }
+ function summary(reason){
+  mode='done';
+  if(stage)marks=normalizePoints(marks,buffer);
+  const gs=groups(buffer);
+  const hint=whole?(data.length?'Al sustituir, se guardará una copia de la versión anterior en la biblioteca. ':'')+'La espera después de la última acción es de '+secs(endWait)+'.':shared?'Se usará esta toma en las tres etapas. Puedes mover los dos separadores después de guardarla.':'Solo se modificará este recorrido. Las esperas del tramo se mantienen.';
+  $('#recBody').innerHTML='<div class="note">'+esc(reason)+'</div><h3>'+gs.length+(gs.length===1?' acción · ':' acciones · ')+secs(lengthUs(buffer)+(whole?endWait:0))+'</h3><div class="row wrap">'+gs.slice(0,26).map(g=>'<span class="keycap">'+heading(g)[1]+'</span>').join('')+(gs.length>26?'…':'')+'</div><p class="small">'+hint+'</p>'+(marks.length?'<div class="note">Puntos de espera · '+marks.map(t=>num(t,3)+' s').join(' · ')+'</div>':'');
+  const label=whole&&!regular?'Sustituir raid completa':data.length?(regular?'Sustituir macro':'Sustituir tramo'):'Guardar toma';
+  $('#recFoot').innerHTML=btn('retry','Repetir','solid','restart')+(buffer.length?((data.length&&(!whole||regular)?btn('append','Añadir al final','solid'):'')+btn('replace',label,'primary')):'');
+ }
+ function finish(){
+  if(mode==='stage'){post('stop',{token});return}
+  if(mode!=='pad')return;
+  for(let off of held.values())buffer.push([elapsed(),...off]);
+  endWait=start?Math.max(0,elapsed()-lengthUs(buffer)):0;held.clear();summary(buffer.length?'Toma lista para revisar.':'No se recibieron acciones.');
+ }
+ function apply(append){
+  const ref=append&&data.some(mouseEvent)?sourceWindow(p,part):sourceRect;
+  const incoming=append?projectEvents(buffer,sourceRect,ref):buffer;
+  const out=append?[...data,...shift(incoming,lengthUs(data)+100000)]:incoming;
+  if(whole){
+   const next={...p,single:true,parts:[onePart(out,endWait)]};
+   next.parts[0].sourceRect=ref;
+   if(append&&p.single&&p.parts[0].cuts)next.parts[0].cuts=copy(p.parts[0].cuts);
+   if(append||(!data.length&&p.single))commit(q=>Object.assign(q,next),'Toma guardada');
+   else replaceWhole(next);
+   return
+  }
+  const offset=append?lengthUs(data)+100000:0;
+  const previous=stage?stagePoints(p,part):null;
+  commit(q=>{
+   const segment=q.parts[part];
+   segment.link=false;segment.moves=out;segment.sourceRect=ref;if(!append)delete segment.cuts;
+   if(stage){
+    if(shared)segment.zonePoints=chooseStops(out,[...(append&&previous?previous:[]),...marks.map(t=>t+offset)]);
+    else if(marks.length)segment.zonePoints=normalizePoints([...(append&&previous?previous:[]),...marks.map(t=>t+offset)],out);
+    else if(append)segment.zonePoints=previous;
+    else if(previous!==null)segment.zonePoints=[];
+   }
+  },!shared&&marks.length&&p.autoZones===false?'Puntos guardados. Activa «Esperar enemigos» para usarlos.':'Toma guardada');
+ }
+ recordingResult=r=>{
+  if(mode!=='stage'||r.token!==token)return;
+  if(r.pointCount)$('#markCount').textContent='Puntos de espera · '+r.pointCount;
+  if(r.done){sourceRect=r.sourceRect||null;if(stage)marks=r.points||[];buffer=validateEvents(r.events||[]);endWait=Math.max(0,(r.duration||0)-lengthUs(buffer));summary(r.reason);return}
+  $('#recTime').textContent=clock(r.time||0,true);$('#recState').textContent=r.message+(hotkey?' · '+hotkey+' para terminar':'');
+ };
+ const ui=setInterval(()=>{
+  if(!start||mode!=='pad')return;
+  $('#recTime').textContent=clock(elapsed(),true);
+  $('#heldKeys').innerHTML=[...held.keys()].map(k=>'<kbd>'+esc(keyNames[k]||k)+'</kbd>').join('');
+  if(elapsed()>600000000)finish();
+ },70);
+ const blur=()=>{if(mode==='pad'&&start)finish()};
+ window.addEventListener('blur',blur);
+ document.addEventListener('keydown',keyboard);document.addEventListener('keyup',keyboard);
+ closeHook=()=>{
+  if(mode==='stage')post('stop',{token});recordingResult=null;clearInterval(ui);window.removeEventListener('blur',blur);
+  document.removeEventListener('keydown',keyboard);document.removeEventListener('keyup',keyboard);
+ };
+ if(direct)begin(true);
+}
+
+;
+function preview(only){
+ const mock=copy(p);
+ mock.parts.forEach((s,i)=>{if(!s.link)s.moves=projectEvents(s.moves,sourceWindow(p,i),padRect)});
+ const {events,total:end}=flatten(mock,true);
+ const left=only?prefix(p,part):0,right=only?left+partsUs(p,part):end;
+ const span=right-left;
+ ok(span>0,'Este tramo está vacío.');
+ const selects=labels(p).map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('');
+ dialog('Vista previa · '+(only?labels(p)[part]:p.name),
+ '<div class="stack"><div class="row"><select id="jump" aria-label="Ir al tramo" '+(only?'disabled':'')+'>'+selects+'</select><span id="segment" class="small end"></span></div><div class="screen"><div id="pKeys" class="row wrap"></div><b id="activity"></b><span class="ptr" id="ptr" hidden>'+icon('cursor',20)+'</span></div><input id="scrub" aria-label="Posición" type="range" min="0" max="'+span+'" step="1" value="0"><div class="row wrap">'+sq('rewind','restart','Volver al inicio')+btn('toggle','Reproducir','primary','play')+'<span id="posTime" class="num small"></span><span class="end"></span><label class="row small"><input type="checkbox" id="loop">Bucle</label><select id="speed" aria-label="Velocidad">'+[.25,.5,1,2,4,8,16,32].map(x=>'<option value="'+x+'" '+(x===1?'selected':'')+'>'+x+'×</option>').join('')+'</select></div><p class="small">Vista proporcional de la ventana de juego. '+(p.single?'La espera final se incluye en el tiempo total.':'La lectura de enemigos y cartas se activa en la reproducción en directo.')+'</p></div>','',{
+  rewind:()=>{t=0;setPlaying(false);paint()},
+  toggle:()=>{if(t>=span)t=0;setPlaying(!running);paint()}
+ },true);
+ let t=0,running=false,ref=performance.now(),frame=null;
+ const setPlaying=on=>{running=on;ref=performance.now();$('[data-act="toggle"]').innerHTML=icon(on?'pause':'play',16)+(on?'Pausar':'Reproducir')};
+ function paint(){
+  let at=left+t,i=only?part:0;
+  if(!only)while(i<p.parts.length-1&&at>=prefix(p,i+1))i++;
+  $('#jump').value=i;$('#scrub').value=t;
+  $('#posTime').textContent=clock(t,true)+' / '+clock(span,true);
+  let dur=lengthUs(clip(p,i)),local=at-prefix(p,i);
+  $('#segment').textContent=local<dur?(p.single?'Acciones':'Recorrido'):local<dur+p.parts[i].wait?'Espera de cartas':local<partsUs(p,i)-p.parts[i].tail?'Mejor buff · automático':'Espera final';
+  const down=new Set(),clicks=new Set();let mouse=null,lastAt=0,next=right;
+  for(let e of events){
+   if(e[0]<left)continue;
+   if(e[0]>at||e[0]>=right&&t<span){next=Math.min(next,e[0]);break}
+   lastAt=e[0];
+   if(e[1]==='KP')down.add(e[2]);else if(e[1]==='KR')down.delete(e[2]);else{
+    mouse=[e[3],e[4]];if(e[1]==='P')clicks.add(e[5]);if(e[1]==='R')clicks.delete(e[5]);
+   }
+  }
+  $('#pKeys').innerHTML=[...new Set([30,17,31,32,16,18,...down])].map(k=>'<span class="keycap '+(down.has(k)?'held':'')+'">'+keyNames[k]+'</span>').join('');
+  $('#activity').textContent=t>=span?'Fin de la vista previa':clicks.size?'Clic · '+mouse.join(', '):down.size?[...down].map(k=>keyNames[k]).join(' + '):mouse&&at-lastAt<80000?'Ratón · '+mouse.join(', '):'Espera · '+secs(Math.max(0,next-at));
+  const ptr=$('#ptr');ptr.hidden=!mouse;if(mouse){ptr.style.left=Math.max(0,Math.min(97,mouse[0]*100/1920))+'%';ptr.style.top=Math.max(0,Math.min(95,mouse[1]*100/1080))+'%';ptr.classList.toggle('down',!!clicks.size)}
+ }
+ $('#scrub').oninput=e=>{t=Number(e.target.value);ref=performance.now();paint()};
+ $('#jump').onchange=e=>{t=prefix(p,Number(e.target.value));ref=performance.now();paint()};
+ function tick(now){
+  if(running&&now-ref>=22){
+   t+=Math.round((now-ref)*1000*Number($('#speed').value));ref=now;
+   if(t>=span){if($('#loop').checked)t%=span;else{t=span;setPlaying(false)}}paint()
+  }
+  frame=requestAnimationFrame(tick);
+ }
+ paint();frame=requestAnimationFrame(tick);closeHook=()=>cancelAnimationFrame(frame);
+}
+
+;
+let visionResult=null;
+function locate(words,query){
+ const normal=s=>s.trim().replace(/\s+/g,' ').toLowerCase();
+ const byLine=new Map();
+ for(const w of words){
+  const g=w.group.join('-');if(!byLine.has(g))byLine.set(g,[]);byLine.get(g).push(w)
+ }
+ const found=[];
+ for(const a of byLine.values()){
+  if(normal(a.map(w=>w.text).join(' '))!==normal(query))continue;
+  const x=Math.min(...a.map(w=>w.x)),y=Math.min(...a.map(w=>w.y)),right=Math.max(...a.map(w=>w.x+w.w)),bottom=Math.max(...a.map(w=>w.y+w.h));
+  found.push({x,y,w:right-x,h:bottom-y,cx:Math.floor((x+right)/2),cy:Math.floor((y+bottom)/2),score:Math.min(...a.map(w=>w.confidence))});
+ }
+ return found;
+}
+function visionDialog(){
+ let base=part===p.parts.length-1?'Retry':part===routeCount(p)-1?'Fight Boss':'Next Stage';
+ let data=null,selected=null,token=uid();
+ dialog('Localizar texto en inglés','<div class="stack"><div class="row"><label class="field">Texto exacto del botón<input id="targetText" maxlength="80" value="'+base+'"></label><div style="padding-top:24px">'+btn('openImage','Abrir PNG','solid','upload')+'</div></div><div id="imageBox" class="empty"><span class="badge">'+icon('cursor')+'</span><h3>Elige una captura de pantalla</h3><p>El análisis se realiza en este equipo. La captura no se guarda en el proyecto.</p></div><div class="note" id="detection">Usa una captura de la ventana completa de Roblox. El punto se adaptará a su tamaño al reproducir.</div><label class="row small"><input type="checkbox" id="correctSize"> He comprobado el punto y la escala de la captura.</label></div>',btn('close','Cancelar')+btn('usePoint','Añadir clic al final','primary','mouse'),{
+  openImage:()=>{post('vision',{token})},
+  usePoint:()=>{
+   ok(selected&&$('#correctSize').checked,'Confirma la escala y el punto antes de añadirlo.');
+   const x=selected.cx,y=selected.cy,events=active(),t=lengthUs(events)+(events.length?120000:0);
+   const src=[0,0,data.w,data.h],ref=sourceWindow(p,part)||src;
+   const appended=projectEvents([[t,'P','abs',x,y,'Left'],[t+140000,'R','abs',x,y,'Left']],src,ref);
+   commit(q=>{const s=section(q,part);s.moves=[...events,...appended];s.sourceRect=ref});
+   toast('Clic añadido en '+x+', '+y)
+  }
+ },true);
+ const apply=$('[data-act="usePoint"]');
+ apply.disabled=true;
+ function refresh(){
+  $('#correctSize').checked=false;apply.disabled=true;selected=null;
+  if(!data)return;
+  const matches=locate(data.words,$('#targetText').value);
+  let result='No se encontró el texto exacto. Prueba otra captura o revisa el nombre.';
+  if(matches.length>1)result='Hay varias coincidencias. Se necesita un objetivo único.';
+  if(matches.length===1){
+   if(matches[0].score<70)result='Lectura poco clara. Prueba otra captura.';
+   else if(/\b(buy|purchase|robux|pay|checkout)\b/i.test($('#targetText').value))result='No se añaden objetivos de compra.';
+   else{
+    selected=matches[0];result='Centro del texto · X '+selected.cx+'   Y '+selected.cy+'   ·   Captura '+data.w+' × '+data.h;
+   }
+  }
+  $('#detection').textContent=result;
+  $('#marks').innerHTML=matches.map(m=>'<i style="left:'+100*m.x/data.w+'%;top:'+100*m.y/data.h+'%;width:'+100*m.w/data.w+'%;height:'+100*m.h/data.h+'%"></i>').join('');
+ }
+ $('#targetText').oninput=refresh;
+ $('#correctSize').onchange=()=>apply.disabled=!selected||!$('#correctSize').checked;
+ visionResult=ev=>{
+  if(ev.token!==token)return;
+  apply.disabled=true;selected=data=null;
+  $('#correctSize').checked=false;
+  if(!ev.data){$('#imageBox').textContent=ev.status;$('#detection').textContent='Solo se procesan imágenes PNG.';return}
+  data=ev.data;$('#imageBox').className='imageBox';
+  $('#imageBox').innerHTML='<div style="position:relative;max-width:100%"><img id="shot" alt="Captura seleccionada"><div id="marks"></div></div>';
+  $('#shot').src='data:image/png;base64,'+data.image;refresh();
+ };
+ closeHook=()=>{visionResult=null;data=null};
+}
+
+;
+'use strict';
+const choices=p=>2;
+function priority(p){
+ const a=p.buffOrder;
+ return Array.isArray(a)&&a.length===defaultBuffs.length&&defaultBuffs.every(n=>a.includes(n))?a:defaultBuffs;
+}
+const prettyBuff=n=>n==='Unknown'?'Carta desconocida':n;
+const archive=p=>p.parts.some(s=>s.cards.length||s.lead.length);
+const rank=(names,order)=>names.reduce((i,x,j)=>order.indexOf(x)<order.indexOf(names[i])?j:i,0);
+const placeName=(count,i)=>(count===3?['Izquierda','Centro','Derecha']:['Izquierda','Derecha'])[i];
+let cardUpdate=null;
+function cardMarkup(names,winner){
+ return '<div class="buff-cards">'+names.map((n,i)=>'<div class="buff-example '+(i===winner?'winner':'')+'"><small>'+placeName(names.length,i)+'</small><strong>'+esc(prettyBuff(n))+'</strong><span>'+(i===winner?icon('check',15)+' Mejor buff':'')+'</span></div>').join('')+'</div>';
+}
+function drawCards(){
+ const count=choices(p),order=priority(p),s=p.parts[part];
+ const next=sharedRoute(p)?'Next Stage · Next Stage · Fight Boss':part===routeCount(p)-1?'Fight Boss':count===3?'Continuar a la sala 5':'Next Stage';
+ const tools='<div class="row tools"><div class="tabs">'+btn('tab:moves','Recorrido','','key')+btn('tab:cards','Cartas','on','cards')+btn('tab:waits','Esperas','','clock')+'</div><span class="end"></span>'+btn('tryCards','Probar','solid','target')+(native?btn('liveCards','Solo cartas en Roblox','primary','play'):'')+'</div>';
+ let top=order.slice(0,3).map((n,i)=>'<span class="fav"><b>'+(i+1)+'</b>'+esc(prettyBuff(n))+'</span>').join('');
+ const instructions=sharedRoute(p)?'Se espera al final de las tres zonas antes de elegir carta. En las dos primeras etapas se avanza a la siguiente y en la tercera se pasa al jefe.':(count===3&&part===0?'Al elegir, el recorrido sigue sin pulsar otro botón.':'Tras la elección, se busca el botón en inglés antes de hacer clic.');
+ $('#editor').innerHTML=tools+'<div class="cardEngine"><div class="row wrap"><span class="badge">'+icon('cards',21)+'</span><h2>Mejor buff</h2><span class="autoLabel">'+(p.autoCards===false?'Desactivado':'Automático')+'</span>'+btn('priority','Editar prioridad','solid end','settings')+'</div>'+
+ '<p>Se comparan las '+(count===3?'tres':'dos')+' cartas según tu lista. Reproducir incluye esta elección si activas Mejor buff. No necesitas grabar esta parte.</p><div class="row wrap favs">'+top+'<small>y '+(order.length-3)+' más</small></div>'+
+ '<div class="advance row"><span class="badge">'+icon('flag',17)+'</span><div><h3>'+next+'</h3><p>'+instructions+'</p></div></div>'+
+ (s.cards.length?'<p class="small backup">Los clics de cartas de este tramo se conservan en el proyecto como respaldo. El asistente los ignora.</p>':'')+'</div>';
+}
+function editPriority(){
+ let order=[...priority(p)];
+ dialog('Prioridad de buffs','<p>La primera carta disponible de esta lista gana. El orden se aplica a todos los tramos de <b>'+esc(p.name)+'</b>.</p><div id="ranking"></div><p class="small">Los empates se resuelven desde la izquierda. Una carta nueva con título legible ocupa el puesto de «Carta desconocida». Si el texto no se lee, el asistente espera.</p>',btn('reset','Orden de ACX','solid','restart')+'<span class="end"></span>'+actions('Guardar'),{
+  reset:()=>{order=[...defaultBuffs];paint()},
+  up:v=>move(+v,-1),down:v=>move(+v,1),
+  ok:()=>commit(q=>q.buffOrder=order,'Orden guardado para '+p.name)
+ });
+ function move(i,d){
+  if(i+d<0||i+d>=order.length)return;
+  [order[i],order[i+d]]=[order[i+d],order[i]];paint();
+  const e=$('#ranking').children[i+d];e.scrollIntoView({block:'nearest'});
+  e.querySelector('[data-act^="'+(d<0?'up':'down')+'"]').focus({preventScroll:true});
+ }
+ function paint(){
+  $('#ranking').innerHTML=order.map((n,i)=>'<div class="rankrow row"><span class="keycap">'+(i+1)+'</span><strong>'+prettyBuff(n)+'</strong><span class="end"></span>'+sq('up:'+i,'up','Subir '+prettyBuff(n))+sq('down:'+i,'down','Bajar '+prettyBuff(n))+'</div>').join('');
+  $('#ranking').firstChild.querySelector('button').disabled=true;
+  $('#ranking').lastChild.querySelector('button:last-child').disabled=true;
+ }
+ paint()
+}
+function tryCards(){
+ let count=choices(p),order=priority(p),token=uid();
+ const demo=count===2?['Second Wind','Giant Slayer']:['Triage','Overload','Showdown'];
+ dialog('Probar la selección','<p>Elige las cartas que quieres comparar. Esta prueba no envía clics.</p><div class="row wrap" id="demoselect">'+demo.map((n,i)=>'<label class="field">'+placeName(count,i)+'<select>'+defaultBuffs.map(b=>'<option value="'+b+'" '+(n===b?'selected':'')+'>'+prettyBuff(b)+'</option>').join('')+'</select></label>').join('')+'</div><div id="example"></div><p class="small" id="readout"></p>',
+  (native?btn('testPNG','Leer captura PNG','solid','upload'):'')+'<span class="end"></span>'+btn('close','Cerrar','primary'),{
+  testPNG:()=>post('buffPng',{token,count,order})
+ },true);
+ function refresh(){
+  const names=[...document.querySelectorAll('#demoselect select')].map(e=>e.value);
+  $('#example').innerHTML=cardMarkup(names,rank(names,order));
+  $('#readout').textContent='Ejemplo · gana la carta con el número de prioridad más bajo.';
+ }
+ $('#demoselect').onchange=refresh;refresh();
+ cardUpdate=r=>{
+  if(r.token!==token)return;
+  if(r.result){
+   const names=r.result.cards.map(c=>c.name);
+   for(const [i,n] of names.entries())document.querySelectorAll('#demoselect select')[i].value=n;
+   $('#example').innerHTML=cardMarkup(names,r.result.chosen);
+  }else $('#example').innerHTML='';
+  $('#readout').textContent=r.text
+ };
+ closeHook=()=>{cardUpdate=null};
+}
+function liveCards(){
+ if(!native){toast('Usa la aplicación de escritorio para activar las cartas.');return}
+ let token=uid(),started=false;
+ dialog('Asistente de cartas · '+p.name,
+  '<div class="stack"><div class="row"><span class="badge">'+icon('cards')+'</span><h3>Mejor buff entre '+choices(p)+' cartas</h3></div>'+
+  '<div class="note" id="statusCard">Al iniciar, vuelve al juego en 30 segundos. En Linux autoriza la captura si GNOME te lo pide.</div>'+
+  '<div id="chosenRow"></div><p class="small">Solo hace clic en las cartas y en los botones de avance reconocidos. '+('Reconoce «Next Stage» y «Fight Boss». ')+'Si cambias de ventana o cierras este panel, se detiene. No ejecutes una copia antigua que pulse las cartas a la vez.</p>'+
+  '<p class="small">El análisis es local y no se guardan las imágenes. Roblox prohíbe los programas que juegan por el usuario. Úsalo solo en entornos que lo permitan.</p></div>',
+  '<div id="liveFoot" class="row">'+btn('close','Cancelar')+btn('activate','Iniciar asistente','primary','play')+'</div>',{
+  activate:()=>{
+   if(started)return;
+   started=true;
+   $('#liveFoot').innerHTML=btn('close','Detener asistente','solid red','stop');
+   $('#statusCard').textContent='Preparando la lectura…';
+   post('buffStart',{token,mode:p.mode,order:priority(p)});
+  }
+ },true);
+ cardUpdate=r=>{
+  if(r.token!==token)return;
+  $('#statusCard').textContent=r.text;
+  if(r.result)$('#chosenRow').innerHTML=cardMarkup(r.result.cards.map(c=>c.name),r.result.chosen);
+  if(r.done){started=false;$('#liveFoot').innerHTML=btn('close','Cerrar','solid')+btn('activate','Volver a iniciar','primary','play')}
+ };
+ closeHook=()=>{if(started)post('buffStop',{token});cardUpdate=null};
+}
+
+;
+'use strict';
+
+// Cuts are editor metadata in microseconds. The actual input stream stays intact.
+// In the editor only, close held controls at a cut and reopen them on the next row.
+function stepRows(events,cuts=[]){
+ const source=groups(events);
+ if(!cuts.length)return source;
+ const rows=[];
+ let ci=0;
+ for(const g of source){
+  const end=g.begin+g.duration;
+  while(ci<cuts.length&&cuts[ci]<=g.begin)ci++;
+  if(ci===cuts.length||cuts[ci]>=end){rows.push(g);continue}
+  let begin=g.begin,seq=[],left=null;
+  const held=new Map();
+  let pointer=null;
+  const append=e=>{
+   seq.push([e[0]-begin,...e.slice(1)]);
+   if(e[1]==='KP')held.set('K'+e[2],e);
+   if(e[1]==='KR')held.delete('K'+e[2]);
+   if(e[1]==='P')held.set('B'+e[5],e);
+   if(e[1]==='R')held.delete('B'+e[5]);
+   if(['P','R','M'].includes(e[1]))pointer=e.slice(2,5);
+  };
+  const emit=(until,right)=>{
+   rows.push({begin,duration:until-begin,gap:left?0:g.gap,seq,left,right});
+   begin=until;left=right;seq=[];
+  };
+  let j=g.start;
+  while(ci<cuts.length&&cuts[ci]<end){
+   const cut=cuts[ci++];
+   while(j<=g.end&&events[j][0]<cut)append(events[j++]);
+   // Releases at the cut stay on the left. New presses stay on the right.
+   const pending=[];
+   while(j<=g.end&&events[j][0]===cut){
+    const e=events[j++];
+    if((e[1]==='KR'&&held.has('K'+e[2]))||(e[1]==='R'&&held.has('B'+e[5])))append(e);
+    else pending.push(e);
+   }
+   const edge={t:cut,controls:[...held.keys()],mouse:!held.size&&pointer!==null&&g.seq.every(e=>e[1]==='M')};
+   const next=[];
+   for(const e of held.values()){
+    const key=e[1]==='KP';
+    seq.push(key?[cut-begin,'KR',e[2]]:[cut-begin,'R',...pointer,e[5]]);
+    next.push(key?[0,'KP',e[2]]:[0,'P',...pointer,e[5]]);
+   }
+   if(edge.mouse){
+    seq.push([cut-begin,'M',...pointer]);next.push([0,'M',...pointer]);
+   }
+   emit(cut,edge);
+   seq=next;pending.forEach(append);
+  }
+  while(j<=g.end)append(events[j++]);
+  emit(end,null);
+ }
+ // Stable identifiers for retiming separators during an edit or reorder.
+ rows.forEach((g,i)=>g.start=i);
+ return rows;
+}
+
+function editedSteps(rows){
+ // Join only adjacent halves of the original step. An explicit gap, a change
+ // of key, or moving one half makes them separate inputs.
+ const cuts=[],events=[];
+ let t=0,last=null;
+ for(const row of rows){
+  t+=row.gap;
+  const seq=shift(row.seq,t),edge=row.left;
+  if(edge&&row.gap===0&&last?.right===edge){
+   let joined=false;
+   for(const id of edge.controls){
+    const key=id[0]==='K',matches=(e,op)=>e[0]===t&&e[1]===op&&String(e[key?2:5])===id.slice(1);
+    const j=seq.findIndex(e=>matches(e,key?'KP':'P'));
+    if(j<0)continue;
+    let k=events.length-1;
+    while(k>=0&&events[k][0]===t&&!matches(events[k],key?'KR':'R'))k--;
+    if(k<0||events[k][0]!==t)continue;
+    if(!key&&(events[k][3]!==seq[j][3]||events[k][4]!==seq[j][4]))continue;
+    events.splice(k,1);seq.splice(j,1);joined=true;
+   }
+   if(edge.mouse&&events.length&&seq.length){
+    const prev=events.at(-1),first=seq[0];
+    if(prev[1]==='M'&&first[1]==='M'&&prev[0]===t&&first[0]===t){
+     // Remove the duplicated synthetic positions if the surrounding samples
+     // still form one continuous mouse path.
+     const a=events.at(-2),b=seq[1];
+     if(a&&b&&b[0]-a[0]<=150000)events.pop();
+     seq.shift();joined=true;
+    }
+   }
+   if(joined&&t>0&&cuts.at(-1)!==t)cuts.push(t);
+  }
+  events.push(...seq);t+=lengthUs(row.seq);last=row;
+ }
+ return {events,cuts:cuts.filter(t=>t<lengthUs(events))};
+}
+
+const activeRows=()=>stepRows(active(),section(p,part).cuts);
+function splitStep(value){
+ const [idx,from,until]=value.split(',').map(Number);
+ const g=activeRows()[idx];
+ ok(g&&g.begin<=from&&until<=g.begin+g.duration&&until-from>=2,'Este paso es demasiado corto para dividirlo.');
+ const middle=from+Math.floor((until-from)/2);
+ // A separator may display just part of a long press. Split the visible part.
+ const times=[from,middle,until].filter(t=>t>g.begin&&t<g.begin+g.duration);
+ commit(q=>{
+  const s=section(q,part);
+  s.cuts=[...new Set([...(s.cuts||[]),...times])].sort((a,b)=>a-b);
+ },'Paso dividido en dos · Ctrl+Z para deshacer');
+}
+
+;
+'use strict';
+
+function stageGuide(){
+ const times=stagePoints(p,0)||[];
+ const jump=[0,1,2].map(i=>btn('stopJump:'+i,(i===2?'Final':('Espera '+(i+1)))+(i<2&&times[i]?' · '+secs(times[i]):''),'jumpStop',i===2?'cards':'flag')).join('');
+ return '<div class="stageGuide"><div class="row wrap"><strong>Un recorrido para las tres etapas</strong><span class="end"></span>'+jump+'</div><p>Arrastra cada separador a su sitio. Solo espera si coincide con la zona en pantalla. Usa las tijeras para dividir un paso.</p></div>'
+}
+function stageTimes(){
+ return '<div class="lapTimes">'+p.parts.slice(0,3).map((s,i)=>'<div class="waitrow"><span class="badge">'+(i+1)+'</span><div><h3>Etapa '+(i+1)+'</h3><p>Antes de las cartas · '+secs(s.wait)+' &nbsp; Después · '+secs(s.tail)+'</p></div><b class="end num">'+clock(partsUs(p,i))+'</b>'+sq('timing','edit','Editar las esperas')+'</div>').join('')+'<div class="summaryRow">Las tres etapas usan los mismos movimientos. El tiempo de combate puede alargar cada vuelta.</div></div>';
+}
+function editStageTimes(){
+ const rows=p.parts.slice(0,3).map((s,i)=>'<div class="row"><b>Etapa '+(i+1)+'</b>'+field('Antes de las cartas (s)','wait'+i,s.wait)+field('Después (s)','tail'+i,s.tail)+'</div>').join('');
+ dialog('Esperas del recorrido','<div class="stack">'+rows+'<p class="small">Los movimientos y los dos separadores se repiten en las tres etapas.</p></div>',actions(),{ok:()=>commit(q=>{
+  for(let i=0;i<3;i++){changeWait(q.parts[i],val('wait'+i));q.parts[i].tail=val('tail'+i)}
+ })},true)
+}
+function stopRow(i,t){
+ const final=i===2;
+ const title=final?'Final · Esperar antes de las cartas':'Zona '+(i+1)+' · Esperar a que no queden enemigos';
+ const grip='<span class="grip" aria-hidden="true">'+(final?icon('cards',18):'<svg width="16" height="22" viewBox="0 0 16 22">'+[5,11,17].map(y=>'<circle cx="5" cy="'+y+'" r="1.5"/><circle cx="11" cy="'+y+'" r="1.5"/>').join('')+'</svg>')+'</span>';
+ return '<div id="stop'+i+'" class="stageStop '+(final?'fixedStop':'movableStop')+'" data-stop="'+i+'" '+(final?'':'draggable="true"')+'>'+grip+
+  '<strong>'+title+'</strong><span class="stopLine"></span>'+
+  (final?'<span class="fixedLabel">Fija</span>':t===undefined?'<small>Sin movimientos</small>':
+  btn('stopEdit:'+i,secs(t),'editStop','edit','Ajustar separador '+(i+1))+
+  sq('stopUp:'+i,'up','Subir separador '+(i+1))+sq('stopDown:'+i,'down','Bajar separador '+(i+1)))+'</div>'
+}
+function stageRows(rows,render){
+ const stops=stagePoints(p,0)||[];
+ let index=0,html='';
+ rows.forEach((g,i)=>{
+  let cursor=g.begin,from=g.begin-g.gap,until=g.begin+g.duration,resume=false;
+  function piece(end){
+   const item={...g,begin:cursor,gap:Math.max(0,cursor-from),duration:end-cursor};
+   html+=render(item,i,resume).replace('data-row=', 'data-end="'+end+'" data-row=');
+   from=cursor=end;resume=true;
+  }
+  while(index<stops.length&&stops[index]<until){
+   const t=stops[index];
+   if(t>cursor)piece(t);
+   html+=stopRow(index++,t)
+  }
+  piece(until);
+  while(index<stops.length&&stops[index]===until){html+=stopRow(index,stops[index]);index++}
+ });
+ while(index<2)html+=stopRow(index++,undefined);
+ return html+stopRow(2);
+}
+function jumpStop(i){
+ if(!routeEditor(p,part)||tab!=='moves'){part=0;tab='moves';draw()}
+ const el=$('#stop'+i);
+ if(el){el.scrollIntoView({block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1100)}
+}
+function boundaries(){
+ const end=lengthUs(active());
+ return activeRows().map((g,j)=>({t:g.begin+g.duration,j,label:heading(g)[1]})).filter(r=>r.t>0&&r.t<end)
+}
+function moveStop(i,t){
+ const times=stagePoints(p,0).slice(),end=lengthUs(active());
+ ok(t>0&&t<end,'El separador debe ir dentro del recorrido.');
+ ok(normalizePoints([t],active())[0]===t,'Coloca el separador antes o después del clic.');
+ ok(times[1-i]!==t,'Los dos separadores deben quedar en lugares distintos.');
+ times[i]=t;times.sort((a,b)=>a-b);
+ commit(q=>q.parts[0].zonePoints=times);
+ jumpStop(times.indexOf(t))
+}
+function nudgeStop(i,d){
+ const stops=stagePoints(p,0),t=stops[i];
+ const rows=boundaries().map(r=>r.t).filter(v=>!stops.includes(v)&&(v-t)*d>0);
+ const next=d>0?rows[0]:rows.at(-1);
+ if(next==null){editStop(i);return}
+ moveStop(i,next)
+}
+function editStop(i){
+ const times=stagePoints(p,0);
+ const items=boundaries().filter(r=>r.t!==times[1-i]).map(r=>'<option value="'+r.t+'" '+(times[i]===r.t?'selected':'')+'>Tras la acción '+(r.j+1)+' · '+esc(r.label.includes('<')?'Ratón':r.label)+' · '+secs(r.t)+'</option>').join('');
+ dialog('Separador de la zona '+(i+1),'<div class="stack"><label class="field">Posición en la lista<select id="boundary"><option value="">Tiempo exacto</option>'+items+'</select></label>'+field('Segundos desde el inicio del recorrido','stopTime',times[i])+'<p class="small">Puedes ponerlo dentro de una pulsación larga. Se retomará el tiempo restante cuando se despeje la zona.</p></div>',actions(),{ok:()=>moveStop(i,val('stopTime'))});
+ $('#boundary').onchange=e=>{if(e.target.value)$('#stopTime').value=num(+e.target.value,6)};
+ $('#stopTime').oninput=()=>$('#boundary').value='';
+}
+// Keep a separator attached to the same action when other rows are moved or edited.
+function setGroups(rows){
+ const {events:out,cuts}=editedSteps(rows);
+ const apply=q=>{
+  const s=section(q,part);s.moves=out;
+  if(cuts.length)s.cuts=cuts;else delete s.cuts
+ };
+ if(!routeEditor(p,part))return commit(apply);
+ const old=activeRows(),stops=stagePoints(p,0)||[],retimed=[];
+ for(const point of stops){
+  const was=old.find(g=>point<=g.begin+g.duration);
+  if(!was)continue;
+  let time=0;
+  for(const g of rows){
+   time+=g.gap;
+   if(g.start===was.start){
+    const fraction=was.duration?(point-was.begin)/was.duration:1;
+    retimed.push(time+Math.round(Math.max(0,fraction)*lengthUs(g.seq)));break
+   }
+   time+=lengthUs(g.seq)
+  }
+ }
+ commit(q=>{apply(q);q.parts[0].zonePoints=retimed})
+}
+let draggingStop=null;
+const clearDrag=()=>{document.querySelectorAll('.dropStop').forEach(el=>el.classList.remove('dropStop'));draggingStop=null};
+document.addEventListener('dragstart',e=>{
+ const item=e.target.closest('.movableStop');
+ if(!item||!routeEditor(p,part))return;
+ draggingStop=+item.dataset.stop;
+ e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','Zona '+(draggingStop+1));
+});
+function dropRow(e){
+ let row=e.target.closest('[data-end]');
+ if(!row||draggingStop===null)return null;
+ const rect=row.getBoundingClientRect();
+ if(e.clientY<rect.y+rect.height/2){
+  let prev=row.previousElementSibling;
+  while(prev&&!prev.dataset.end)prev=prev.previousElementSibling;
+  if(prev)row=prev
+ }
+ const t=+row.dataset.end;
+ return t>0&&t<lengthUs(active())&&t!==stagePoints(p,0)[1-draggingStop]?row:null;
+}
+document.addEventListener('dragover',e=>{
+ if(draggingStop===null)return;
+ const row=dropRow(e);
+ document.querySelectorAll('.dropStop').forEach(n=>n.classList.remove('dropStop'));
+ if(row){e.preventDefault();e.dataTransfer.dropEffect='move';row.classList.add('dropStop')}
+});
+document.addEventListener('drop',e=>{
+ if(draggingStop===null)return;
+ e.preventDefault();const row=dropRow(e),i=draggingStop;clearDrag();
+ if(row)try{moveStop(i,+row.dataset.end)}catch(ex){warn(ex)}
+});
+document.addEventListener('dragend',clearDrag)
+
+function bossStop(){
+ return '<div class="stageStop fixedStop"><span class="grip">'+icon('boss',18)+'</span><strong>Esperar a que muera el jefe antes de Cofres y Ending</strong><span class="stopLine"></span>'+btn('zoneInfo','Sala 1/1 · 0 enemigos','linkbtn','help')+'<span class="fixedLabel">Fija</span></div>';
+}
+
+;
+'use strict';
+
+function pointButton(){
+ const marks=stagePoints(p,part);
+ const suffix=marks===null?'':marks.length?' · '+marks.length:' · 0';
+ return btn('points','Puntos de espera'+suffix,'solid pointBtn'+(marks?.length?' marked':''),'flag');
+}
+function flagButton(group,i,points){
+ const t=group.begin+group.duration,marked=points?.includes(t);
+ const title=(marked?'Quitar punto de espera':'Esperar si quedan enemigos')+' · '+num(t,6)+' s';
+ return btn('flag:'+i,'','square flagMark'+(marked?' marked':''),'flag',title);
+}
+function togglePoint(i){
+ const g=activeRows()[i],t=g.begin+g.duration;
+ const previous=stagePoints(p,part)||[];
+ const next=previous.includes(t)?previous.filter(v=>v!==t):normalizePoints([...previous,t],active());
+ const note=p.autoZones===false?'Puntos guardados. Activa «Esperar enemigos» para usarlos.':
+  !next.length?'Esta etapa ya no espera a los enemigos.':next.length===1?'Solo se comprobará el punto marcado.':'Se comprobarán los '+next.length+' puntos de esta etapa.';
+ commit(q=>q.parts[part].zonePoints=next,note)
+}
+function pointDialog(){
+ const s=p.parts[part],moves=clip(p,part),duration=lengthUs(moves);
+ const rows=activeRows().map((g,i)=>{
+  const end=g.begin+g.duration;
+  const keys=pairs(g.seq).map(v=>v.press[1]==='P'?'Clic':keyNames[v.press[2]]);
+  return {end,begin:g.begin,label:(i+1)+' · '+(keys.length?[...new Set(keys)].join(' + '):'Ratón')};
+ });
+ const initial=stagePoints(p,part);
+ let points=initial?.slice()||[],editing=null;
+ let mode=s.link&&s.zonePoints===undefined?'inherit':initial===null?'auto':points.length?'manual':'off';
+ const shared=part===0&&p.parts.some(v=>v.link&&v.zonePoints===undefined);
+ const scope=shared?'Las etapas vinculadas sin ajustes propios heredan estos puntos.':s.link?'Puedes personalizar esta etapa sin cambiar su recorrido compartido.':'Los segundos se cuentan desde el inicio de este recorrido.';
+ const options=(s.link?[['inherit','Como la primera']]:[]).concat([['auto','Automático'],['manual','Solo en puntos'],['off','No esperar']]);
+ const picker='<div class="tabs pointTabs">'+options.map(([k,name])=>btn('pmode:'+k,name)).join('')+'</div>';
+ const selector='<select id="pAfter" aria-label="Después de una acción"><option value="">Después de una acción…</option>'+rows.map(r=>'<option value="'+r.end+'">'+esc(r.label)+' · '+num(r.end,3)+' s</option>').join('')+'</select>';
+ const timeline='<div class="pointTrack"><div id="pointTicks"></div><input id="pRange" type="range" min="0" max="'+duration+'" step="1" value="0" aria-label="Instante del recorrido"></div>'+
+ '<div class="row small"><span>0 s</span><strong id="pAt"></strong><span class="end">'+num(duration,3)+' s</span></div>';
+ const chooser=rows.length?'<div class="pointEntry">'+field('Segundo','pTime',rows[0].end)+'<label class="field">Al finalizar'+selector+'</label>'+btn('pointAdd','Añadir punto','primary','plus')+'</div>'+timeline+'<div id="pList"></div>':'<div class="note">Graba un recorrido y pulsa F3 al llegar a cada punto de espera.</div>';
+ const body='<div class="stack">'+picker+'<p class="pDesc" id="pDesc"></p><div id="pManual">'+chooser+'</div>'+
+ '<div class="note">'+(p.autoZones===false?'<b>«Esperar enemigos» está desactivado para la raid.</b> Actívalo para usar los puntos. ':'')+scope+'</div></div>';
+ dialog('Puntos de espera · '+labels(p)[part],body,actions('Guardar'),{
+  pmode:k=>{mode=k;paint()},
+  pointAdd:addTime,
+  pEdit:i=>{editing=+i;setTime(points[editing]);paintList();$('#pTime').focus();$('#pTime').select()},
+  pDel:i=>{points.splice(+i,1);editing=null;paintList()},
+  pCancel:()=>{editing=null;paintList()},
+  ok:()=>{
+   if(mode==='manual'){
+    if(editing!==null)addTime();
+    ok(points.length,'Añade un punto o elige «No esperar».')
+   }
+   commit(q=>{
+    const segment=q.parts[part];
+    if(mode==='inherit')delete segment.zonePoints;
+    else segment.zonePoints=mode==='auto'?null:mode==='off'?[]:points.slice()
+   },'Ajustes de espera guardados')
+  }
+ },true);
+ function describe(t){
+  const r=rows.find(v=>v.end===t);
+  if(r)return 'Tras la acción '+r.label;
+  const inner=rows.find(v=>v.begin<=t&&t<v.end);
+  return inner?'En la acción '+inner.label:'Pausa entre acciones'
+ }
+ function setTime(t,fromText=false){
+  if(!fromText)$('#pTime').value=num(t,6);
+  $('#pRange').value=t;
+  $('#pAfter').value=rows.some(r=>r.end===t)?String(t):'';
+  $('#pAt').textContent=describe(t);
+ }
+ function addTime(){
+  const raw=val('pTime');
+  ok(raw<=duration,'El punto debe estar dentro de los '+num(duration,6)+' segundos de recorrido.');
+  const t=normalizePoints([raw],moves)[0];
+  const rest=points.filter((_,j)=>j!==editing);
+  ok(!rest.includes(t),'Ya tienes un punto en ese instante.');
+  points=[...rest,t].sort((a,b)=>a-b);
+  editing=null;setTime(t);paintList();
+  if(raw!==t)$('#pAt').textContent='Ajustado al final del clic · '+num(t,6)+' s'
+ }
+ function paintList(){
+  $('#err').textContent='';
+  $('#pList').innerHTML=points.map((t,i)=>'<div class="row pointItem'+(i===editing?' editing':'')+'">'+
+   '<b class="badge">'+(i+1)+'</b><strong>'+num(t,6)+' s</strong><span class="small">'+esc(describe(t))+'</span><span class="end"></span>'+
+   sq('pEdit:'+i,'edit','Ajustar punto '+(i+1))+sq('pDel:'+i,'trash','Eliminar punto '+(i+1))+'</div>').join('')+
+   (editing!==null?btn('pCancel','Cancelar ajuste','linkbtn'):'');
+  $('#pointTicks').innerHTML=points.map(t=>'<i style="left:'+(100*t/(duration||1))+'%"></i>').join('');
+  $('[data-act="pointAdd"]').innerHTML=editing===null?icon('plus',16)+'Añadir punto':'Actualizar'
+ }
+ function paint(){
+  $('#err').textContent='';
+  document.querySelectorAll('.pointTabs button').forEach(b=>b.classList.toggle('on',b.dataset.act==='pmode:'+mode));
+  $('#pManual').hidden=mode!=='manual';
+  $('#pDesc').textContent=({auto:'El recorrido se detiene cuando el contador confirma enemigos en cualquier parte de esta etapa.',
+    manual:'Si quedan enemigos, solo se detendrá en los puntos marcados. Usa F3 al grabar.',
+    off:'Esta etapa sigue sus tiempos grabados aunque queden enemigos.',
+    inherit:'Esta etapa usa los ajustes de espera de la primera etapa.'})[mode];
+  if(rows.length)paintList()
+ }
+ if(rows.length){
+  $('#pAfter').onchange=e=>{if(e.target.value!=='')setTime(+e.target.value)};
+  $('#pRange').oninput=e=>setTime(Math.min(duration,Math.round(+e.target.value/10000)*10000));
+  $('#pTime').oninput=()=>{$('#err').textContent='';try{const t=val('pTime');if(t<=duration)setTime(t,true)}catch{}};
+  $('#pTime').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();try{addTime()}catch(ex){warn(ex)}}};
+  setTime(rows[0].end)
+ }
+ paint()
+}
+
+;
+'use strict';
+const presetsKeys={classic:{record:'F8',play:'F9',pause:'F12'},other:{record:'F5',play:'F6',pause:'F4'},off:{}};
+const macro=q=>q.mode==='macro';
+const currentKeys=()=>presetsKeys[db?.keys]||presetsKeys.classic;
+const keyHint=a=>native&&currentKeys()[a]?'<kbd>'+currentKeys()[a]+'</kbd>':'';
+const destination=()=>windowsHost?'Roblox':macro(p)?windowTarget:'Sober';
+let windowTarget='Sober',windowProject='',playbackResult=null;
+function applyShortcuts(){
+ if(!native)return;
+ post('shortcuts',{preset:Object.hasOwn(presetsKeys,db.keys)?db.keys:'classic'});
+}
+function transportButtons(){
+ return '<div class="row wrap transport">'+(native?btn('play','Reproducir'+keyHint('play'),'preview','play'):'')+btn('preview','Vista previa',native?'buffHero':'preview',native?'':'play')+(p.single?'':btn('openBuffs','Mejor buff','buffHero','cards'))+'</div>';
+}
+function keySettings(){
+ const picker='<label class="field">Atajos de teclado<select id="keyset"><option value="classic">CrossMacro · F8, F9 y F12</option><option value="other">Alternativos · F5, F6 y F4</option><option value="off">Desactivados</option></select></label>';
+ dialog('Atajos y reproducción','<div class="stack">'+picker+'<div id="keyInfo"></div><p class="small">Los atajos funcionan con ACX Auto Raids abierto, en el editor o en la ventana elegida. Cierra CrossMacro si usas sus mismas teclas.</p><div class="note">Al pausar se sueltan los controles. Si cambias de ventana, se detiene la reproducción.</div><div class="stack"><strong>Permiso de GNOME</strong><p class="small">ACX Auto Raids reutiliza tu autorización. Si GNOME solo permite conservarla mientras la aplicación esté abierta, la captura queda en pausa entre reproducciones.</p>'+btn('forgetAccess','Desconectar y olvidar permiso','solid')+'</div></div>',actions(),{
+  forgetAccess:()=>{post('forgetAccess');close()},
+  ok:()=>{db.keys=$('#keyset').value;applyShortcuts();close();draw();save();toast('Atajos guardados')}
+ });
+ if(windowsHost) document.querySelector('.dbody .stack .stack:last-child')?.remove();
+ function show(){
+  const keys=presetsKeys[$('#keyset').value];
+  $('#keyInfo').innerHTML=['Grabar o detener la toma','Reproducir o detener','Pausar o reanudar','Marcar al grabar u omitir al reproducir'].map((s,i)=>'<div class="row keyInfoRow">'+s+'<kbd class="end">'+((i===3&&keys.play?'F3':Object.values(keys)[i])||'—')+'</kbd></div>').join('');
+ }
+ $('#keyset').value=Object.hasOwn(presetsKeys,db.keys)?db.keys:'classic';$('#keyset').onchange=show;show()
+}
+function runShortcut(action){
+ if(!db||!p||!native)return;
+ if(modal.open){
+  if(action==='record'&&handlers.recordKey)handlers.recordKey();
+  else if(action==='play'&&handlers.stopPlay)handlers.stopPlay();
+  else if(action==='pause'&&handlers.pausePlay)handlers.pausePlay();
+  return;
+ }
+ if(action==='record')recordDialog(!!p.single,true);
+ if(action==='play')startPlay()
+}
+document.addEventListener('keydown',e=>{
+ if(native&&db&&Object.values(currentKeys()).includes(e.code)&&!e.altKey&&!e.ctrlKey&&!e.metaKey)e.preventDefault()
+});
+function savedEnding(q,events){
+ // Only substitute the known legacy Retry pairs. Keep custom endings intact.
+ if(q.single||events.some(e=>!mouseEvent(e)))return false;
+ const presses=events.filter(e=>e[1]==='P');
+ const pair=[[1609,727],[1515,629]];
+ const known=[[...pair,[1448,190],[1509,619]]];
+ return known.some(a=>a.length===presses.length&&a.every(([x,y],j)=>{
+   const e=presses[j];return e[5]==='Left'&&Math.abs(e[3]-x)<=2&&Math.abs(e[4]-y)<=2;
+ }));
+}
+const chestAction=e=>(e[1]==='KP'&&e[2]===18)||(e[1]==='P'&&e[5]==='Left');
+function playbackPlan(q){
+ validate(q);
+ const boss=routeCount(q);
+ const hasChest=!q.single&&clip(q,boss+1).some(chestAction);
+ return q.parts.map((s,i)=>{
+  const events=clip(q,i),duration=partsUs(q,i);
+  const route=i<boss&&events.length>0;
+  const standard=route&&sharedRoute(q);
+  const points=route?stagePoints(q,i):null;
+  const bossClear=!q.single&&i===routeCount(q)&&q.parts.slice(i+1).some(s=>s.moves.length);
+  const zones=route&&(standard||q.autoZones!==false)&&points?.length!==0;
+  const visualEnding=i===q.parts.length-1&&savedEnding(q,events);
+  return {events,visualEnding,sourceRect:sourceWindow(q,i),duration,cards:route&&q.autoCards!==false&&(standard||partsUs(q,i)>lengthUs(events)),
+          zones,points:zones?points:null,stageStops:standard,bossClear,
+          finalClear:false};
+ });
+}
+function startPlay(){
+ const parts=playbackPlan(p),token=uid(),target=destination();
+ ok(parts.some(s=>s.events.length),'Graba o importa acciones antes de reproducir.');
+ ok(!parts.some(s=>s.stageStops&&s.points?.length!==2),'El recorrido debe tener espacio para dos separadores. Añade movimientos antes de reproducir.');
+ const looping=p.loop===true,structured=!p.single;
+ const guard=structured&&parts[routeCount(p)+1].events.some(chestAction);
+ const help=(structured&&parts.at(-1).visualEnding?
+  (looping?'Bucle activo. Al ganar o al agotarse el tiempo se reintenta la misma raid. ':'Una sola vuelta. Activa Bucle para reintentar al ganar o al agotarse el tiempo. '):
+  (structured&&looping?'Si se agota el tiempo, se comprueba Retry y se vuelve al inicio. ':''))+
+ (guard?'Empiezas con el equipo actual. En Teams se elige la posición 4 justo antes de abrir el cofre y se vuelve a la 1 después. ':'');
+ let done=false;
+ const stop=()=>{if(!done)post('stopPlay',{token})};
+ const pause=()=>{if(!done)post('pausePlay',{token})};
+ dialog('Reproducir · '+p.name,'<div class="stack"><div class="row"><span class="badge">'+icon('play')+'</span><h3 id="nowPlaying">'+esc(target)+'</h3><span class="end small" id="playMode">'+(looping?'Bucle':'Una vez')+'</span></div><div class="note" id="playerStatus">Preparando la reproducción…</div><div id="progressCards"></div><p class="small">'+help+'Mantén '+esc(target)+' en primer plano. Al salir de la ventana se detiene la reproducción.</p></div>',
+  btn('pausePlay','Pausar'+keyHint('pause'),'solid','pause')+btn('stopPlay','Detener'+keyHint('play'),'solid red','stop'),{stopPlay:stop,pausePlay:pause});
+ $('[data-act="pausePlay"]').disabled=true;
+ playbackResult=r=>{
+  if(token!==r.token)return;
+  done=!!r.done;
+  $('#playerStatus').textContent=r.text;
+  if(r.wins)$('#playMode').textContent=(looping?'Bucle':'Una vez')+' · '+r.wins;
+  if(r.lap)$('#nowPlaying').textContent='Vuelta '+r.lap+' · '+labels(p)[r.index];
+  if(r.result)$('#progressCards').innerHTML=cardMarkup(r.result.cards.map(c=>c.name),r.result.chosen);
+  if(done){$('.dfoot').innerHTML=btn('close','Cerrar','primary');handlers={stopPlay:()=>{close();startPlay()},recordKey:()=>{close();runShortcut('record')}}}
+  else{
+   const b=$('[data-act="pausePlay"]');b.disabled=!r.running;
+   b.innerHTML=icon(r.paused?'play':'pause',16)+(r.paused?'Reanudar':'Pausar')+keyHint('pause');
+  }
+ };
+ closeHook=()=>{stop();playbackResult=null};
+ post('play',{token,parts,mode:p.mode,order:priority(p),loop:looping,structured,guard});
+}
+function macroProject(name){
+ return {id:uid(),name,mode:'macro',theme:'custom',rooms:3,single:true,loop:true,parts:[onePart([],0)]}
+}
+function onePart(events,tail){return {moves:events,tail,cards:[],wait:0,lead:[],link:false}}
+function newMacro(){
+ dialog('Nueva macro','<div class="stack"><label class="field">Nombre<input id="macroName" placeholder="Nombre de la macro" maxlength="42" autocomplete="off"></label><label class="row"><input type="checkbox" id="macroLoop" checked>Repetir en bucle</label><p class="small">Una toma continua de teclas, clics y esperas. Puedes ajustar la pausa entre vueltas en Esperas.</p></div>',actions('Crear macro'),{
+  ok:()=>{const name=$('#macroName').value.trim();ok(name,'Escribe un nombre.');const q=macroProject(name);q.loop=$('#macroLoop').checked;add(q)}
+ });$('#macroName').focus();
+}
+function libraryPage(wantMacro){
+ if(macro(p)===wantMacro)return;
+ const list=db.projects.filter(q=>macro(q)===wantMacro);
+ const found=list.find(q=>q.id===(wantMacro?db.lastMacro:db.lastRaid))||list[0];
+ if(found)select(found);
+ else if(wantMacro)add(macroProject('Mi macro'));
+ else projectDialog()
+}
+function backupName(){
+ let name=p.name.slice(0,29)+' · reserva',n=1;
+ while(db.projects.some(q=>q.name===name))name=p.name.slice(0,26)+' · reserva '+(++n);
+ return name;
+}
+function replaceWhole(next){
+ validate(prepareProject(next));
+ const backup=copy(p);backup.name=backupName();backup.id=uid();
+ if(total(p)||p.parts.some(s=>s.moves.length))db.projects.push(backup);
+ undo.push({p,part,tab});redo=[];part=0;tab='moves';
+ replaceProject(next);close();draw();save();toast('Guardado · '+next.name+(db.projects.includes(backup)?'  ·  Copia en '+backup.name:''))
+}
+function resetStages(){
+ dialog('Regrabar por tramos','<p>Se guardará una copia de <b>'+esc(p.name)+'</b> en Mis raids. La plantilla quedará vacía para grabar los recorridos, el jefe, los cofres y el Ending de nuevo. Se conservan las prioridades de cartas.</p>',actions('Guardar copia y empezar'),{
+  ok:()=>{
+   const q=blank(p.name,p.mode,p.theme,p.rooms);
+   q.parts.slice(0,routeCount(q)).forEach(s=>s.tail=5000000);
+   replaceWhole({...p,...q,id:p.id,single:false});
+  }
+ });
+}
+function playbackOptions(){
+ const check=(a,t,on)=>btn('pref:'+a,icon(on?'check':'plus',14)+t,'pref'+(on?' enabled':''));
+ const adapt=(!macro(p)||/sober|roblox/i.test(destination()))?btn('sourceWindow','Tamaño automático','solid adaptSize','target','Tamaño automático de Roblox · Revisar ventana de origen'):'';
+ return '<div class="row wrap preference">'+check('loop','Bucle',!!p.loop)+adapt+
+ (macro(p)?(native&&!windowsHost?btn('pickWindow',esc(destination()),'solid dest','target','Elegir ventana para grabar y reproducir'):'')+'<span class="small end">Entre vueltas · '+secs(p.parts[0].tail)+'</span>'
+ :p.single?'<span class="small">Se reproducen todos los clics grabados.</span>'
+ :check('autoCards','Mejor buff',p.autoCards!==false)+(sharedRoute(p)?(part===0?'':btn('part:0','Ver separadores','solid pointBtn','flag')):check('autoZones','Esperar enemigos',p.autoZones!==false)+(part<routeCount(p)?pointButton():''))+btn('zoneInfo','Zonas','linkbtn end','help'))+'</div>'
+}
+function flipPref(name){
+ if(!['autoCards','autoZones','loop'].includes(name))return;
+ commit(q=>q[name]=name==='loop'?!q.loop:q[name]===false)
+}
+function zoneInfo(){
+ const boss='<p>Curse permite hasta 15 victorias por hora. Al alcanzar el límite se espera en Retry hasta la hora en punto. El contador se guarda en este PC.</p><p>En bucle, si aparece Out of Time, ACX Auto Raids suelta las teclas, verifica Retry, confirma el reintento y espera la primera sala. Nunca selecciona Next Tier.</p><p>Al terminar el tramo del jefe, Cofres y Ending esperan a que la sala 1/1 marque cero enemigos durante al menos un segundo. Si se pierde la lectura o quedan enemigos, la comprobación empieza de nuevo. F3 no omite la comprobación del jefe.</p>';
+ if(sharedRoute(p)){
+  dialog('Las tres zonas del recorrido','<p>Graba el recorrido una vez. Mueve las dos franjas moradas de la lista para indicar dónde esperar a que se despejen las zonas 1 y 2. Al grabar puedes marcar esos dos instantes con F3. Cada separador solo se activa si se lee su propia zona. Si el contador ya ha avanzado, muestra otra zona o no se distingue, se omite sin soltar teclas.</p><p>La franja verde del final es fija. El programa espera a que se despeje la última zona antes de elegir una carta. Si el contador desaparece durante una espera activa, se mantiene la espera. F3 omite la espera actual y F9 detiene la reproducción.</p>'+boss+'<div id="zoneRead" role="status"></div>',(native?btn('testZone','Leer captura PNG','solid','upload'):'')+btn('showStops','Ver separadores','primary','flag'),{testZone:()=>post('zonePng'),showStops:()=>{close();jumpStop(0)}});return
+ }
+ dialog('Esperar enemigos','<p>Abre <b>Puntos de espera</b> para elegir en qué momentos comprobar el contador. Al grabar un recorrido, F3 añade un punto sin grabar esa tecla.</p><p>En modo automático, ACX Auto Raids observa el contador superior de enemigos y el número de sala. Al detectar combate, suelta los controles y espera dos lecturas de cero, un cambio de sala o las cartas.</p><p>Si la lectura se pierde durante una espera, el recorrido queda retenido. Pulsa <b>F3</b> para saltar esa espera o detén la reproducción.</p><p class="small">La duración mostrada es la del recorrido grabado. Las esperas de combate pueden alargarla. Esta función está limitada a los recorridos de las raids por tramos. Si no se reconoce el contador al principio, se mantienen los tiempos grabados.</p>'+boss+'<div id="zoneRead" role="status"></div>',(native?btn('testZone','Leer captura PNG','solid','upload'):'')+btn('close','Entendido','primary'),{testZone:()=>post('zonePng')});
+}
+
+;
+function startup(state){
+ try{
+  db=state||fresh();ok(db.v===1&&db.projects.length);
+  db.projects.forEach(q=>validate(prepareProject(validate(q))));p=db.projects.find(q=>q.id===db.current)||db.projects[0];applyShortcuts();draw();
+ }catch(e){document.body.textContent='No se pudo leer el proyecto. Se conserva el original. '+e.message;console.error(e)}
+}
+function receive(ev){
+ try{
+ if((ev.kind==='buffLive'||ev.kind==='buffPng')&&cardUpdate)cardUpdate(ev);
+ if(ev.kind==='zoneRead'&&$('#zoneRead')){$('#zoneRead').className='note';$('#zoneRead').textContent=ev.text}
+ if(ev.kind==='window'&&ev.id===p.id){windowTarget=ev.name;draw()}
+ if(ev.kind==='shortcut')runShortcut(ev.action);
+ if(ev.kind==='player'&&playbackResult)playbackResult(ev);
+ if(ev.kind==='load')startup(ev.value);
+ if(ev.kind==='updates'){updateState=ev;refreshUpdate();if(updateDialogOpen)updatesDialog()}
+ if(ev.kind==='saved')saved(ev.good);
+ if(ev.kind==='import')importText(ev.text);
+ if(ev.kind==='message')toast(ev.text);
+ if(ev.kind==='vision'&&visionResult)visionResult(ev);
+ if(ev.kind==='record'&&recordingResult)recordingResult(ev)
+ }catch(e){warn(e)}
+}
+$('#file').onchange=async e=>{try{let file=e.target.files[0];if(file){ok(file.size<=6000000);importText(await file.text())}}catch(ex){warn(ex)}finally{e.target.value=''}};
+if(windowsHost){
+ let ready=false;
+ const loadWindows=()=>{if(!ready&&window.pywebview?.api){ready=true;post('load')}};
+ window.addEventListener('pywebviewready',loadWindows);
+ loadWindows();
+}else if(native)post('load');else{
+ let local=null;try{local=JSON.parse(localStorage.getItem('raidstudio-curse-v1'))}catch(e){}
+ startup(local)
+}
+</script>
+</body></html>

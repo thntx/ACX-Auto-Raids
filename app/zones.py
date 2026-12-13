@@ -1,0 +1,332 @@
+"""Read the enemy count and room fraction from three aligned HUD counters."""
+import json
+import time
+import re
+from functools import lru_cache
+from itertools import combinations
+from pathlib import Path
+from PIL import Image,ImageChops,ImageFilter
+
+@lru_cache(maxsize=1)
+def numbers():
+    return json.loads((Path(__file__).parent/'numbers.json').read_text(encoding='utf-8'))
+
+def digit(im):
+    ratio=im.width/im.height
+    small=im.resize((9,13),Image.Resampling.BILINEAR)
+    bits=int(''.join('1' if v>=115 else '0' for v in small.tobytes()),2)
+    scores={}
+    for n,r,v in numbers():
+        error=abs(ratio-r)
+        if error>.32:continue
+        loss=(bits^v).bit_count()+error*10
+        scores[n]=min(loss,scores.get(n,999))
+    if not scores:return None
+    ranked=sorted((d,n) for n,d in scores.items())
+    loss,n=ranked[0]
+    if n<0 or loss>24 or len(ranked)>1 and ranked[1][0]-loss<1.6:return None
+    return n
+
+def group_boxes(mask,minh,maxh):
+    # Bound the amount of work in textured scenes by scanning only long runs.
+    w,h=mask.size
+    rows=mask.tobytes()
+    run=re.compile(b'\xff{%d,}'%max(2,round(minh*.23)))
+    prev=[];groups=[]
+    for y in range(h):
+        current=[]
+        for match in run.finditer(rows,y*w,(y+1)*w):
+            a,b=match.start()-y*w,match.end()-y*w
+            overlaps=[z for x,r,z in prev if a<r and x<b]
+            if overlaps:
+                g=overlaps[0]
+                for alt in overlaps[1:]:
+                    if alt is g:continue
+                    g[0]=min(alt[0],g[0]);g[1]=min(alt[1],g[1]);g[2]=max(alt[2],g[2])
+                    g[4]+=alt[4];alt[4]=0
+                    for entry in prev+current:
+                        if entry[2] is alt:entry[2]=g
+                g[0]=min(g[0],a);g[2]=max(g[2],b);g[3]=y+1;g[4]+=b-a
+            else:
+                g=[a,y,b,y+1,b-a];groups.append(g)
+            current.append([a,b,g])
+        prev=current
+    return [(x,y,r,b) for x,y,r,b,k in groups if minh<=b-y<=maxh and
+            1.55*(b-y)<=r-x<=5.4*(b-y) and k>.31*(r-x)*(b-y)]
+
+def bars(rgb):
+    w,h=rgb.size
+    r,g,b=rgb.split()
+    low,high,sub=ImageChops.darker,ImageChops.lighter,ImageChops.subtract
+    def band(ch,a,z):
+        return ch.point([255 if a<=v<=z else 0 for v in range(256)])
+    navy=low(low(band(r,0,40),band(g,24,80)),low(band(b,32,105),low(band(sub(g,r),12,255),band(sub(g,b),0,2))))
+    peak=high(high(r,g),b)
+    black=low(band(peak,0,50),band(sub(peak,low(low(r,g),b)),0,16))
+    unit=min(h/.24,w*.5625/.76)
+    masks=[navy,black]
+    if w<600:
+        masks.append(navy.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3)))
+    for mask in masks:
+        boxes=sorted(group_boxes(mask,max(6,unit*.013),unit*.085))
+        # At small sizes a slash can split the navy capsule into two pieces.
+        fragments=[(l,t,r2,b) for (l,t,r,b),(l2,t2,r2,b2) in zip(boxes,boxes[1:])
+                   if 0<=l2-r<=2 and abs(t2-t)+abs(b2-b)<=2 and r2-l<5.4*(b-t)]
+        boxes=sorted(boxes+fragments)
+        if not 3<=len(boxes)<=24:continue
+        seen=False
+        for a,b,c in combinations(boxes,3):
+            # With a tiny HUD one of the symbols can split the capsule.
+            # Reconstruct its width only when the timer and both outer
+            # edges agree with the spacing of the three counters.
+            clock=b[2]-b[0]
+            if (w<600 and .065*w<clock<.09*w and abs(b[0]+b[2]-w)<.035*w
+                and 1.15*clock<b[0]-a[0]<1.34*clock
+                and .3*clock<c[0]-b[2]<.5*clock):
+                if a[2]-a[0]<.74*clock:a=(a[0],a[1],a[0]+round(.86*clock),a[3])
+                if c[2]-c[0]<.74*clock:c=(c[0],c[1],c[0]+round(.86*clock),c[3])
+            width=a[2]-a[0];height=a[3]-a[1]
+            if abs(a[0]+c[2]-w)>.17*w or not .44*(c[2]-c[0])<=width<=1.40*(c[2]-c[0]):continue
+            if abs(b[0]+b[2]-w)>.09*w:continue
+            if not 0<=b[0]-a[2]<=max(width,c[2]-c[0]) or not 0<=c[0]-b[2]<=max(width,c[2]-c[0]):continue
+            if abs(b[1]-a[1])+abs(b[3]-a[3])>.63*height:continue
+            if abs(c[1]-a[1])+abs(c[3]-a[3])>.49*height:continue
+            seen=True
+            yield a,c
+        if seen:return
+
+def read_box(bw,box,right):
+    x,y,r,b=box;h=b-y
+    patch=bw.crop((x+1,y+round(h*.15),r-1,b-round(h*.15)))
+    glyphs=[]
+    # Slash and numbers may share columns at small scales. Follow the strokes.
+    points={(i%patch.width,i//patch.width) for i,v in enumerate(patch.tobytes()) if v}
+    strokes=[]
+    while points:
+        todo=[points.pop()];stroke=[]
+        while todo:
+            u,v=todo.pop();stroke.append((u,v))
+            for neighbor in ((u-1,v),(u+1,v),(u,v+1),(u,v-1)):
+                if neighbor in points:
+                    points.remove(neighbor)
+                    todo.append(neighbor)
+        xs,ys=zip(*stroke)
+        left,top=min(xs),min(ys)
+        width,height=max(xs)-left+1,max(ys)-top+1
+        if height<h*.32 or width<2:continue
+        glyph=Image.new('L',(width,height))
+        for u,v in stroke:glyph.putpixel((u-left,v-top),255)
+        strokes.append((left,glyph))
+    glyphs=[im for _,im in sorted(strokes,key=lambda pair:pair[0])]
+    # First symbol is an icon. Never reinterpret the last digit of 10 as zero.
+    if right:
+        if len(glyphs)!=4:return None
+        a,b=digit(glyphs[1]),digit(glyphs[3])
+        if not a or not b or not 1<=a<=b:return None
+        return a,b
+    if len(glyphs)==1 and box[2]-box[0]<2.55*h and strokes[0][0]>.30*patch.width:
+        # The Roblox menu can occlude the skull on a narrow window.
+        return digit(glyphs[0])
+    if not 2<=len(glyphs)<=4:return None
+    values=[digit(im) for im in glyphs[1:]]
+    if any(v is None for v in values):return None
+    if len(values)>1 and not values[0]:return None
+    return int(''.join(map(str,values)))
+
+def hud_shape(gray,box,right):
+    x,y,r,b=box
+    w=r-x
+    # Ignore the left-hand icon. Match only rendered digits and the slash.
+    part=(.42,.89) if right else ((.28,.86) if w<2.55*(b-y) else (.51,.87))
+    mask=gray.crop((x+round(w*part[0]),y,x+round(w*part[1]),b))
+    mask=mask.point([max(0,min(255,(i-63)*2)) for i in range(256)])
+    extent=mask.point([0 if i<62 else 255 for i in range(256)]).getbbox()
+    if not extent:return None
+    l,t,r,b=extent
+    if b-t<4 or r-l<2:return None
+    ratio=(r-l)/(b-t)
+    if not right and ratio>1.17:return None
+    small=mask.crop(extent).resize((20 if right else 9,10),Image.Resampling.BILINEAR)
+    return ratio,small.tobytes()
+
+@lru_cache(maxsize=1)
+def hud_samples():
+    raw=json.loads((Path(__file__).parent/'hud_shapes.json').read_text(encoding='utf-8'))
+    return [(tuple(n) if isinstance(n,list) else n,r,bytes.fromhex(v)) for n,r,v in raw]
+
+def match_reading(gray,box,right):
+    desc=hud_shape(gray,box,right)
+    if desc is None:return None
+    ratio,vec=desc
+    values={}
+    for n,r,ref in hud_samples():
+        if isinstance(n,tuple)!=right or abs(ratio/r-1)>.38:continue
+        loss=sum(abs(a-b) for a,b in zip(vec,ref))/(255*len(vec))+.10*abs(ratio/r-1)
+        values[n]=min(loss,values.get(n,1))
+    ranked=sorted((loss,n) for n,loss in values.items())
+    if not ranked:return None
+    loss,n=ranked[0]
+    if loss<(.117 if right else .152) and (len(ranked)<2 or ranked[1][0]-loss>.023):return n
+    return None
+
+def read_hud(image,*,allow_partial=False):
+    """A numbered separator can identify its room even if the enemy count is blurry."""
+    w,h=image.size
+    band=image.crop((round(w*.12),0,round(w*.88),round(h*.24)))
+    r,g,b=band.split()
+    pale=ImageChops.darker(r,ImageChops.darker(g,b))
+    white=pale.point([255 if v>=150 else 0 for v in range(256)])
+    tiny=pale.point([255 if v>=117 else 0 for v in range(256)])
+    rooms=set()
+    answers=set()
+    for left,right in bars(band):
+        # Tiny text suffers from aliasing. Cross-check the fraction against
+        # normalized digit shapes and read the two fields independently.
+        mask=tiny if right[3]-right[1]<18 else white
+        room=read_box(mask,right,True)
+        count=read_box(mask,left,False)
+        if right[3]-right[1]<14 or not room:
+            alternate=match_reading(pale,right,True)
+            if alternate is not None:room=alternate
+        if room is None:
+            room=read_box(tiny if mask is white else white,right,True)
+        if not room:continue
+        rooms.add(room)
+        if count is None:
+            count=match_reading(pale,left,False)
+        if count is None:
+            count=read_box(tiny if mask is white else white,left,False)
+        if count is not None:answers.add((*room,count))
+    if allow_partial:
+        if len(rooms)!=1:return None
+        if len(answers)!=1:return (*next(iter(rooms)),None)
+    return next(iter(answers)) if len(answers)==1 else None
+
+
+class ZoneGate:
+    """A missing counter is not evidence that the room is clear."""
+    def __init__(self):
+        self.current=None
+        self.last=None
+        self.streak=0
+        self.cleared=set()
+        self.cards=0
+
+    def update(self,reading,offer=False):
+        self.cards=self.cards+1 if offer else 0
+        if self.cards>=2:
+            self.skip()
+            return
+        if reading is None:
+            self.last=None;self.streak=0
+            return
+        room,total,n=reading
+        signature=(room,total,n==0)
+        self.streak=self.streak+1 if self.last==signature else 1
+        self.last=signature
+        if self.streak<2:return
+        if self.current and (room,total)!=self.current:
+            if room<=self.current[0] or total!=self.current[1]:return
+            self.skip()
+            self.last=None;self.streak=0
+            return
+        if n==0:
+            self.skip()
+        elif (room,total) not in self.cleared:
+            self.current=(room,total)
+
+    def skip(self):
+        if self.current:self.cleared.add(self.current)
+        self.current=None
+
+
+def watch(screen,rect,count,finished,skip,report,seek_cards,cards_ready,points=None):
+    """Own the video stream only during a route. The player owns all inputs."""
+    from buffs import bounds,inspect_cards,NAMES
+    gate=ZoneGate()
+    while not finished.is_set():
+        frame=screen.frame(rect)
+        if finished.is_set():break
+        received=time.monotonic()
+        reading=read_hud(frame)
+        if reading and reading[1]==1:reading=None  # The boss room has a separate gate.
+        offer=False
+        if points is not None:gate=points.gate
+        if seek_cards.is_set() or (gate.current and not reading):
+            boxes=bounds(frame,count)
+            if boxes:offer=not gate.current or bool(inspect_cards(frame,count,NAMES,boxes))
+        if points is not None:
+            skipped=skip.is_set()
+            if skipped:skip.clear()
+            points.observe(reading,offer,skipped,received)
+        else:
+            if skip.is_set():
+                skip.clear()
+                gate.skip()
+            gate.update(reading,offer)
+            report(gate.current,reading)
+        if seek_cards.is_set() and gate.cards>=2:
+            cards_ready.set()
+            return
+        if finished.wait(.15):break
+
+
+class PointGate:
+    """Cache readings while moving. Only a timeline marker can start a wait."""
+    def __init__(self):
+        import threading
+        self.lock=threading.Lock()
+        self.ready=threading.Event()
+        self.sample=None
+        self.sampled=0
+        self.gate=ZoneGate()
+
+    def enter(self,now):
+        with self.lock:
+            if not self.sample or now-self.sampled>.45:return None
+            room,total,n=self.sample
+            if n>0:
+                # A new marker is an independent decision, even in the same room.
+                self.gate=ZoneGate()
+                self.gate.current=(room,total)
+            return self.gate.current
+
+    def observe(self,reading,offer,skip,now):
+        with self.lock:
+            self.sample=reading
+            self.sampled=now
+            self.ready.set()
+            if skip:self.gate.skip()
+            if self.gate.current:self.gate.update(reading,offer)
+            return self.gate.current
+
+
+class ClearGate:
+    # Each stop needs its own fresh set of observations. Unknown frames reset it.
+    def __init__(self,kind):
+        self.kind=kind
+        self.last=None
+        self.streak=0
+
+    def applies(self,reading):
+        """Only arm a numbered stop when that exact zone is visible."""
+        if self.kind not in (1,2):return True
+        return reading is not None and reading[1]>1 and reading[0]==self.kind
+
+    def observe(self,reading,offer=None):
+        evidence=None
+        if self.kind=='boss':
+            if reading==(1,1,0):evidence=reading
+        elif reading and reading[1]>1:
+            room,total,n=reading
+            if self.kind=='final':
+                if room==total and n==0:evidence=reading
+            elif not self.applies(reading):
+                # The counter changed while waiting. Ignore the other zone's enemies.
+                return True
+            elif n==0:evidence=reading
+        elif self.kind=='final' and reading is None and offer:
+            evidence=offer
+        self.streak=(self.streak+1 if evidence==self.last else 1) if evidence else 0
+        self.last=evidence
+        return self.streak>=(3 if self.kind=='boss' else 2)

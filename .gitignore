@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+*.key
+*.pem
+*.sig
+*.zip
+*.log
+projects*.json
+victorias.json
+*.png

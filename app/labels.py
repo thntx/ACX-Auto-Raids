@@ -1,0 +1,383 @@
+"""Small English labels read from colour-located game buttons, at native scale."""
+from functools import lru_cache
+import re
+from PIL import Image,ImageChops,ImageOps
+
+def masks(rgb,colour):
+    r,g,b=rgb.split()
+    low,sub=ImageChops.darker,ImageChops.subtract
+    def above(ch,v):return ch.point([255 if x>=v else 0 for x in range(256)])
+    if colour=='green':return low(above(g,132),above(sub(g,b),82))
+    if colour=='yellow':return low(low(above(r,155),above(g,105)),low(above(sub(g,b),70),above(sub(r,b),100)))
+    if colour=='red':return low(above(r,115),above(sub(r,g),70))
+    if colour=='blue':return low(above(b,134),above(sub(b,r),75))
+    raise ValueError('color')
+
+def bars(im,colour,area,minimum,maximum):
+    """Use uninterrupted stretches on either side of the text to find the bar."""
+    from buffs import spans
+    w,h=im.size
+    x0,y0,x1,y1=map(round,(area[0]*w,area[1]*h,area[2]*w,area[3]*h))
+    mask=masks(im.crop((x0,y0,x1,y1)),colour)
+    width,height=mask.size
+    buf=mask.tobytes()
+    rows=[y for y in range(height) if buf.count(255,y*width,(y+1)*width)>=minimum*.42*w]
+    results=[]
+    for a,z in spans(rows,1):
+        if z-a<6 or z-a>.105*h:continue
+        region=mask.crop((0,a,width,z)).transpose(Image.Transpose.TRANSPOSE).tobytes()
+        cols=[x for x in range(width) if region.count(255,x*(z-a),(x+1)*(z-a))>=(z-a)*.22]
+        for l,r in spans(cols,max(3,round((z-a)*.85))):
+            if minimum*w<=r-l<=maximum*w and 2.6*(z-a)<r-l<24*(z-a):
+                results.append((x0+l,y0+a,x0+r,y0+z))
+    return results
+
+@lru_cache(maxsize=256)
+def _text(ink,size):
+    from buffs import read_words,code
+    mask=Image.frombytes('L',size,ink)
+    box=mask.getbbox()
+    if not box or box[2]-box[0]<8 or box[3]-box[1]<4:return ('',0)
+    ratio=(box[2]-box[0])/(box[3]-box[1])
+    if not .9<ratio<19:return ('',0)
+    scaled=mask.crop(box).resize((max(5,int(50*ratio)),50),Image.Resampling.BICUBIC)
+    words=list(read_words(ImageOps.expand(ImageOps.invert(scaled),15,fill=255),7))
+    if len(words)!=1:return ('',0)
+    return code(words[0][0]),words[0][1]
+
+def signature(mask):
+    region=mask.getbbox()
+    if not region:return None
+    x,y,r,b=region
+    if r-x<8 or b-y<4:return None
+    glyph=mask.crop(region).resize((60,14),Image.Resampling.BILINEAR)
+    return (r-x)/(b-y),int(''.join('1' if c>123 else '0' for c in glyph.tobytes()),2)
+
+@lru_cache(maxsize=1)
+def bank():
+    import json
+    from pathlib import Path
+    raw=json.loads(Path(__file__).with_name('labels.json').read_text(encoding='utf-8'))
+    return {k:(r,int(s,16)) for k,(r,s) in raw.items()}
+
+def recognise(mask,labels):
+    sig=signature(mask)
+    if not sig:return None
+    ratio,n=sig
+    candidates={}
+    for variant,(aspect,ref) in bank().items():
+        name=variant.split('_')[0]
+        loss=(n^ref).bit_count()/840+.19*min(1,abs(ratio/aspect-1))
+        candidates[name]=min(loss,candidates.get(name,2.0))
+    scores=sorted((loss,name) for name,loss in candidates.items())
+    score,name=scores[0]
+    # Both samples spell "Teams". At small sizes they can be closer to
+    # each other than to the same button on a larger screen. The panel
+    # rails and close button distinguish the title from the inventory tab.
+    if name in ('teams','teamstab') and name in labels:
+        other=min(s for s,k in scores if k not in ('teams','teamstab'))
+        if score<.25 and other-score>.065:return name
+    if score<.18 and scores[1][0]-score>.065 and name in labels:return name
+    return None
+
+def matches(frame,box,labels,levels=(125,165,208),confidence=49):
+    r,g,b=frame.crop(tuple(round(a) for a in box)).split()
+    gray=ImageChops.darker(r,ImageChops.darker(g,b))
+    for level in (155,125,190,110):
+        found=recognise(gray.point([255 if x>level else 0 for x in range(256)]),labels)
+        if found:return found
+    for level in levels:
+        mask=gray.point([255 if x>level else 0 for x in range(256)])
+        name,score=_text(mask.tobytes(),mask.size)
+        if name in labels and score>=confidence:return name
+    return None
+
+def advance_button(frame,expected=None):
+    w,h=frame.size
+    for x,y,r,b in bars(frame,'green',(.22,.065,.78,.39),.063,.36):
+        d=r-x;hi=b-y
+        if abs((x+r)/2-w/2)>.07*w or d<3.6*hi or d>.21*w:continue
+        names={'nextstage':'Next Stage','fightboss':'Fight Boss'}
+        for a,z in ((.13,.68),(.14,.72),(.09,.87)):
+            name=matches(frame,(x+a*d,y+.10*hi,x+z*d,b-.10*hi),names)
+            if name and (not expected or names[name]==expected):return names[name],round(x+.85*d),(y+b)//2
+    return None
+
+def confirm_retry(frame):
+    w,h=frame.size
+    for x,y,r,b in bars(frame,'green',(.5,.39,.82,.81),.04,.21):
+        d=r-x
+        if not 0<=x-w*.5<.21*d:continue
+        if not matches(frame,(w*.5-.64*d,y-.80*d,w*.5+.64*d,y-.48*d),{'retryraid','confirmretry'}):continue
+        if matches(frame,(x+.04*d,y+1,r-.04*d,b-1),{'retry','confirm'}):return ('Confirm',round(x+.91*d),(y+b)//2)
+    return None
+
+LOSS_LABELS={'outoftime','defeat','defeated','raidfailed','timesup','timeup'}
+
+def banner_choice(frame,reason):
+    """The victory and failure banners have different layouts. Avoid Next Tier."""
+    w,h=frame.size
+    victory=reason=='completed'
+    area=(.25,.04,.55,.44) if victory else (.50,.04,.82,.44)
+    for x,y,r,b in bars(frame,'yellow',area,.055,.27):
+        d=r-x
+        if not 4.1<d/(b-y)<14:continue
+        if victory:
+            if abs((x+r)/2-w/2)>.28*d:continue
+            u=d/104
+        else:
+            if not 0.008*d<=x-.50*w<.15*d:continue
+            u=d/173
+        titles={'raidcompleted'} if victory else LOSS_LABELS
+        if not matches(frame,(w/2-90*u,y-49*u,w/2+90*u,y-25*u),titles):continue
+        cx=(x+r)/2-7*u
+        if matches(frame,(cx-18*u,y+u,cx+13*u,b),{'retry'}):
+            return ('Retry',round(x+.83*d),(y+b)//2)
+    return None
+
+def result_choice(frame,reason):
+    """Only accept Retry with its corresponding results heading."""
+    w,h=frame.size
+    for x,y,r,b in bars(frame,'yellow',(.5,.23,.98,.98),.095,.43):
+        d=r-x;hi=b-y
+        if not .005*d<=x-w*.5<.19*d or hi>.15*d:continue
+        names=LOSS_LABELS if reason=='timeout' else {'raidcompleted','raidcomplete','victory'}
+        if reason=='timeout':
+            # The results heading is in the red tab to the left of the modal.
+            header=(x-1.04*d,y-1.16*d,x-.68*d,y-1.07*d)
+            if not matches(frame,header,names):continue
+        elif not matches(frame,(x-1.04*d,y-1.16*d,x-.47*d,y-1.07*d),names):continue
+        if matches(frame,(x+.28*d,y+.08*hi,x+.53*d,b-.01*hi),{'retry'}):
+            return ('Retry',round(x+.76*d),(y+b)//2)
+    return None
+
+def retry_button(frame,reason):
+    return result_choice(frame,reason) or banner_choice(frame,reason)
+
+def title_height(frame):
+    # Exclude the neutral Sober title bar when measuring the game canvas.
+    w,h=frame.size
+    for y in range(1,round(h*.15)):
+        a,b=[frame.getpixel((round(w*x),y)) for x in (.25,.70)]
+        if max(a)-min(a)>14 or max(abs(c-d) for c,d in zip(a,b))>8:return y if y>6 else 0
+    return 0
+
+@lru_cache(maxsize=32)
+def _stage_title(size,pixels):
+    from buffs import read_words
+    gray=Image.frombytes('L',size,pixels)
+    for level in (147,130,165):
+        ink=gray.point([255 if v>level else 0 for v in range(256)])
+        box=ink.getbbox()
+        if not box or box[3]-box[1]<5:continue
+        glyphs=ImageOps.expand(ImageOps.invert(ink.crop(box).resize((540,80))),18,fill=255)
+        lines=list(read_words(glyphs,7))
+        if len(lines)!=1 or lines[0][1]<72:continue
+        found=re.fullmatch(r'raid\s*[-–]?\s*stage\s*([123])',lines[0][0].strip(),re.I)
+        if found:return int(found[1])
+    return None
+
+def finished_stage(frame):
+    """Only resume a standard raid with a clear last room and matching action."""
+    from zones import read_hud
+    from buffs import transition
+    if read_hud(frame)!=(3,3,0):return None
+    button=transition(frame)
+    if not button:return None
+    w,h=frame.size
+    bar=title_height(frame)
+    unit=min(w,(h-bar)*16/9)
+    box=(round(w/2-unit*.05),bar+round(unit*.013),round(w/2+unit*.05),bar+round(unit*.035))
+    r,g,b=frame.crop(box).split()
+    gray=ImageChops.darker(r,ImageChops.darker(g,b))
+    n=_stage_title(gray.size,gray.tobytes())
+    if not n or button[0]!=('Fight Boss' if n==3 else 'Next Stage'):
+        return None
+    return n,button
+
+def _team_map(cx,cy,scale):
+    def p(x,y):
+        return round(cx+(x-463.5)*scale),round(cy+(y-542.5)*scale)
+    return p
+
+def team_layout(frame):
+    # The game fits its reference canvas inside the client, excluding Sober's bar.
+    w,h=frame.size
+    bar=title_height(frame)
+    return _team_map(w/2,(h+bar)/2,min(w,(h-bar)*16/9)/927)
+
+def _panel_edges(frame):
+    """Measure the two long cyan side rails of the centred Teams popup."""
+    from buffs import spans
+    w,h=frame.size
+    bar=title_height(frame)
+    cx,cy=w/2,(h+bar)/2
+    radius=.15*min(w,(h-bar)*16/9)
+    if radius<38:return None
+    ys=[round(cy+.09*radius*i) for i in range(-8,9)]
+    pixels=frame.load()
+    def rail(x):
+        hits=0
+        for y in ys:
+            r,g,b=pixels[x,y]
+            if r<68 and 47<=g<=145 and 80<=b<=225 and 1.21*g<b<1.78*g and g-r>34:
+                hits+=1
+        return hits>=14
+    def sides(sign):
+        limits=sorted((round(cx+sign*.68*radius),round(cx+sign*1.25*radius)))
+        return [(a+b-1)/2 for a,b in spans([x for x in range(*limits) if rail(x)],0)
+                if b-a<=max(4,.05*radius)]
+    left,right=sides(-1),sides(1)
+    pairs=[(abs((a+b)/2-cx),a,b) for a in left for b in right]
+    if not pairs:return None
+    offset,a,b=min(pairs)
+    if offset>max(2,.035*radius):return None
+    return (a+b)/2,cy,(b-a)/2
+
+def _team_picker(frame):
+    measured=_panel_edges(frame)
+    if measured:
+        cx,cy,radius=measured
+        p=_team_map(cx,cy,radius/139)
+    else:
+        p=team_layout(frame)
+    title=(*p(430,387),*p(493,412))
+    close=red_cross(frame,p(595,408),max(4,p(476,540)[0]-p(464,540)[0]))
+    if not close:return None
+    if not matches(frame,title,{'teams','teamstab'},levels=(155,125) if measured else ()):return None
+    return p,close,measured
+
+def team_panel(frame):
+    return _team_picker(frame) is not None
+
+def team_tab(frame):
+    """Locate the blue Teams button by its own label, within the inventory."""
+    w,h=frame.size
+    # The tab can remain visible *behind* the team picker.
+    if team_panel(frame):return None
+    for area in ((.102,.60,.232,1),(.075,.57,.32,1)):
+        for x,y,r,b in bars(frame,'blue',area,.042,.14):
+            d=r-x
+            if not 3.35<d/(b-y)<8 or x>.24*w:continue
+            if matches(frame,(x+.39*d,y+1,x+.84*d,b-1),{'teamstab','teams'}):
+                return 'Teams',round(x+.16*d),(y+b)//2
+    # Hover can join the blue bar to its neighbour. Require the inventory
+    # cross, the tab colour and its actual text even at the expected location.
+    p=team_layout(frame)
+    x,y=p(159,959)
+    radius=max(4,p(476,540)[0]-p(464,540)[0])
+    if (0<y<h and red_cross(frame,p(878,137),radius) and
+        masks(frame.crop((*p(117,952),*p(201,966))),'blue').histogram()[255]>radius**2 and
+        matches(frame,(*p(150,952),*p(190,966)),{'teamstab','teams'})):
+        return 'Teams',*p(129,959)
+    return None
+
+def red_cross(frame,pt,radius):
+    x,y=pt
+    region=frame.crop((x-radius,y-radius,x+radius,y+radius))
+    red=masks(region,'red').histogram()[255]
+    if red<.55*radius**2 or not any(min(p)>175 for p in region.getdata()):return None
+    return 'Close',x,y
+
+def _team_rows(frame,measured):
+    """Read the pale numbers in order. An empty team occupies a shorter row."""
+    from buffs import spans
+    cx,cy,radius=measured
+    x=cx-.85*radius
+    l,r=round(x-.039*radius),round(x+.039*radius)
+    top,bottom=round(cy-.86*radius),round(cy+.97*radius)
+    pix=frame.load()
+    lines=[]
+    for y in range(top,bottom):
+        for i in range(l,r):
+            red,green,blue=pix[i,y]
+            if red>=82 and green>=125 and blue>=148 and blue-red>28 and blue>=green>red:
+                lines.append(y)
+                break
+    groups=spans(lines,max(1,round(.012*radius)))
+    rows=[(a+b-1)//2 for a,b in groups if .022*radius<=b-a<=.095*radius]
+    if len(rows)!=5 or any(b-a<.14*radius for a,b in zip(rows,rows[1:])):return None
+    return rows
+
+def team_control(frame,slot):
+    picker=_team_picker(frame)
+    if not picker:return None
+    p,close,measured=picker
+    if slot=='close':return close
+    if measured:
+        rows=_team_rows(frame,measured)
+        if not rows:return None
+        cx,cy,radius=measured
+        x,y=round(cx+.835*radius),rows[slot-1]
+    else:
+        x,y=p(579,{1:450,4:594}[slot])
+    # Look for coloured portraits, not the pale text of "Copy your team here".
+    half=max(3,round((p(555,450)[0]-p(357,450)[0])*.052))
+    row=frame.crop((p(357,450)[0],y-half,p(555,450)[0],y+half))
+    if sum(max(c)-min(c)>50 and max(c)>95 for c in row.getdata())<.24*row.width*row.height:return None
+    area=frame.crop((x-half,y-half,x+half+1,y+half+1))
+    green=ring=0
+    for r,g,b in area.getdata():
+        if g>=155 and g-r>50 and g-b>60:green+=1
+        if 36<=r<=137 and g>=61 and b>84 and b>g+5 and g>r+12:ring+=1
+    if green>=.035*area.width*area.height:return 'Equipped',x,y
+    if measured and ring<.022*area.width*area.height:return None
+    return 'Equip',x,y
+
+def dismiss_results(frame,reason):
+    choice=result_choice(frame,reason)
+    if not choice:return None
+    d=(choice[1]-frame.width*.5)/.79
+    return red_cross(frame,(round(choice[1]+.245*d),round(choice[2]-1.13*d)),max(5,round(.055*d)))
+
+def timeout_choice(frame):
+    return retry_button(frame,'timeout')
+
+def reward_prompt(frame):
+    """Read an English dismiss instruction, never an offer to buy/open another chest."""
+    from buffs import read_words,code,white
+    w,h=frame.size
+    x,y=round(.18*w),round(.32*h)
+    crop=white(frame.crop((x,y,w-x,round(.89*h))))
+    scale=min(3,1050/crop.width)
+    ink=crop.resize((round(crop.width*scale),round(crop.height*scale)))
+    for line,confidence,_ in read_words(ImageOps.invert(ink),11):
+        if confidence>=48 and re.fullmatch(r'(?:click|tap)(?:anywhere|anywheretocontinue|anywheretoclose|anywheretodismiss|tocontinue|toclose)',code(line)):
+            return True
+    return False
+
+def reward_space(frame):
+    # The reward accepts a click anywhere. Use the left of the playfield
+    # outside the top bar, bottom teams, right-hand buttons and edge menus.
+    # Reject button-coloured patches and never click through a visible menu.
+    from zones import read_hud
+    if (team_panel(frame) or team_tab(frame) or timeout_choice(frame)
+        or confirm_retry(frame) or result_choice(frame,'completed')):return None
+    room=read_hud(frame,allow_partial=True)
+    if room is not None and room!=(1,1,0):return None
+    w,h=frame.size
+    bar=title_height(frame)
+    radius=max(4,round(min(w,h-bar)*.013))
+    for a,b in ((.31,.53),(.33,.6),(.27,.44)):
+        x,y=round(a*w),round(bar+b*(h-bar))
+        patch=frame.crop((x-radius,y-radius,x+radius,y+radius))
+        if all(masks(patch,c).histogram()[255]<radius**2 for c in ('green','yellow','red','blue')):
+            return 'Reward',x,y
+    return None
+
+def open_chest(frame):
+    """Match the English interaction prompt in the playfield, never a generic E."""
+    from buffs import read_words, code, white
+    w,h=frame.size
+    if team_panel(frame) or team_tab(frame) or confirm_retry(frame):return False
+    if timeout_choice(frame) or retry_button(frame,'completed'):return False
+    left,top=round(w*.115),round(h*.15)
+    crop=frame.crop((left,top,w-left,round(.865*h)))
+    scale=min(3,1280/crop.width)
+    size=tuple(max(1,round(n*scale)) for n in crop.size)
+    for ink in (white(crop),ImageOps.grayscale(crop)):
+        mask=ImageOps.invert(ink.resize(size,Image.Resampling.BICUBIC))
+        for line,confidence,_ in read_words(mask,11):
+            if confidence>=48 and re.fullmatch(r'(?:e|presse|holde)?openchest(?:e)?',code(line)):
+                return True
+    return False

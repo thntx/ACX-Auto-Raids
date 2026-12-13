@@ -1,0 +1,305 @@
+#!/usr/bin/python3
+"""Local GTK desktop host for Raid Studio. No HTTP server or external UI resources."""
+import json
+import os
+import tempfile
+from threading import Thread
+from gi.repository import GLib
+from pathlib import Path
+import gi
+gi.require_version('Gdk','3.0')
+gi.require_version('Gtk','3.0')
+gi.require_version('WebKit2','4.1')
+from gi.repository import Gdk, Gio, Gtk, WebKit2
+from recorder import Take, TRACKER, TRACKER_PATH
+from shortcuts import Shortcuts
+from portal_access import PortalAccess
+from updates import Updater
+
+HERE=Path(__file__).resolve().parent
+PAGE=(HERE/'Curse.html').as_uri()
+STATE=Path(os.environ.get('XDG_DATA_HOME',Path.home()/'.local/share'))/'acx-auto-raids'/'projects.json'
+
+def atomic(path,text):
+    path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+    fd,name=tempfile.mkstemp(prefix='.raid-',dir=path.parent)
+    try:
+        with os.fdopen(fd,'w',encoding='utf-8') as out:
+            out.write(text)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(name,path)
+    finally:
+        Path(name).unlink(missing_ok=True)
+
+class Studio(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id='io.local.RaidStudioCurse',flags=Gio.ApplicationFlags.FLAGS_NONE)
+        self.window=None
+        self.take=None
+        self.card_session=None
+        self.player=None
+        self.shortcuts=None
+        self.target=None
+        self.access=PortalAccess()
+        self.updater=Updater(lambda **msg:GLib.idle_add(lambda:self.send(**msg)))
+
+    def do_activate(self):
+        if self.window:
+            self.window.present()
+            return
+        self.window=Gtk.ApplicationWindow(application=self,title='ACX Auto Raids · Curse')
+        self.shortcuts=Shortcuts(self.window,self.shortcut,self.busy)
+        if os.getenv('RAID_STUDIO_BACKGROUND')=='1':
+            self.window.set_focus_on_map(False)
+            self.window.iconify()
+        screen=Gdk.Display.get_default()
+        monitor=screen.get_primary_monitor() or screen.get_monitor(0)
+        area=monitor.get_workarea()
+        self.window.set_default_size(min(1200,area.width-48),min(820,area.height-70))
+        self.window.set_size_request(670,510)
+        self.window.set_icon_from_file(str(HERE/'logo.svg'))
+        self.window.connect('destroy',self.shutdown_view)
+        manager=WebKit2.UserContentManager()
+        manager.register_script_message_handler('studio')
+        manager.connect('script-message-received::studio',self.message)
+        self.view=WebKit2.WebView.new_with_user_content_manager(manager)
+        settings=self.view.get_settings()
+        settings.set_enable_write_console_messages_to_stdout(True)
+        settings.set_enable_developer_extras(False)
+        self.view.connect('context-menu',lambda *args:True)
+        self.view.connect('decide-policy',self.policy)
+        self.window.add(self.view)
+        self.view.load_uri(PAGE)
+        self.window.show_all()
+
+    def policy(self,view,decision,kind):
+        if kind in (WebKit2.PolicyDecisionType.NAVIGATION_ACTION,WebKit2.PolicyDecisionType.NEW_WINDOW_ACTION):
+            uri=decision.get_navigation_action().get_request().get_uri()
+            if uri!=PAGE:
+                decision.ignore()
+                return True
+        return False
+
+    def shutdown_view(self,*args):
+        if self.shortcuts:self.shortcuts.close()
+        if self.player:self.player.stop.set()
+        if self.card_session:self.card_session.stop.set()
+        self.access.clear(shutdown=True)
+        if self.take:
+            self.take.finish('Cierre',False)
+        self.window=None
+
+    def busy(self):
+        return bool((self.take and not self.take.done) or
+                    (self.player and self.player.thread.is_alive()))
+
+    def shortcut(self,action):
+        if action=='unavailable':
+            self.send(kind='message',text='Atajos en Sober no disponibles. Revisa la extensión y el teclado.')
+            return
+        if getattr(self,'choosing',False):return
+        if self.take and not self.take.done:
+            if action=='record':self.take.finish('Toma detenida con el atajo de grabación.')
+            elif action=='skip':self.take.mark()
+            return
+        if self.player and self.player.thread.is_alive():
+            if action=='play':self.player.stop.set()
+            elif action=='pause':self.player.toggle_pause()
+            elif action=='skip':self.player.skip_zone.set()
+            return
+        if self.card_session and self.card_session.thread.is_alive():
+            if action=='play':self.card_session.stop.set()
+            return
+        self.send(kind='shortcut',action=action)
+
+    def send(self,**kwargs):
+        if self.window:
+            code='receive('+json.dumps(kwargs,ensure_ascii=True)+');'
+            self.view.evaluate_javascript(code,-1,None,None,None,None,None)
+
+    def pick_window(self,project):
+        bus=Gio.bus_get_sync(Gio.BusType.SESSION,None)
+        windows=json.loads(bus.call_sync(TRACKER,TRACKER_PATH,TRACKER,'GetWindows',None,None,
+            Gio.DBusCallFlags.NO_AUTO_START,500,None).unpack()[0])
+        choices=[None]+[w for w in windows if w.get('Class') and w.get('Pid')!=os.getpid()
+                         and w.get('Address') and not w.get('IsHidden')]
+        dialog=Gtk.Dialog(title='Ventana de la macro',transient_for=self.window,modal=True)
+        dialog.add_button('Cancelar',Gtk.ResponseType.CANCEL)
+        dialog.add_button('Elegir',Gtk.ResponseType.OK)
+        area=dialog.get_content_area()
+        area.set_border_width(18)
+        area.set_spacing(12)
+        area.add(Gtk.Label(label='Solo se grabará o reproducirá con esta ventana en primer plano.'))
+        combo=Gtk.ComboBoxText()
+        combo.append_text('Sober · predeterminado')
+        for w in choices[1:]:
+            combo.append_text(w['Class']+' · '+str(w.get('Title',''))[:46])
+        combo.set_active(0)
+        area.add(combo)
+        area.add(Gtk.Label(label='La selección se restablece al cambiar de macro o cerrar la aplicación.'))
+        self.choosing=True
+        try:
+            dialog.show_all()
+            if dialog.run()==Gtk.ResponseType.OK and combo.get_active()>=0:
+                self.target=choices[combo.get_active()]
+                self.shortcuts.target=self.target
+                self.send(kind='window',id=project,name=self.target['Class'] if self.target else 'Sober')
+        finally:
+            dialog.destroy()
+            self.choosing=False
+
+    def choose(self,save,name=None,png=False):
+        d=Gtk.FileChooserNative.new('Exportar una copia' if save else 'Importar una copia',self.window,
+            Gtk.FileChooserAction.SAVE if save else Gtk.FileChooserAction.OPEN,
+            'Exportar' if save else 'Importar','Cancelar')
+        if save:
+            d.set_do_overwrite_confirmation(True)
+            d.set_current_name(Path(name).name)
+        else:
+            filt=Gtk.FileFilter()
+            filt.set_name('Captura PNG' if png else 'Proyectos y grabaciones')
+            for pattern in (('*.png','*.PNG') if png else ('*.json','*.macro')):
+                filt.add_pattern(pattern)
+            d.add_filter(filt)
+        try:
+            if d.run()==Gtk.ResponseType.ACCEPT and d.get_filename():
+                return Path(d.get_filename())
+        finally:
+            d.destroy()
+
+    def message(self,manager,result):
+        if self.view.get_uri()!=PAGE:return
+        msg=json.loads(result.get_js_value().to_string())
+        op=msg.get('op')
+        try:
+            if op=='load':
+                self.send(kind='load',value=json.loads(STATE.read_text(encoding='utf-8')) if STATE.exists() else None)
+                self.updater.request('check')
+            elif op=='updates':
+                if self.busy() or (self.card_session and self.card_session.thread.is_alive()):
+                    self.send(kind='message',text='Termina la sesión antes de actualizar.')
+                    return
+                self.updater.request(msg.get('action'))
+            elif op=='save':
+                text=json.dumps(msg['db'],ensure_ascii=False,separators=(',',':'))
+                if len(text)>35000000:raise ValueError()
+                if STATE.exists():atomic(STATE.with_suffix('.previous.json'),STATE.read_text(encoding='utf-8'))
+                atomic(STATE,text)
+                self.send(kind='saved',good=True)
+            elif op=='resetWindow':
+                self.target=self.shortcuts.target=None
+            elif op=='pickWindow' and not self.busy():
+                self.pick_window(msg['id'])
+            elif op=='shortcuts':
+                if os.getenv('RAID_TEST_ISOLATED')!='1':self.shortcuts.configure(msg.get('preset','classic'))
+            elif op=='forgetAccess':
+                if self.busy() or (self.card_session and self.card_session.thread.is_alive()):
+                    self.send(kind='message',text='Detén la reproducción antes de desconectar GNOME.')
+                    return
+                self.access.clear()
+                self.send(kind='message',text='Permiso olvidado. GNOME lo pedirá la próxima vez.')
+            elif op=='play':
+                from playback import Playback
+                if self.busy() or (self.card_session and self.card_session.thread.is_alive()):
+                    self.send(kind='player',token=msg['token'],done=True,text='Termina primero la otra sesión.')
+                    return
+                self.player=Playback(msg,self.send,self.target if msg.get("mode")=="macro" else None,
+                                     victories_path=STATE.with_name('victorias.json'))
+                self.player.access=self.access
+                self.player.thread.start()
+            elif op in ('stopPlay','pausePlay'):
+                if self.player and self.player.token==msg['token']:
+                    if op=='stopPlay':self.player.stop.set()
+                    else:self.player.toggle_pause()
+            elif op=='record':
+                if self.busy() or (self.card_session and self.card_session.thread.is_alive()):
+                    self.send(kind='record',token=msg['token'],done=True,events=[],reason='Termina primero la otra sesión.')
+                    return
+                self.take=Take(msg['token'],self.send,self.target)
+                self.take.stage=msg.get('stage') is True
+                self.take.shared=msg.get('shared') is True
+            elif op=='stop' and self.take and self.take.token==msg['token']:
+                self.take.finish('Grabación detenida.')
+            elif op=='zonePng':
+                path=self.choose(False,png=True)
+                if path:
+                    from PIL import Image
+                    from zones import read_hud
+                    text='No se distinguen los tres indicadores superiores. Prueba con la ventana de juego completa.'
+                    try:
+                        if path.stat().st_size>10000000:raise ValueError()
+                        with Image.open(path,formats=('PNG',)) as frame:
+                            if frame.width*frame.height>12500000:raise ValueError()
+                            value=read_hud(frame.convert('RGB'))
+                        if value:text='Sala %d/%d · Enemigos restantes · %d'%value
+                    except Exception:text='Usa un PNG de hasta 10 MB y 12,5 megapíxeles.'
+                    self.send(kind='zoneRead',text=text)
+            elif op=='buffPng':
+                path=self.choose(False,png=True)
+                if path:
+                    token=msg['token']
+                    self.send(kind='buffPng',token=token,text='Buscando las cartas…')
+                    def read_cards():
+                        from buffs import inspect_png
+                        try:
+                            result=inspect_png(path,msg['count'],msg['order'])
+                            text='Lectura de la captura. No se ha pulsado nada.' if result else 'No se distingue la fila completa. Usa un PNG de toda el área del juego con los títulos en inglés visibles.'
+                        except Exception:
+                            text='No se pudo analizar la captura.';result=None
+                        GLib.idle_add(lambda:self.send(kind='buffPng',token=token,text=text,result=result))
+                    Thread(target=read_cards,daemon=True).start()
+            elif op=='buffStart':
+                from card_session import CardSession
+                if self.card_session and self.card_session.thread.is_alive():
+                    self.send(kind='buffLive',token=msg['token'],done=True,text='La sesión anterior aún se está cerrando.')
+                    return
+                if self.busy():
+                    self.send(kind='buffLive',token=msg['token'],done=True,text='Termina primero la grabación o la reproducción.')
+                    return
+                self.card_session=CardSession(msg['token'],msg['mode'],msg['order'],self.send)
+                self.card_session.access=self.access
+                self.card_session.thread.start()
+            elif op=='buffStop':
+                if self.card_session and self.card_session.token==msg['token']:
+                    self.card_session.stop.set()
+            elif op=='vision':
+                path=self.choose(False,png=True)
+                if path:
+                    token=msg['token']
+                    self.send(kind='vision',token=token,status='Leyendo el texto en inglés…')
+                    def read_image():
+                        try:
+                            from vision import scan
+                            result=dict(data=scan(path))
+                        except Exception:
+                            result=dict(status='No se pudo analizar el PNG. Usa una imagen de hasta 10 MB y 12,5 megapíxeles.')
+                        GLib.idle_add(lambda:self.send(kind='vision',token=token,**result))
+                    Thread(target=read_image,daemon=True).start()
+            elif op=='import':
+                path=self.choose(False)
+                if path:
+                    if path.stat().st_size>6000000:raise ValueError()
+                    self.send(kind='import',text=path.read_text(encoding='utf-8-sig'))
+            elif op=='export':
+                path=self.choose(True,msg['name'])
+                if path:
+                    if path.suffix not in ('.json','.macro') or path.resolve()==STATE.resolve():
+                        self.send(kind='message',text='Usa un archivo nuevo con extensión .json o .macro.')
+                        return
+                    atomic(path,msg['text'])
+                    self.send(kind='message',text='Copia exportada · '+path.name)
+        except Exception as exc:
+            if op=='play':
+                error=str(exc) if isinstance(exc,ValueError) else 'Revisa las acciones de la raid y los permisos de GNOME.'
+                self.send(kind='player',token=msg.get('token'),done=True,text=error)
+            elif op=='buffStart':self.send(kind='buffLive',token=msg.get('token'),done=True,text='Error al iniciar el asistente de cartas.')
+            elif op=='record':self.send(kind='record',token=msg.get('token'),done=True,events=[],reason='No se pudo iniciar la grabación.')
+            elif op=='save':self.send(kind='saved',good=False)
+            elif op=='load':
+                self.view.load_plain_text('No se pudo leer el proyecto guardado. Se conserva el archivo original en '+str(STATE))
+            else:self.send(kind='message',text='No se pudo completar la operación. Comprueba el formato, el tamaño y los permisos del archivo.')
+
+if __name__=='__main__':
+    os.umask(0o077)
+    raise SystemExit(Studio().run(None))

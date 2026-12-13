@@ -1,0 +1,4 @@
+Pillow>=11.2,<13
+pywebview==6.2.1
+tesserocr==2.13.0
+cryptography>=44,<50

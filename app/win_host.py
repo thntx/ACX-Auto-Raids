@@ -1,0 +1,247 @@
+"""Desktop bridge for Windows 10/11 with WebView2."""
+import json,os,queue,sys,tempfile,threading,time
+from pathlib import Path
+from threading import Thread
+from win_native import GLib,active_window,foreground_pid,u,kernel,C,W
+from recorder import Take
+from updates import Updater
+import webview
+
+HERE=Path(__file__).resolve().parent
+STATE=Path(os.environ['LOCALAPPDATA'])/'acx-auto-raids'/'projects.json'
+inbox=queue.Queue()
+closing=threading.Event()
+
+class Bridge:
+    def post(self,message):
+        if isinstance(message,str) and len(message)<=36_000_000:
+            inbox.put(message)
+
+class Keys:
+    target=None
+    def configure(self,name):
+        self.keys={'classic':(119,120,123,114),'other':(116,117,115,114)}.get(name,())
+        self.before=None
+    def poll(self):
+        down={key for key in self.keys if u.GetAsyncKeyState(key)&0x8000}
+        prev,self.before=self.before,down
+        if prev is None or len(down)!=1 or not down-prev:return
+        if any(u.GetAsyncKeyState(k)&0x8000 for k in (16,17,18,91,92)):return
+        if foreground_pid()[1]!=os.getpid() and not active_window():return
+        return ('record','play','pause','skip')[self.keys.index(next(iter(down)))]
+
+def atomic(path,text):
+    path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+    fd,name=tempfile.mkstemp(prefix='.raid-',dir=path.parent)
+    try:
+        with os.fdopen(fd,'w',encoding='utf-8') as out:
+            out.write(text)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(name,path)
+    finally:
+        Path(name).unlink(missing_ok=True)
+
+
+
+class PlayerWindow:
+    def __init__(self,window):
+        self.window=window
+        self.take=self.card_session=self.target=self.player=self.access=None
+        self.shortcuts=Keys()
+        self.shortcuts.configure('off')
+        self.updater=Updater(self.send)
+    def send(self,**msg):
+        if not closing.is_set():self.window.run_js('receive('+json.dumps(msg,ensure_ascii=True)+');')
+    def choose(self,save,name=None,png=False):
+        if self.busy():return
+        if save:paths=self.window.create_file_dialog(webview.FileDialog.SAVE,save_filename=Path(name).name)
+        else:
+            kinds=('PNG (*.png)',) if png else ('Proyecto (*.json;*.macro)',)
+            paths=self.window.create_file_dialog(webview.FileDialog.OPEN,file_types=kinds)
+        if paths:return Path(paths if isinstance(paths,str) else paths[0])
+
+    def busy(self):
+        return bool((self.take and not self.take.done) or
+                    (self.player and self.player.thread.is_alive()))
+
+    def shortcut(self,action):
+        if action=='unavailable':
+            self.send(kind='message',text='Atajos en Sober no disponibles. Revisa la extensión y el teclado.')
+            return
+        if getattr(self,'choosing',False):return
+        if self.take and not self.take.done:
+            if action=='record':self.take.finish('Toma detenida con el atajo de grabación.')
+            elif action=='skip':self.take.mark()
+            return
+        if self.player and self.player.thread.is_alive():
+            if action=='play':self.player.stop.set()
+            elif action=='pause':self.player.toggle_pause()
+            elif action=='skip':self.player.skip_zone.set()
+            return
+        if self.card_session and self.card_session.thread.is_alive():
+            if action=='play':self.card_session.stop.set()
+            return
+        self.send(kind='shortcut',action=action)
+
+    def message(self,msg):
+        op=msg.get('op')
+        try:
+            if op=='load':
+                self.send(kind='load',value=json.loads(STATE.read_text(encoding='utf-8')) if STATE.exists() else None)
+                self.updater.request('check')
+            elif op=='updates':
+                if self.busy() or (self.card_session and self.card_session.thread.is_alive()):
+                    self.send(kind='message',text='Termina la sesión antes de actualizar.')
+                    return
+                self.updater.request(msg.get('action'))
+            elif op=='save':
+                text=json.dumps(msg['db'],ensure_ascii=False,separators=(',',':'))
+                if len(text)>35000000:raise ValueError()
+                if STATE.exists():atomic(STATE.with_suffix('.previous.json'),STATE.read_text(encoding='utf-8'))
+                atomic(STATE,text)
+                self.send(kind='saved',good=True)
+            elif op=='resetWindow':
+                self.target=self.shortcuts.target=None
+            elif op=='pickWindow' and not self.busy():
+                self.send(kind='message',text='Esta edición usa Roblox.')
+            elif op=='shortcuts':
+                if os.getenv('RAID_TEST_ISOLATED')!='1':self.shortcuts.configure(msg.get('preset','classic'))
+            elif op=='forgetAccess':
+                if self.busy() or (self.card_session and self.card_session.thread.is_alive()):
+                    self.send(kind='message',text='Detén la reproducción antes de desconectar GNOME.')
+                    return
+                return
+                self.send(kind='message',text='Permiso olvidado. GNOME lo pedirá la próxima vez.')
+            elif op=='play':
+                from playback import Playback
+                if self.busy() or (self.card_session and self.card_session.thread.is_alive()):
+                    self.send(kind='player',token=msg['token'],done=True,text='Termina primero la otra sesión.')
+                    return
+                self.player=Playback(msg,self.send,self.target if msg.get("mode")=="macro" else None,
+                                     victories_path=STATE.with_name('victorias.json'))
+                self.player.access=self.access
+                self.player.thread.start()
+            elif op in ('stopPlay','pausePlay'):
+                if self.player and self.player.token==msg['token']:
+                    if op=='stopPlay':self.player.stop.set()
+                    else:self.player.toggle_pause()
+            elif op=='record':
+                if self.busy() or (self.card_session and self.card_session.thread.is_alive()):
+                    self.send(kind='record',token=msg['token'],done=True,events=[],reason='Termina primero la otra sesión.')
+                    return
+                self.take=Take(msg['token'],self.send,self.target)
+                self.take.stage=msg.get('stage') is True
+                self.take.shared=msg.get('shared') is True
+            elif op=='stop' and self.take and self.take.token==msg['token']:
+                self.take.finish('Grabación detenida.')
+            elif op=='zonePng':
+                path=self.choose(False,png=True)
+                if path:
+                    from PIL import Image
+                    from zones import read_hud
+                    text='No se distinguen los tres indicadores superiores. Prueba con la ventana de juego completa.'
+                    try:
+                        if path.stat().st_size>10000000:raise ValueError()
+                        with Image.open(path,formats=('PNG',)) as frame:
+                            if frame.width*frame.height>12500000:raise ValueError()
+                            value=read_hud(frame.convert('RGB'))
+                        if value:text='Sala %d/%d · Enemigos restantes · %d'%value
+                    except Exception:text='Usa un PNG de hasta 10 MB y 12,5 megapíxeles.'
+                    self.send(kind='zoneRead',text=text)
+            elif op=='buffPng':
+                path=self.choose(False,png=True)
+                if path:
+                    token=msg['token']
+                    self.send(kind='buffPng',token=token,text='Buscando las cartas…')
+                    def read_cards():
+                        from buffs import inspect_png
+                        try:
+                            result=inspect_png(path,msg['count'],msg['order'])
+                            text='Lectura de la captura. No se ha pulsado nada.' if result else 'No se distingue la fila completa. Usa un PNG de toda el área del juego con los títulos en inglés visibles.'
+                        except Exception:
+                            text='No se pudo analizar la captura.';result=None
+                        GLib.idle_add(lambda:self.send(kind='buffPng',token=token,text=text,result=result))
+                    Thread(target=read_cards,daemon=True).start()
+            elif op=='buffStart':
+                from card_session import CardSession
+                if self.card_session and self.card_session.thread.is_alive():
+                    self.send(kind='buffLive',token=msg['token'],done=True,text='La sesión anterior aún se está cerrando.')
+                    return
+                if self.busy():
+                    self.send(kind='buffLive',token=msg['token'],done=True,text='Termina primero la grabación o la reproducción.')
+                    return
+                self.card_session=CardSession(msg['token'],msg['mode'],msg['order'],self.send)
+                self.card_session.access=self.access
+                self.card_session.thread.start()
+            elif op=='buffStop':
+                if self.card_session and self.card_session.token==msg['token']:
+                    self.card_session.stop.set()
+            elif op=='vision':
+                path=self.choose(False,png=True)
+                if path:
+                    token=msg['token']
+                    self.send(kind='vision',token=token,status='Leyendo el texto en inglés…')
+                    def read_image():
+                        try:
+                            from vision import scan
+                            result=dict(data=scan(path))
+                        except Exception:
+                            result=dict(status='No se pudo analizar el PNG. Usa una imagen de hasta 10 MB y 12,5 megapíxeles.')
+                        GLib.idle_add(lambda:self.send(kind='vision',token=token,**result))
+                    Thread(target=read_image,daemon=True).start()
+            elif op=='import':
+                path=self.choose(False)
+                if path:
+                    if path.stat().st_size>6000000:raise ValueError()
+                    self.send(kind='import',text=path.read_text(encoding='utf-8-sig'))
+            elif op=='export':
+                path=self.choose(True,msg['name'])
+                if path:
+                    if path.suffix not in ('.json','.macro') or path.resolve()==STATE.resolve():
+                        self.send(kind='message',text='Usa un archivo nuevo con extensión .json o .macro.')
+                        return
+                    atomic(path,msg['text'])
+                    self.send(kind='message',text='Copia exportada · '+path.name)
+        except Exception as exc:
+            if op=='play':
+                error=str(exc) if isinstance(exc,ValueError) else 'Revisa las acciones de la raid y el foco de Roblox.'
+                self.send(kind='player',token=msg.get('token'),done=True,text=error)
+            elif op=='buffStart':self.send(kind='buffLive',token=msg.get('token'),done=True,text='Error al iniciar el asistente de cartas.')
+            elif op=='record':self.send(kind='record',token=msg.get('token'),done=True,events=[],reason='No se pudo iniciar la grabación.')
+            elif op=='save':self.send(kind='saved',good=False)
+            elif op=='load':
+                self.send(kind='message',text='No se pudo leer el proyecto guardado. Se conserva el archivo original en '+str(STATE))
+            else:self.send(kind='message',text='No se pudo completar la operación. Comprueba el formato, el tamaño y los permisos del archivo.')
+
+
+
+    def serve(self):
+        try:
+            while not closing.is_set():
+                try:raw=inbox.get(timeout=.009)
+                except queue.Empty:raw=None
+                if raw:
+                    msg=json.loads(raw)
+                    self.message(msg)
+                action=self.shortcuts.poll()
+                if action:self.shortcut(action)
+                if self.take and not self.take.done:self.take.tick()
+        finally:
+            if self.take:self.take.finish('Cerrar',False)
+            for worker in (self.card_session,self.player):
+                if worker and worker.thread.is_alive():
+                    worker.stop.set()
+                    worker.thread.join(3)
+
+def main():
+    kernel.CreateMutexW.restype=W.HANDLE
+    mutex=kernel.CreateMutexW(None,False,'Local\\ACXAutoRaidsCurse')
+    if not mutex or C.get_last_error()==183:return
+    html=(HERE/'Curse.html').read_text(encoding='utf-8').replace('<html lang="es">','<html lang="es" data-host="windows">',1)
+    window=webview.create_window('ACX Auto Raids · Curse',html=html,js_api=Bridge(),width=1160,height=800,min_size=(670,510))
+    bridge=PlayerWindow(window)
+    window.events.closed+=closing.set
+    webview.start(bridge.serve,gui='edgechromium',private_mode=True)
+
+if __name__=='__main__':main()

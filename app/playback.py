@@ -1,0 +1,623 @@
+"""Timed playback of a validated project snapshot, with a single GNOME session."""
+import time
+import threading
+from card_session import GLib
+from recorder import GAME_KEYS, BUTTONS
+from geometry import is_game, valid_rect, project
+from recovery import RaidRecovery, TimedOut
+from labels import finished_stage, team_panel
+from zones import watch, PointGate, ClearGate, read_hud
+from buffs import UNKNOWN, bounds, inspect_cards
+from card_session import Desktop, CardSession, Stop, V, RD
+
+MOUSE={name:code for code,name in BUTTONS.items()}
+LIMIT=86400_000_000
+
+
+def validate(parts):
+    if not isinstance(parts,list) or not 1<=len(parts)<=6:
+        raise ValueError('Número de tramos no válido.')
+    total=0
+    keyboard=pointer=video=False
+    for part in parts:
+        events=part['events']
+        if part.get('sourceRect') is not None and not valid_rect(part['sourceRect']):
+            raise ValueError('Referencia de ventana no válida.')
+        if not isinstance(events,list) or len(events)>65000:raise ValueError('Tramo demasiado largo.')
+        duration=part['duration']
+        if type(duration)!=int or duration<0 or type(part['cards'])!=bool:raise ValueError('Tiempo no válido.')
+        for key in ('stageStops','finalClear','bossClear'):
+            if type(part.get(key,False))!=bool:raise ValueError('Espera de combate no válida.')
+        if part.get('bossClear') and (part['cards'] or part.get('zones') or part.get('finalClear') or part.get('stageStops')):
+            raise ValueError('El jefe necesita un tramo aparte.')
+        video |= bool(part['cards'] or part.get('zones') is True or part.get('bossClear') or part.get('finalClear'))
+        total+=duration
+        held=set()
+        prev=0
+        for e in events:
+            t,op,*args=e
+            if type(t)!=int or not prev<=t<=duration:raise ValueError('Tiempo de acción no válido.')
+            prev=t
+            if op in ('KP','KR'):
+                if len(args)!=1 or type(args[0])!=int or args[0] not in GAME_KEYS:
+                    raise ValueError('Tecla no admitida.')
+                keyboard=True
+                key=args[0]
+            elif op in ('M','P','R'):
+                if (len(args)!=(3 if op=='M' else 4) or args[0]!='abs'
+                    or any(type(v)!=int or abs(v)>65535 for v in args[1:3])):
+                    raise ValueError('Coordenadas no válidas.')
+                pointer=True
+                if op=='M':continue
+                key=MOUSE[args[3]]
+            else:raise ValueError('Acción no permitida.')
+            down=op in ('KP','P')
+            if down==(key in held):raise ValueError('Pulsación sin pareja.')
+            if down:held.add(key)
+            else:held.remove(key)
+        if held:raise ValueError('Falta soltar un control.')
+        marks=part.get('points')
+        if part.get('stageStops') and (not isinstance(marks,list) or len(marks)!=2
+                                    or not all(type(t)==int and 0<t<prev for t in marks)):
+            raise ValueError('El recorrido requiere dos separadores entre movimientos.')
+        if marks is not None:
+            if (not isinstance(marks,list) or not events or not marks
+                or part.get('zones') is not True
+                or not all(type(t)==int and 0<=t<=prev for t in marks)
+                or sorted(set(marks))!=marks):
+                raise ValueError('Puntos de espera no válidos.')
+            mouse=set()
+            for item in timeline(events,marks):
+                if item[1]=='P':mouse.add(item[5])
+                elif item[1]=='R':mouse.discard(item[5])
+                elif item[1]=='ZONE' and mouse:raise ValueError('Hay un punto dentro de un clic.')
+    if not (keyboard or pointer) or total>LIMIT:raise ValueError('No hay acciones válidas.')
+    return keyboard,pointer or video,video
+
+
+def timeline(events,marks):
+    """A marker on an action boundary follows releases and precedes new presses."""
+    pos=0
+    for event in events:
+        while pos<len(marks) and (marks[pos]<event[0] or
+            (marks[pos]==event[0] and event[1] in ('KP','P'))):
+            yield (marks[pos],'ZONE')
+            pos+=1
+        yield event
+    for t in marks[pos:]:yield (t,'ZONE')
+
+
+def chest_span(events):
+    """Return the inclusive group of chest interactions with all controls up at its edges."""
+    use_key=any(e[1]=='KP' and e[2]==18 for e in events)
+    held=0
+    start=finish=None
+    for i,e in enumerate(events):
+        if not held:boundary=i
+        opening=(e[1]=='KP' and e[2]==18) if use_key else (e[1]=='P' and e[5]=='Left')
+        if opening:
+            if start is None:start=boundary
+            finish=None
+        if e[1] in ('KP','P'):held+=1
+        elif e[1] in ('KR','R'):held-=1
+        if start is not None and finish is None and not held:finish=i
+    return start,finish
+
+
+class Playback(CardSession):
+    def __init__(self,msg,send,window=None,*,victories_path=None):
+        self.window=window
+        super().__init__(msg['token'],msg['mode'],msg['order'],send)
+        self.parts=msg['parts']
+        self.keyboard,self.pointer,self.video=validate(self.parts)
+        if msg['mode']=='macro' and self.video:raise ValueError('Una macro no analiza la pantalla.')
+        self.loop=msg.get('loop') is True
+        self.routes=3
+        self.structured=(msg.get('structured') is True and msg['mode']=='standard'
+                         and len(self.parts)==self.routes+3)
+        self.raid=RaidRecovery(self,msg.get('guard') is True,victories_path) if self.structured else None
+        if self.raid and (self.loop or self.raid.teams or self.parts[-1].get('visualEnding')):
+            self.video=self.pointer=True
+            if self.raid.teams:self.keyboard=True
+        self.paused=threading.Event()
+        self.held=[]
+        self.points=None
+        self.zone=None
+        self.zone_error=None
+        self.skip_zone=threading.Event()
+        self.watcher=None
+        self.started=False
+        self.lap=0
+        self.pending_stage=None
+        self.pending_offer=False
+        self.index=0
+        self.delay=0
+
+    def show(self,msg,*,done=False,result=None):
+        wins=self.raid.victories.label() if self.raid else None
+        def publish():
+            self.send(kind='player',token=self.token,text=msg,done=done,
+                      lap=lap,index=index,paused=paused,running=running,result=result,wins=wins)
+        lap,index,paused,running=self.lap,self.index,self.paused.is_set(),self.started
+        GLib.idle_add(publish)
+
+    def toggle_pause(self):
+        if not self.started or self.stop.is_set():return
+        if self.paused.is_set():self.paused.clear()
+        else:self.paused.set()
+
+    def run(self):
+        self.screen=None
+        reason='Reproducción detenida.'
+        try:
+            if self.raid:self.raid.wait_limit()
+            self.show('Preparando la reproducción…')
+            self.screen=self.acquire_screen(self.window,keyboard=self.keyboard,pointer=self.pointer,video=self.video)
+            self.show('Activa la ventana elegida en los próximos 30 segundos.')
+            deadline=time.monotonic()+30
+            while not self.stop.wait(.07):
+                self.screen.check()
+                self.rect=self.screen.active()
+                if self.rect:break
+                if time.monotonic()>=deadline:raise Stop('La ventana elegida no está en primer plano.')
+            self.screen.check()
+            if is_game(self.window):self.rect=list(self.rect)
+            self.preflight()
+            self.show('Ventana lista. La reproducción empieza en un segundo.')
+            self.wait_until(time.monotonic()+1)
+            self.started=True
+            if self.raid and self.video:
+                frame=self.screen.frame(self.rect)
+                chest=self.parts[-2]['events']
+                direct_chest=(self.raid.teams and self.parts[-1].get('visualEnding')
+                              and len(chest)==2 and chest[0][1:]==['KP',18]
+                              and chest[1][1:]==['KR',18])
+                if direct_chest and team_panel(frame):
+                    frame=self.raid.reveal_chest_room()
+                result=self.raid.result_at(frame)
+                if result and self.loop and self.parts[-1].get('visualEnding'):
+                    # F9 from a finished raid must not play the first route
+                    # on top of the results screen. restart rechecks the UI.
+                    self.raid.restart(result[0],initial=True)
+                elif direct_chest and read_hud(frame,allow_partial=True)==(1,1,0):
+                    if result:raise Stop('La raid ya terminó. Activa Bucle para reintentar.')
+                    self.pending_stage='chest'
+                elif self.parts[self.routes]['events'] and self.raid.live_boss(frame):
+                    self.show('Sala 1/1 · comprobando si el jefe ya está en pantalla…')
+                    self.wait_until(time.monotonic()+.2-self.delay)
+                    if not self.raid.live_boss(self.screen.frame(self.rect)):
+                        raise Stop('La sala del jefe ha cambiado. Pulsa F9 cuando se vea la sala 1/1.')
+                    self.pending_stage='boss'
+                elif self.count==2 and self.parts[0]['cards']:
+                    ready=finished_stage(frame)
+                    if ready and self.parts[ready[0]-1]['cards']:self.pending_stage=ready[0]
+                    elif not ready and self.offer_on_screen(frame):
+                        self.pending_offer=True
+                if not result:
+                    self.raid.victories.new_raid()
+            if self.raid and self.loop:self.screen.observer=self.raid.observe
+            self.play()
+            reason='Reproducción terminada.'
+        except Stop as e:reason='Reproducción detenida.' if self.stop.is_set() else str(e).replace('Asistente','Reproductor')
+        except GLib.Error as e:reason='Error de GNOME. '+e.message[:130]
+        except Exception as e:reason='No se pudo reproducir. '+str(e)[:130]
+        finally:
+            self.started=False
+            if self.screen:
+                self.release()
+                self.end_zones()
+                self.release_screen(self.screen)
+            self.show(reason,done=True)
+
+    def preflight(self):
+        if not self.pointer:return
+        _,x,y,w,h=self.rect
+        ox,oy=self.screen.origin
+        sw,sh=self.screen.size
+        if x<ox or y<oy or x+w>ox+sw or y+h>oy+sh:
+            raise Stop('Coloca toda la ventana en el monitor que has compartido.')
+        for part in self.parts:
+            if self.raid and part.get('visualEnding'):continue
+            for e in part['events']:
+                if e[1] in ('P','M','R'):self.pointer_point(part,e[3:5])
+
+    def pointer_point(self,part,point):
+        _,x,y,w,h=self.rect
+        source=part.get('sourceRect') if is_game(self.window) else None
+        if source:
+            try:return project(point,source,(x,y,w,h))
+            except ValueError as exc:raise Stop('Revisa el tamaño de referencia del tramo. '+str(exc)) from exc
+        if not (x<=point[0]<x+w and y<=point[1]<y+h):
+            raise Stop('El punto está fuera de la ventana. Revisa la referencia de la grabación.')
+        return point
+
+    def button(self,key,down):
+        if down:self.held.append(key)
+        self.screen.call(RD,'NotifyPointerButton' if key in BUTTONS else 'NotifyKeyboardKeycode',
+                         V('(oa{sv}iu)',(self.screen.session,{},key,int(down))),timeout=700)
+        if not down:self.held.remove(key)
+
+    def release(self):
+        for key in reversed(self.held.copy()):
+            try:self.button(key,False)
+            except Exception:pass
+
+    def motion(self,point,verify=False):
+        self.screen.check_focus(self.rect)
+        x,y=self.pointer_point(self.parts[self.index],point)
+        ox,oy=self.screen.origin
+        self.screen.call(RD,'NotifyPointerMotionAbsolute',
+                         V('(oa{sv}udd)',(self.screen.session,{},self.screen.node,x-ox,y-oy)),timeout=700)
+        if verify:
+            for i in range(10):
+                if self.stop.wait(.009):self.screen.check()
+                ax,ay=self.screen.track('GetPosition')
+                if abs(ax-x)<=5 and abs(ay-y)<=5:return
+            raise Stop('El cursor no llegó al punto grabado. Se canceló el clic.')
+
+    @property
+    def waiting(self):
+        return self.points.gate.current if self.points else self.zone
+
+    def start_zones(self,marked=False):
+        self.points=PointGate() if marked else None
+        finished=threading.Event()
+        self.skip_zone.clear()
+        self.seek_cards=threading.Event()
+        self.cards_ready=threading.Event()
+        self.zone_error=None
+        def report(current,reading):
+            self.zone=current
+        def task():
+            try:watch(self.screen,self.rect,self.count,finished,self.skip_zone,report,self.seek_cards,self.cards_ready,self.points)
+            except Exception as e:
+                if not finished.is_set():self.zone_error=e
+        worker=threading.Thread(target=task,daemon=True)
+        self.watcher=(finished,worker)
+        worker.start()
+
+    def end_zones(self):
+        if self.watcher:
+            ready,worker=self.watcher
+            ready.set()
+            worker.join()
+            self.watcher=None
+        self.zone=None
+        self.points=None
+
+    def marked_wait(self,t):
+        self.skip_zone.clear()
+        if not self.points.ready.is_set() and not self.held:
+            self.points.ready.wait(.35)
+        self.checkpoint()
+        if self.points.enter(time.monotonic()):
+            self.checkpoint()
+        elif self.points.sample is None:
+            self.show('No se pudo leer el contador en el punto de %.2f s. Continúa el recorrido.'%(t/1e6))
+
+    def finish_boss(self):
+        """Read the live boss room at the boundary, never latch an earlier zero."""
+        if self.held:raise Stop('Hay controles pulsados al terminar el recorrido del jefe.')
+        self.skip_zone.clear()
+        gate=ClearGate('boss')
+        first=last=None
+        previous=None
+        while True:
+            delay=self.delay
+            self.checkpoint()
+            sample=read_hud(self.screen.frame(self.rect),allow_partial=True)
+            now=time.monotonic()
+            if (delay!=self.delay or self.paused.is_set() or
+                (last is not None and now-last>1.0)):
+                gate.observe(None)
+                first=None
+            last=now
+            if self.paused.is_set():continue
+            confirmed=gate.observe(sample)
+            if sample==(1,1,0):
+                if first is None:first=now
+                if confirmed and now-first>=1.0:
+                    self.checkpoint()
+                    if delay!=self.delay:
+                        gate.observe(None)
+                        first=None
+                        continue
+                    self.show('Sala 1/1 despejada · iniciando el recorrido de cofres.')
+                    return
+                status='confirmando cero enemigos'
+            else:
+                first=None
+                status=('enemigos restantes · %d'%sample[2] if sample and sample[:2]==(1,1)
+                        and sample[2] is not None else 'esperando el contador de la sala 1/1')
+            if status!=previous:self.show('Jefe · '+status+'. Cofres bloqueados.')
+            previous=status
+            self.stop.wait(.17)
+
+    def offer_on_screen(self,frame):
+        reading=read_hud(frame,allow_partial=True)
+        if reading and (reading[:2]!=(3,3) or reading[2] not in (0,None)):return False
+        # A possible offer is enough to withhold movement. Actual clicks
+        # still require the stronger checks in the card monitor.
+        return bool(bounds(frame,self.count))
+
+    def resume_offer(self):
+        # F9 over an open offer must not replay the approach. Determine
+        # the completed stage from the HUD once the cards have closed.
+        def active():
+            self.checkpoint()
+            return True
+        self.monitor(self.screen,self.rect,during=active,advance=False)
+        self.show('Cartas cerradas · comprobando la etapa que acaba de terminar…')
+        def stage(im):
+            found=finished_stage(im)
+            if found:return (found[0],*found[1][1:])
+        return self.raid.find(stage,'la etapa completada después de las cartas',12)[0]
+
+    def wait_clear(self,kind):
+        """Own the video stream here. No timer expiry releases a combat gate."""
+        gate=ClearGate(kind)
+        self.skip_zone.clear()
+        numbered=kind in (1,2)
+        first=None
+        if numbered:
+            # Decide before releasing a held key or extending the movement clock.
+            # An unrelated or unreadable room must not arm this separator.
+            while True:
+                first=read_hud(self.screen.frame(self.rect),allow_partial=True)
+                if not self.paused.is_set():break
+                self.checkpoint()
+            if not gate.applies(first):return
+        before=time.monotonic()
+        old_delay=self.delay
+        held=self.held.copy()
+        self.release()
+        if self.held:raise Stop('No se pudieron soltar todos los controles.')
+        title=('Final de etapa · esperando a que se despeje la sala' if kind=='final' else
+               'Zona %d · esperando a que se despeje la sala'%kind)
+        previous=None
+        last_offer=None
+        while True:
+            self.checkpoint()
+            if self.skip_zone.is_set():break
+            if first is not None:
+                reading,first=first,None
+            else:
+                frame=self.screen.frame(self.rect)
+                reading=read_hud(frame,allow_partial=numbered)
+            offer=None
+            if reading is None and (kind=='final' or numbered):
+                # The offer can replace the HUD before the second zero frame.
+                # This is read-only. Only monitor() can click after clearance.
+                row=inspect_cards(frame,self.count,self.order,recover=bool(self.raid and time.monotonic()-before>2))
+                if row and (row.get('partial') or any(c['name']!=UNKNOWN for c in row['cards'])):
+                    offer=tuple(c['name'] for c in row['cards'])
+            if self.paused.is_set():
+                gate=ClearGate(kind)
+                previous=last_offer=None
+                continue
+            if numbered and offer and offer==last_offer:
+                self.delay=old_delay+time.monotonic()-before
+                self.show('Cartas confirmadas. Final del recorrido.')
+                return True
+            last_offer=offer
+            if gate.observe(reading,offer):break
+            if reading and reading[1]>1:
+                state='Sala %d/%d'%reading[:2]
+                state+=' · Quedan %d'%reading[2] if reading[2] is not None else ' · Leyendo enemigos'
+            else:
+                state='Comprobando los indicadores'
+            status=title+' · '+state+'. F3 para omitir.'
+            if status!=previous:self.show(status)
+            previous=status
+            self.stop.wait(.15)
+        self.skip_zone.clear()
+        self.checkpoint()
+        for key in held:
+            self.screen.check_focus(self.rect)
+            self.button(key,True)
+        # Combat extends the route without consuming any of the movement or
+        # card budget. Include any manual pause exactly once.
+        self.delay=old_delay+(time.monotonic()-before)
+        self.show('Reproducción reanudada.')
+
+    def checkpoint(self):
+        self.screen.check_focus(self.rect)
+        if self.zone_error:raise self.zone_error
+        if not self.paused.is_set() and not self.waiting:
+            if self.raid and self.started:self.raid.poll()
+            return
+        before=time.monotonic()
+        down=self.held.copy()
+        self.release()
+        if self.held:raise Stop('No se pudieron soltar todos los controles.')
+        previous=None
+        while self.paused.is_set() or self.waiting:
+            zone=self.waiting
+            state=(self.paused.is_set(),zone)
+            if state!=previous:
+                if state[0]:self.show('En pausa. Los controles están sueltos.')
+                elif zone:self.show('Sala %d/%d · esperando a que no queden enemigos. F3 para omitir.'%zone)
+                previous=state
+            if self.zone_error:raise self.zone_error
+            self.stop.wait(.04)
+            self.screen.check_focus(self.rect)
+        if self.raid:self.raid.poll()
+        if any(k in BUTTONS for k in down):
+            self.motion(self.last_point,True)
+        for key in down:
+            self.screen.check_focus(self.rect)
+            self.button(key,True)
+        self.delay+=time.monotonic()-before
+        self.show('Reproducción reanudada.')
+
+    def wait_until(self,end):
+        while True:
+            self.checkpoint()
+            left=end+self.delay-time.monotonic()
+            if left<=0:return
+            self.stop.wait(min(left,.055))
+
+    def event(self,e):
+        op=e[1]
+        if op in ('KP','KR'):
+            if (e[2]==18 and self.raid and self.raid.teams
+                    and self.index==self.routes+1):
+                if op=='KP':
+                    before=time.monotonic()-self.delay
+                    ready=self.raid.chest_ready()
+                    self.delay=time.monotonic()-before
+                    if not ready:return
+                    self.screen.check_focus(self.rect)
+                elif 18 not in self.held:return
+            self.button(e[2],op=='KP')
+        else:
+            self.last_point=e[3:5]
+            previous=tuple(self.rect)
+            self.motion(self.last_point,op=='P')
+            if op!='M':
+                self.checkpoint()
+                if previous!=tuple(self.rect):
+                    previous=tuple(self.rect)
+                    self.motion(self.last_point,op=='P')
+                    self.screen.check_focus(self.rect)
+                    if previous!=tuple(self.rect):raise Stop('La ventana sigue moviéndose. Se canceló el clic.')
+                self.button(MOUSE[e[5]],op=='P')
+
+    def play(self):
+        # A timeout invalidates the entire timeline, including pending key
+        # releases, card selections and the room watcher. Never resume mid-route.
+        while True:
+            try:
+                return self.play_runs()
+            except TimedOut:
+                self.release()
+                self.end_zones()
+                if self.held:raise Stop('No se pudieron soltar todos los controles.')
+                if not self.raid or not self.loop:raise Stop('Se agotó el tiempo.')
+                self.skip_zone.clear()
+                self.zone_error=None
+                self.delay=0
+                self.raid.restart('timeout')
+
+    def chest_step(self,opening=False,final=False):
+        # Freeze the recording during visual checks as well as team changes.
+        # Never stretch a key press or replay a burst of overdue input.
+        if self.held:raise Stop('Hay controles pulsados al comprobar el cofre.')
+        before=time.monotonic()-self.delay
+        completed=False
+        if opening:
+            self.raid.equip(4)
+            if self.raid.slot!=4:raise Stop('No se confirmó la posición 4. Cofre bloqueado.')
+        else:
+            completed=self.raid.loot_result(final)
+            if final or completed:
+                self.raid.restore_combat()
+                if self.raid.slot!=1:raise Stop('No se confirmó la posición 1. Ending bloqueado.')
+        self.delay=time.monotonic()-before
+        self.checkpoint()
+        return completed
+
+    def play_runs(self):
+        while True:
+            self.lap+=1
+            self.delay=0
+            start=0
+            if self.lap==1 and self.pending_offer:
+                self.pending_stage=self.resume_offer()
+            if self.lap==1 and self.pending_stage=='chest':
+                self.index=self.routes
+                self.finish_boss()
+                start=self.routes+1
+            elif self.lap==1 and self.pending_stage=='boss':
+                start=self.routes
+            elif self.lap==1 and self.pending_stage:
+                start=self.pending_stage
+                self.index=start-1
+                self.raid.resume_stage(start)
+            lap_start=time.monotonic()-self.delay
+            base=lap_start
+            for self.index,part in enumerate(self.parts[start:],start):
+                events=part['events']
+                marks=part.get('points') or []
+                sequence=list(timeline(events,marks)) if marks else events
+                first_use=last_use=None
+                attempted=False
+                if self.raid and self.index==self.routes+1 and self.raid.teams:
+                    first_use,last_use=chest_span(sequence)
+                if self.raid and self.index==self.routes+2:
+                    if part.get('visualEnding'):
+                        # The original presses remain editable. They are never
+                        # replayed on an unknown result screen or on Next Tier.
+                        self.show('Ending · esperando el resultado de la raid…')
+                        first=next(e[0] for e in events if e[1]=='P')
+                        self.wait_until(base+first/1e6)
+                        reason=self.raid.wait_result() if self.loop else 'completed'
+                        tail=(part['duration']-events[-1][0])/1e6
+                        self.raid.restart(reason,tail=tail if reason=='completed' else 0)
+                        continue
+                self.show('Jefe · ejecutando el recorrido grabado.' if self.index==self.routes and self.raid else 'Reproduciendo…')
+                separate=part.get('stageStops')
+                zone=0
+                early_cards=False
+                if part.get('zones') is True and not separate:self.start_zones(marked=bool(marks))
+                for step,e in enumerate(sequence):
+                    self.wait_until(base+e[0]/1e6)
+                    if step==first_use:self.chest_step(opening=True)
+                    if e[1]=='ZONE':
+                        zone+=1
+                        if separate:
+                            early_cards=self.wait_clear(zone)
+                            if early_cards:break
+                        else:self.marked_wait(e[0])
+                    else:self.event(e)
+                    if first_use is not None and first_use<=step<=last_use:
+                        if (e[1]=='KR' and e[2]==18) or (e[1]=='R' and e[5]=='Left'):
+                            attempted=True
+                        # Check at a rest between groups, never inside a rapid
+                        # series of E presses or a held movement.
+                        final_use=step==last_use
+                        if final_use or (attempted and not self.held and
+                            not (sequence[step+1][1]=='KP' and sequence[step+1][2]==18)):
+                            attempted=False
+                            if self.chest_step(final=final_use):break
+                final=separate or part.get('finalClear')
+                if marks or final:self.end_zones()
+                if final and not early_cards:self.wait_clear('final')
+                end=base+part['duration']/1e6
+                if early_cards:end-=max(0,events[-1][0]-e[0])/1e6
+                if self.watcher:
+                    # Keep watching the last zone through the planned wait.
+                    # Only one consumer reads PipeWire at a time.
+                    if part['cards']:self.seek_cards.set()
+                    while not self.cards_ready.is_set():
+                        self.checkpoint()
+                        left=end+self.delay-time.monotonic()
+                        if left<=0:break
+                        self.stop.wait(min(left,.048))
+                    self.end_zones()
+                if part['cards']:
+                    if final:
+                        # Even a new recording with a zero tail needs a card window.
+                        end=max(end,base+(e[0] if early_cards else events[-1][0])/1e6+3)
+                    def in_window():
+                        self.checkpoint()
+                        return bool(self.raid and final) or time.monotonic()<end+self.delay
+                    if in_window():
+                        boss=self.index==self.routes-1
+                        target=('Fight Boss' if boss else 'Next Stage') if self.raid else None
+                        self.monitor(self.screen,self.rect,during=in_window,
+                                     advance=not (self.count==3 and self.index==0),expected=target)
+                        if self.raid and final:
+                            self.raid.wait_start(boss=boss)
+                            # The next room is already active. The recorded
+                            # card interval is only for fixed playback.
+                            end=time.monotonic()-self.delay
+                if part.get('bossClear'):
+                    remaining=end+self.delay-time.monotonic()
+                    if remaining>.1:
+                        self.show('Jefe · pausa grabada de %.2f s antes de leer el contador.'%remaining)
+                self.wait_until(end)
+                if part.get('bossClear'):self.finish_boss()
+                base=max(end,time.monotonic()-self.delay)
+            if not self.loop:return
+            self.wait_until(lap_start+.1)
