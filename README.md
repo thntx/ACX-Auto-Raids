@@ -22,7 +22,7 @@ En Windows se comprueba que Roblox está bajo el cursor y se envían juntas la p
 
 ### Comprobar la captura de Windows
 
-Si el cursor no se mueve durante la primera elección, detén la reproducción con **F9**. Pulsa **Comprobar pantalla** junto a **Mejor buff** y luego **Comprobar**. Vuelve a Roblox en los siguientes 30 segundos, con las cartas visibles. Espera unos segundos y vuelve a la aplicación. La prueba muestra una vista previa del área del juego, el tamaño capturado y los títulos que puede reconocer. No envía controles ni guarda imágenes en disco.
+Si el cursor no se mueve durante la primera elección, detén la reproducción con **F9**. Pulsa el lápiz junto al nombre de la raid, elige **Comprobar pantalla** y luego **Comprobar**. Vuelve a Roblox en los siguientes 30 segundos, con las cartas visibles. Espera unos segundos y vuelve a la aplicación. La prueba muestra una vista previa del área del juego, el tamaño capturado y los títulos que puede reconocer. No envía controles ni guarda imágenes en disco.
 
 Si la imagen sale negra, coloca Roblox en modo ventana y deja toda la ventana visible. Si la imagen es correcta y se reconocen las cartas, cierra la prueba, vuelve al juego y pulsa **F9** para retomar la elección.
 
@@ -53,7 +53,7 @@ python3 -m venv --system-site-packages .venv
 .venv/bin/python "ACX Auto Raids.py"
 ```
 
-Abre la aplicación con el lanzador de Python. El archivo HTML solo permite editar y previsualizar en el navegador.
+Abre la aplicación con el lanzador de Python. El archivo HTML permite editar en el navegador y previsualizar las macros normales.
 
 ## Primera partida
 
@@ -64,31 +64,35 @@ Abre la aplicación con el lanzador de Python. El archivo HTML solo permite edit
 
 ### Cofres
 
-Graba la **E** del primer cofre en **Cofres**. El reproductor espera a que se despeje la sala del jefe y equipa CHEST. Reproduce la **E** grabada aunque el aviso esté tapado. Si el cofre está fuera de alcance, espera su apertura automática y cierra la recompensa con un clic en una zona libre. Para volver a RAID exige un resultado con **Retry**. Si no puede verificarlo, se detiene y conserva CHEST. Comprueba el equipo antes de reiniciar manualmente.
+En **Jefe**, graba solo el acercamiento. Todas las raids usan la apertura de cofres y el final de Curse. Cuando se despeja la sala del jefe, el reproductor equipa CHEST y pulsa **E** aunque el aviso esté tapado. Si el cofre está fuera de alcance, espera su apertura automática y cierra la recompensa con un clic en una zona libre. Para volver a RAID exige un resultado con **Retry**. Si no puede verificarlo, se detiene y conserva CHEST. Comprueba el equipo antes de reiniciar manualmente.
 
 **Key Chest** se activa por separado para cada raid y empieza desactivado. Cada apertura consume **una Raid Key**. Deja que el programa gestione el segundo cofre sin grabar sus teclas.
 
 Tras la primera E y el cierre de la recompensa, el reproductor pulsa **H** y busca **Raid Key** en la cuadrícula visible de **Inventory**. No escribe en el buscador ni desplaza la lista. Si no ve la llave, omite el segundo cofre. Si la reconoce, cierra el inventario con H, mantiene **A** durante 0,25 segundos y pulsa **E** una sola vez aunque el aviso esté tapado. Si ya está abierto el panel final o si la primera recompensa tarda más de 15 segundos en aparecer, se omite el intento de gastar la llave.
 
-Con el panel **Raid Completed** abierto, la aplicación hace un clic en una zona libre, abre **Champions** con **C**, vuelve al equipo RAID y cierra el menú. En bucle, comprueba de nuevo el panel y elige **Retry** entre **Return** y **Next Tier**. También puedes pulsar F9 desde ese panel después de abrir los cofres a mano.
+Con el panel **Raid Completed** abierto, la aplicación hace un clic en una zona libre, abre **Champions** con **C**, vuelve al equipo RAID y cierra el menú. Comprueba de nuevo el panel y elige **Retry** entre **Return** y **Next Tier**. También puedes pulsar F9 desde ese panel después de abrir los cofres a mano.
 
 ### Retomar Holiday con F9
 
-Con **Mejor buff** activo, puedes pulsar **F9** con las tres cartas abiertas, al entrar en la sala 5 o delante de **Fight Boss**. El reproductor comprueba dos veces la pantalla antes de avanzar. Si ya no quedan enemigos en la sala 4 o 9, espera la elección de cartas o el cambio de pantalla. Después de pulsar **Fight Boss**, espera a ver al jefe vivo en **1/1** antes de iniciar su recorrido.
+Puedes pulsar **F9** con las tres cartas abiertas, al entrar en la sala 5 o delante de **Fight Boss**. El reproductor comprueba dos veces la pantalla antes de avanzar. Si ya no quedan enemigos en la sala 4 o 9, espera la elección de cartas o el cambio de pantalla. Después de pulsar **Fight Boss**, espera a ver al jefe vivo en **1/1** antes de iniciar su recorrido.
 
-Para retomar desde otra sala intermedia, en **Puntos de espera** asigna al final de la sala anterior un único punto con su número y **0 enemigos**, entre dos movimientos. Por ejemplo, para empezar en la sala 6 marca el final de la 5. Las paradas con enemigos restantes sirven para esperar dentro de la sala. Si falta una referencia clara, se detiene y te indica qué punto revisar. El contador identifica la sala, pero no la posición del personaje dentro de ella.
+Para retomar desde otra sala intermedia, pulsa el límite de un separador y asigna al final de la sala anterior un único punto con su número y **0 enemigos**, entre dos movimientos. Por ejemplo, para empezar en la sala 6 marca el final de la 5. Las paradas con enemigos restantes sirven para esperar dentro de la sala. Si falta una referencia clara, se detiene y te indica qué punto revisar. El contador identifica la sala, pero no la posición del personaje dentro de ella.
 
 La reanudación solo afecta a la primera vuelta. Después de **Retry** se usa el recorrido completo.
 
-### Puntos de espera en Holiday
+### Ritmo y separadores
 
-En **Puntos de espera → Solo en puntos** puedes elegir la sala de cada parada y el número máximo de enemigos para seguir. El valor 0 espera a que se vacíe la sala. Los valores positivos sirven para una parada intermedia antes de avanzar hacia otro grupo. Se necesitan dos lecturas seguidas dentro del límite o dos lecturas de una sala posterior. En el segundo tramo se reconoce tanto el contador continuo de nueve salas como la numeración local de cinco salas.
+**Pausa** ajusta el intervalo común de los movimientos de cada raid. Por defecto es de **0,1 s**. El primer movimiento comienza de inmediato. Se conservan las duraciones de las pulsaciones, las combinaciones y los gestos del ratón. También puedes volver a **Usar las pausas de la grabación**. El tiempo de cabecera es la duración base y puede variar con el combate. Durante la reproducción se muestran los últimos tiempos medidos de enemigos, equipo, cartas y botones.
 
-Una parada con un límite positivo se reanuda si pasan 4 segundos sin poder leer el contador, 12 segundos sin progreso o 60 segundos en total. Estos tiempos no se aplican al final del recorrido ni a la comprobación del jefe. Los proyectos sin ajustes de sala conservan sus esperas anteriores.
+En **Recorrido ×3** hay dos separadores compartidos por las tres etapas. En Holiday puedes añadir y quitar separadores con las banderas de la lista. Arrástralos para moverlos y pulsa el número de enemigos para ajustarlo. En Holiday puedes elegir una sala concreta o la sala actual. En el segundo tramo se reconoce tanto el contador continuo de nueve salas como la numeración local de cinco salas.
+
+Cada separador sustituye la pausa común. El valor inicial de **0 enemigos** espera a que la zona quede vacía. Con **3**, por ejemplo, se avanza al confirmar dos lecturas de tres enemigos o menos. Una zona ya superada se omite. Si el contador no se puede leer durante la espera, puedes saltarla manualmente con **F3**. El final del recorrido sigue exigiendo que la sala esté despejada o que se confirmen las cartas.
+
+La repetición de las raids, el ajuste a la ventana y la selección de cartas son automáticos. Para cambiar el orden de los beneficios, pulsa el lápiz junto al nombre de la raid y elige **Prioridad de cartas**. Las macros normales mantienen sus propios tiempos, la vista previa y la opción de bucle.
 
 ### Reintentos y límites
 
-Deja **Ending** vacío para que se gestione el reintento al grabar la E del cofre. En bucle, se reconocen **Out of Time** y **Raid Completed**. Tras pulsar **Retry**, se confirma el diálogo si aparece. Si el juego entra directamente en la sala inicial, se verifican dos veces los contadores antes de moverse. Si la partida quedó en **Retry Raid**, F9 puede reanudar desde el diálogo.
+El programa reconoce **Out of Time** y **Raid Completed**. Tras pulsar **Retry**, confirma el diálogo si aparece. Si el juego entra directamente en la sala inicial, verifica dos veces los contadores antes de moverse. Si la partida quedó en **Retry Raid**, F9 puede reanudar desde el diálogo.
 
 Las raids estándar comparten el límite de **15 victorias por hora local**. Al alcanzarlo, la aplicación espera hasta la hora en punto antes del siguiente Retry. Holiday se detiene al llegar a **25 victorias al día** y no tiene límite horario. Las derrotas no suman.
 

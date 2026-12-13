@@ -47,7 +47,7 @@ class Holiday(unittest.TestCase):
                       {'500000':[6,2]},{'500000':[3,100]},[1,2]]:
             with self.assertRaises(ValueError):validate(rules)
 
-    def test_stalled_partial_can_move_but_full_wait_does_not_expire(self):
+    def test_both_partial_and_full_waits_need_confirmed_readings(self):
         for limit in [0,3]:
             clock=[0.]
             def wait(t):
@@ -61,7 +61,7 @@ class Holiday(unittest.TestCase):
             with patch.multiple(playback,time=SimpleNamespace(monotonic=lambda:clock[0]),
                                 read_hud=hud,offer_header=lambda _:False):
                 playback.Playback.wait_clear(player,'point',[2,limit])
-            self.assertAlmostEqual(clock[0],12 if limit else 16.15,delta=.2)
+            self.assertAlmostEqual(clock[0],16.15,delta=.2)
             self.assertAlmostEqual(player.delay,clock[0])
 
 

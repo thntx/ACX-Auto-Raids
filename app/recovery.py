@@ -110,6 +110,7 @@ class RaidRecovery:
                             same_button(current,read(new)))
                 try:
                     if p.screen.click(p.rect,frame.size,current[1:],verify):
+                        if hasattr(p,'measure'):p.measure('button',time.monotonic()-p.delay+seconds-until)
                         diag.event('vision.clicked',target=description,match=current)
                         return current
                 except PointerMiss as exc:
@@ -176,6 +177,7 @@ class RaidRecovery:
     def equip(self,slot):
         if not self.teams:return
         p=self.player
+        started=time.monotonic()-p.delay
         label='la posición '+str(slot)+' de Teams'
         p.show('Teams · seleccionando la posición '+str(slot)+(' para abrir el cofre…' if slot==self.chest_slot else ' para continuar…'))
         def view(im):return self.team_view(im,slot)
@@ -221,6 +223,7 @@ class RaidRecovery:
             state=view(im)
             return state if state and state[0]=='Game' else None
         self.find(back,'la vuelta al juego después de '+label,10,stable=.45)
+        if hasattr(p,'measure'):p.measure('team',time.monotonic()-p.delay-started)
         p.show('Teams · posición '+str(slot)+' equipada.')
 
     def tap(self,key,seconds=.09):

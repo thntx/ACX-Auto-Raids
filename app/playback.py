@@ -61,6 +61,11 @@ def validate(parts):
         if part.get('stageStops') and (not isinstance(marks,list) or len(marks)!=2
                                     or not all(type(t)==int and 0<t<prev for t in marks)):
             raise ValueError('El recorrido requiere dos separadores entre movimientos.')
+        if 'zoneLimits' in part:
+            limits=part['zoneLimits']
+            if (not part.get('stageStops') or not isinstance(limits,list) or len(limits)!=2 or
+                    any(type(n)!=int or not 0<=n<=99 for n in limits)):
+                raise ValueError('Revisa los límites de las dos zonas.')
         if marks is not None:
             if (not isinstance(marks,list) or not events or not marks
                 or part.get('zones') is not True
@@ -81,7 +86,7 @@ def validate(parts):
             for t,rule in rules.items():
                 if (t not in keys or type(rule)!=list or len(rule)!=2
                     or any(type(n)!=int for n in rule) or not 0<=rule[1]<=99
-                    or rule[0] not in (range(1,5) if index==0 else range(5,10))):
+                    or (rule[0]!=0 and rule[0] not in (range(1,5) if index==0 else range(5,10)))):
                     raise ValueError('Revisa la sala y los enemigos del punto de espera.')
     if not (keyboard or pointer) or total>LIMIT:raise ValueError('No hay acciones válidas.')
     return keyboard,pointer or video,video
@@ -171,6 +176,7 @@ class Playback(CardSession):
         self.watcher=None
         self.started=False
         self.lap=0
+        self.measured={}
         self.pending_stage=None
         self.pending_offer=False
         self.index=0
@@ -178,13 +184,18 @@ class Playback(CardSession):
 
     def show(self,msg,*,done=False,result=None):
         wins=self.raid.victories.label() if self.raid else None
+        measured=self.measured.copy()
         def publish():
             self.send(kind='player',token=self.token,text=msg,done=done,
-                      lap=lap,index=index,paused=paused,running=running,result=result,wins=wins)
+                      lap=lap,index=index,paused=paused,running=running,result=result,wins=wins,measured=measured)
         lap,index,paused,running=self.lap,self.index,self.paused.is_set(),self.started
         diag.event('player.status',text=diag.clean(msg) if not done else 'done',done=done,
                    lap=lap,part=index,paused=paused,running=running,wins=wins)
         GLib.idle_add(publish)
+
+    def measure(self,kind,seconds):
+        self.measured[kind]=max(0,round(seconds*1e6))
+        diag.event('wait.measured',category=kind,duration_us=self.measured[kind])
 
     def toggle_pause(self):
         if not self.started or self.stop.is_set():return
@@ -481,7 +492,7 @@ class Playback(CardSession):
             return index,part
 
     def wait_clear(self,kind,point=None):
-        """Only optional mid-room pauses may expire. Final clearance always needs evidence."""
+        """Require a confirmed threshold or a later room. Never advance on a timer."""
         gate=ClearGate(kind,holiday_first=self.count==3 and self.index==0,point=point)
         self.skip_zone.clear()
         numbered=kind in (1,2)
@@ -505,10 +516,7 @@ class Playback(CardSession):
         if self.held:raise Stop('No se pudieron soltar todos los controles.')
         if point is not None:
             room,limit=point
-            title=('Sala '+str(room) if room else 'Sala actual')+' · objetivo ≤ '+str(limit)
-            low=1000
-            progress=before
-            missing=None
+            title=(('Zona ' if numbered else 'Sala ')+str(room) if room else 'Sala actual')+' · objetivo ≤ '+str(limit)
         else:
             title=('Final de etapa · esperando a que se despeje la sala' if kind=='final' else
                    'Zona %d · esperando a que se despeje la sala'%kind)
@@ -545,19 +553,6 @@ class Playback(CardSession):
                 return True
             last_offer=offer
             if gate.observe(reading,offer):break
-            if point is not None and point[1]>0:
-                # Partial fights can require moving to reach the next group.
-                # Never consume this budget while paused.
-                now=time.monotonic()-(self.delay-old_delay)
-                if reading and reading[1]>1 and reading[2] is not None:
-                    missing=None
-                    if reading[2]<low:
-                        low=reading[2]
-                        progress=now
-                elif missing is None:missing=now
-                if ((missing is not None and now-missing>=4) or now-progress>=12 or now-before>=60):
-                    diag.event('zone.partial_expired',point=point,hud=reading,level='warning')
-                    break
             if kind=='final' and not offer and time.monotonic()-before>4:
                 retry=getattr(self.screen,'retry_capture',None)
                 if retry:retry()
@@ -570,6 +565,8 @@ class Playback(CardSession):
             if status!=previous:self.show(status)
             previous=status
             self.stop.wait(.15)
+        if not self.skip_zone.is_set() and hasattr(self,'measure'):
+            self.measure('zone',time.monotonic()-before-(self.delay-old_delay))
         diag.event("zone.released",gate=kind,manual=self.skip_zone.is_set())
         self.skip_zone.clear()
         self.checkpoint()
@@ -721,7 +718,7 @@ class Playback(CardSession):
                     first_use,last_use=chest_span(sequence)
                 if self.raid and self.index==self.routes+2:
                     if part.get('visualEnding'):
-                        # The original presses remain editable. They are never
+                        # Legacy presses in saved projects must never be
                         # replayed on an unknown result screen or on Next Tier.
                         self.show('Ending · esperando el resultado de la raid…')
                         first=next((e[0] for e in events if e[1]=='P'),0)
@@ -746,8 +743,11 @@ class Playback(CardSession):
                     if e[1]=='ZONE':
                         zone+=1
                         if separate or rules:
-                            early_cards=(self.wait_clear(zone) if separate else
-                                         self.wait_clear('point',rules.get(str(e[0]),[0,0])))
+                            if separate:
+                                limit=part.get('zoneLimits',[0,0])[zone-1]
+                                early_cards=self.wait_clear(zone,[zone,limit]) if limit else self.wait_clear(zone)
+                            else:
+                                early_cards=self.wait_clear('point',rules.get(str(e[0]),[0,0]))
                             if early_cards:break
                         else:self.marked_wait(e[0])
                     else:self.event(e)

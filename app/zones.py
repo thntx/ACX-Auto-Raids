@@ -312,6 +312,7 @@ class ClearGate:
     # Each stop needs its own fresh set of observations. Unknown frames reset it.
     def __init__(self,kind,*,holiday_first=False,point=None):
         self.point=point
+        self.current_room=None
         self.kind=kind
         self.holiday_first=holiday_first
         self.last=None
@@ -332,10 +333,16 @@ class ClearGate:
                 # A continuous 1–9 counter and separate 1–4 / 1–5 counters
                 # both describe the same route. Do not mix their readings.
                 target,limit=self.point
-                actual=room+4 if not self.holiday_first and total==5 else room
-                if actual>target and target:
+                if self.kind in (1,2) and not self.applies(reading):return True
+                actual=room+4 if self.kind=='point' and not self.holiday_first and total==5 else room
+                if not target:
+                    # An unnumbered checkpoint belongs to the room in which
+                    # we stopped, even if the HUD skips its last zero frame.
+                    if self.current_room is None:self.current_room=actual
+                    target=self.current_room
+                if actual>target:
                     evidence=('passed',room,total)
-                elif (not target or actual==target) and n is not None and n<=limit:
+                elif actual==target and n is not None and n<=limit:
                     evidence=('threshold',room,total)
             elif self.kind=='final':
                 # Holiday can show the full 9-room counter across both routes.

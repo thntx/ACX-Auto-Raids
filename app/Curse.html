@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GsFWsXCw28JHNv0qyEC9RaFXAqj3qtK9stWXic+6D3o='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MoE6RXQASOm6QkuqnKVl1et2Trd1BJEH/G4BACNglgk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ACX Auto Raids</title><style>:root{--ink:#1d2338;--sub:#677087;--rule:#e4e6f0;--accent:#5d4ce3;--soft:#efedff;--base:#f6f7fb;--bg:white}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:14px/1.45 "Ubuntu Sans","Noto Sans",system-ui,sans-serif;background:var(--base);display:flex;min-height:100vh;--rail:216px}
@@ -200,6 +200,17 @@ input,select{accent-color:var(--accent)}.field input,.field select{width:100%}
 .roomRule select,.roomRule input[type=number]{height:32px;padding:0 6px;font-size:13px;color:var(--ink)}.roomRule input[type=number]{width:58px}.roomRule input:disabled{opacity:.52}
 .pointItem:has(.roomRule){flex-wrap:wrap}.roomRule select{width:112px}
 @media(max-width:850px){.pointItem .roomRule{order:5;width:100%;margin-left:34px}}
+.lootOptions .paceBtn{gap:7px;color:var(--sub);font-variant-numeric:tabular-nums}
+.lootOptions .paceBtn svg{color:var(--accent)}
+.compactRaid .edrow{grid-template-columns:37px minmax(100px,1.05fr) minmax(84px,1.6fr) 85px 122px}
+.tools h2{font-size:16px;letter-spacing:-.3px}
+.compactRaid .edrow.head span{display:inline}
+.summaryRow span+span{font-size:12px}
+.part{height:64px}
+@media(max-width:820px){.compactRaid .edrow{grid-template-columns:26px minmax(90px,1fr) 68px 122px}.compactRaid .edrow .bar,.compactRaid .edrow.head .barHead{display:none}.summaryRow span+span{display:none}}
+.parts[data-n="2"]{grid-template-columns:1.32fr 1fr}
+.parts[data-n="3"]{grid-template-columns:1fr 1fr 1fr}
+
 </style><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNjQgNjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJsIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YzY5ZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM1MDQyZGIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNyIgZmlsbD0idXJsKCNsKSIvPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Im05IDQ1IDE4LTMxIDEzIDIyaC05bC00LTctOSAxNnptMjQtMjAgNi0xMCAxOCAzMEgyNWw1LThoMTN6Ii8+PC9zdmc+Cg=="></head>
 <body><aside id="rail"></aside><main><div id="updateBanner" role="status" hidden></div><header id="top"></header><article><section id="hero"></section><div id="parts"></div><section id="editor"></section></article></main>
 <dialog id="modal"></dialog><div role="status" id="toast"></div><input hidden type="file" id="file" accept=".json,.macro"><script>const curseProject={"name":"Curse","mode":"standard","theme":"curse","rooms":3,"id":"curse","parts":[{"moves":[[0,"KP",30],[1520893,"KR",30],[1639104,"KP",17],[1970013,"KR",17],[2026383,"KP",30],[2714217,"KR",30],[2814778,"KP",17],[3063532,"KR",17],[3140778,"KP",30],[3861210,"KR",30],[3906545,"KP",17],[4271665,"KR",17],[4334905,"KP",30],[4766475,"KR",30],[4885256,"KP",32],[5652319,"KR",32],[5829634,"KP",17],[8668120,"KR",17],[8859456,"KP",30],[11229652,"KR",30],[11587685,"KP",31],[16256157,"KR",31],[16576147,"KP",30],[18593609,"KR",30],[19025424,"KP",17],[28549183,"KR",17],[28911992,"KP",31],[29562418,"KR",31],[29904539,"KP",30],[31462439,"KR",30],[31586694,"KP",17],[32697067,"KR",17],[32913416,"KP",31],[33239685,"KR",31],[33429351,"KP",32],[33976908,"KR",32],[34086631,"KP",17],[38062468,"KR",17],[38062468,"KP",32],[38562468,"KR",32]],"cards":[[0,"P","abs",1351,557,"Left"],[105083,"R","abs",1351,557,"Left"],[1108308,"M","abs",1353,553],[1118930,"M","abs",1353,551],[1126947,"M","abs",1354,549],[1129273,"M","abs",1354,547],[1164977,"M","abs",1354,546],[1168491,"M","abs",1355,546],[1172764,"M","abs",1355,545],[1212786,"M","abs",1356,544],[1230536,"M","abs",1357,541],[1250391,"M","abs",1358,540],[1265174,"M","abs",1359,537],[1298262,"M","abs",1365,530],[1327158,"M","abs",1371,516],[1327158,"M","abs",1373,513],[1359412,"M","abs",1376,503],[1359412,"M","abs",1379,498],[1360354,"M","abs",1380,497],[1373670,"M","abs",1381,494],[1382910,"M","abs",1383,490],[1385444,"M","abs",1384,489],[1393541,"M","abs",1386,487],[1397134,"M","abs",1387,484],[1419095,"M","abs",1389,479],[1419095,"M","abs",1390,477],[1429736,"M","abs",1391,475],[1446319,"M","abs",1393,467],[1448121,"M","abs",1393,466],[1460503,"M","abs",1395,464],[1460503,"M","abs",1396,463],[1479963,"M","abs",1397,459],[1479963,"M","abs",1398,457],[1490671,"M","abs",1398,455],[1503883,"M","abs",1401,446],[1513675,"M","abs",1403,440],[1524534,"M","abs",1404,437],[1534645,"M","abs",1406,433],[1534645,"M","abs",1409,425],[1555396,"M","abs",1411,417],[1555396,"M","abs",1411,415],[1564283,"M","abs",1413,411],[1564283,"M","abs",1415,408],[1575114,"M","abs",1416,400],[1575114,"M","abs",1417,399],[1586139,"M","abs",1419,395],[1586139,"M","abs",1420,393],[1603371,"M","abs",1425,381],[1615449,"M","abs",1426,378],[1620872,"M","abs",1428,377],[1622367,"M","abs",1429,374],[1631126,"M","abs",1430,374],[1635151,"M","abs",1430,372],[1645190,"M","abs",1430,371],[1663044,"M","abs",1432,368],[1674950,"M","abs",1433,367],[1676519,"M","abs",1434,364],[1688428,"M","abs",1434,362],[1697969,"M","abs",1437,359],[1698169,"M","abs",1437,357],[1707496,"M","abs",1438,356],[1708161,"M","abs",1440,354],[1719906,"M","abs",1441,353],[1727648,"M","abs",1442,350],[1729052,"M","abs",1442,349],[1740085,"M","abs",1443,347],[1748286,"M","abs",1443,346],[1756987,"M","abs",1444,344],[1767429,"M","abs",1444,343],[1778736,"M","abs",1445,338],[1792200,"M","abs",1446,337],[1800095,"M","abs",1446,336],[1821005,"M","abs",1447,331],[1832903,"M","abs",1448,330],[1848503,"M","abs",1449,328],[1864046,"M","abs",1449,326],[1864046,"M","abs",1450,326],[1871955,"M","abs",1450,325],[1880147,"M","abs",1450,323],[1886546,"M","abs",1450,322],[1900650,"M","abs",1451,321],[1915410,"M","abs",1451,320],[1915410,"M","abs",1452,318],[1925040,"M","abs",1452,315],[1925040,"M","abs",1452,314],[1934343,"M","abs",1452,313],[1946255,"M","abs",1453,305],[1955388,"M","abs",1453,303],[1968345,"M","abs",1455,297],[1989589,"M","abs",1455,292],[2008471,"M","abs",1455,286],[2020540,"M","abs",1455,284],[2032819,"M","abs",1455,281],[2053191,"M","abs",1455,278],[2061345,"M","abs",1455,277],[2069378,"M","abs",1455,276],[2083878,"M","abs",1455,275],[2106025,"M","abs",1455,274],[2278924,"M","abs",1455,268],[2286245,"M","abs",1455,267],[2298522,"M","abs",1455,265],[2306857,"M","abs",1455,264],[2506057,"M","abs",1455,262],[2516897,"M","abs",1455,260],[2517974,"M","abs",1455,258],[2528303,"M","abs",1455,256],[2528528,"M","abs",1455,255],[2547948,"M","abs",1455,250],[2578755,"M","abs",1455,244],[2578755,"M","abs",1455,243],[2712970,"M","abs",1454,242],[2727759,"M","abs",1454,239],[2751130,"M","abs",1454,237],[2762349,"M","abs",1453,235],[2762954,"M","abs",1453,234],[2772060,"M","abs",1451,232],[2782739,"M","abs",1451,230],[2939020,"M","abs",1450,228],[2939020,"M","abs",1450,227],[2954632,"M","abs",1449,225],[2958542,"M","abs",1449,224],[2978443,"M","abs",1448,223],[2992099,"M","abs",1448,222],[2996706,"M","abs",1448,221],[3010506,"M","abs",1447,221],[3023521,"M","abs",1447,220],[3056395,"P","abs",1447,220,"Left"],[3134259,"R","abs",1447,220,"Left"],[3208155,"M","abs",1447,218],[3218168,"M","abs",1446,213],[3234445,"M","abs",1445,212],[3265893,"P","abs",1445,212,"Left"],[3343065,"R","abs",1445,212,"Left"],[3437073,"P","abs",1445,212,"Left"],[3524973,"R","abs",1445,212,"Left"],[3608584,"P","abs",1445,212,"Left"],[3705505,"R","abs",1445,212,"Left"]],"lead":[[7150409,"M","abs",1523,256],[7160568,"M","abs",1504,278],[7170825,"M","abs",1496,285],[7170825,"M","abs",1494,289],[7170825,"M","abs",1493,290],[7180442,"M","abs",1484,301],[7191878,"M","abs",1469,320],[7201651,"M","abs",1465,325],[7211354,"M","abs",1457,334],[7211354,"M","abs",1451,340],[7211354,"M","abs",1450,341],[7225036,"M","abs",1438,350],[7235205,"M","abs",1432,353],[7245601,"M","abs",1430,354],[7263860,"M","abs",1428,355],[7263860,"M","abs",1427,355],[7273549,"M","abs",1424,359],[7283547,"M","abs",1421,361],[7283547,"M","abs",1418,365],[7288144,"M","abs",1415,371],[7299463,"M","abs",1400,389],[7309404,"M","abs",1390,401],[7309404,"M","abs",1384,407],[7322150,"M","abs",1370,422],[7332532,"M","abs",1345,450],[7332532,"M","abs",1339,456],[7353484,"M","abs",1322,470],[7383650,"M","abs",1300,496],[7404701,"M","abs",1287,509],[7420584,"M","abs",1277,522],[7435468,"M","abs",1269,532],[7435981,"M","abs",1269,533],[7446491,"M","abs",1268,534],[7456480,"M","abs",1268,535],[7581846,"M","abs",1268,545],[7592507,"M","abs",1268,549],[7602149,"M","abs",1264,563],[7602149,"M","abs",1263,570],[7622657,"M","abs",1261,588],[7632626,"M","abs",1260,591],[7715008,"M","abs",1268,593],[7725634,"M","abs",1272,594],[7744459,"M","abs",1281,592],[7755816,"M","abs",1293,585],[7756907,"M","abs",1298,580],[7766546,"M","abs",1300,580],[7778543,"M","abs",1309,575],[7787370,"M","abs",1314,570],[7808739,"M","abs",1324,566],[7808739,"M","abs",1328,565],[7819721,"M","abs",1333,563],[7831199,"M","abs",1337,561],[7842657,"M","abs",1339,560],[7844907,"M","abs",1340,559],[7847006,"M","abs",1341,559],[7854159,"M","abs",1341,558],[7968695,"M","abs",1342,558],[7981191,"M","abs",1344,558],[7992655,"M","abs",1347,558],[7992655,"M","abs",1349,557],[8000000,"M","abs",1351,557]],"wait":15000000,"tail":3000000,"link":false,"zonePoints":[23787303,33976908],"cuts":[23787303]},{"moves":[[0,"KP",30],[1169001,"KR",30],[1310783,"KP",17],[1645740,"KR",17],[1698460,"KP",30],[2382502,"KR",30],[2437364,"KP",17],[2662397,"KR",17],[2662415,"KP",30],[3580908,"KR",30],[3641232,"KP",17],[3777919,"KR",17],[3831859,"KP",30],[4482509,"KR",30],[4520814,"KP",17],[5004965,"KR",17],[5386960,"KP",32],[6134009,"KR",32],[6377140,"KP",17],[9292539,"KR",17],[9630902,"KP",30],[12047788,"KR",30],[12367236,"KP",31],[17227077,"KR",31],[17331921,"KP",30],[19239712,"KR",30],[19347884,"KP",17],[28756992,"KR",17],[29742779,"KP",31],[30128845,"KR",31],[30542052,"KP",30],[32243678,"KR",30],[32402510,"KP",17],[33486580,"KR",17],[33861483,"KP",31],[34273344,"KR",31],[34425095,"KP",32],[34950346,"KR",32],[35073427,"KP",17],[38916378,"KR",17],[38916378,"KP",32],[39416378,"KR",32]],"cards":[[0,"P","abs",1368,553,"Left"],[111482,"R","abs",1368,553,"Left"],[1571587,"M","abs",1369,548],[1580794,"M","abs",1372,545],[1580794,"M","abs",1372,544],[1591805,"M","abs",1373,543],[1591805,"M","abs",1373,542],[1601053,"M","abs",1374,540],[1607410,"M","abs",1376,539],[1610034,"M","abs",1376,537],[1630754,"M","abs",1377,536],[1647168,"M","abs",1378,535],[1662857,"M","abs",1378,534],[1665562,"M","abs",1378,533],[1692806,"M","abs",1380,531],[1692806,"M","abs",1380,530],[1702251,"M","abs",1381,528],[1702251,"M","abs",1381,526],[1706496,"M","abs",1382,526],[1718725,"M","abs",1384,522],[1718725,"M","abs",1385,521],[1729274,"M","abs",1386,519],[1729274,"M","abs",1387,518],[1729885,"M","abs",1387,515],[1740148,"M","abs",1389,513],[1749396,"M","abs",1390,509],[1749396,"M","abs",1391,506],[1757205,"M","abs",1393,504],[1769851,"M","abs",1396,497],[1770604,"M","abs",1397,493],[1790776,"M","abs",1401,484],[1790776,"M","abs",1403,482],[1811252,"M","abs",1405,472],[1821638,"M","abs",1408,468],[1821638,"M","abs",1408,464],[1840400,"M","abs",1412,447],[1852348,"M","abs",1414,446],[1852348,"M","abs",1415,442],[1863420,"M","abs",1417,438],[1876306,"M","abs",1418,431],[1876306,"M","abs",1420,428],[1886963,"M","abs",1421,426],[1886963,"M","abs",1422,422],[1917473,"M","abs",1428,402],[1927180,"M","abs",1431,389],[1927180,"M","abs",1435,381],[1937401,"M","abs",1435,380],[1937401,"M","abs",1435,378],[1937401,"M","abs",1436,376],[1948787,"M","abs",1438,370],[1959679,"M","abs",1439,366],[1959679,"M","abs",1440,363],[1968222,"M","abs",1441,361],[1968222,"M","abs",1441,360],[1991340,"M","abs",1443,353],[2011543,"M","abs",1445,340],[2021846,"M","abs",1448,332],[2030392,"M","abs",1448,330],[2039978,"M","abs",1448,327],[2050810,"M","abs",1448,321],[2050810,"M","abs",1448,319],[2063391,"M","abs",1448,317],[2073647,"M","abs",1448,315],[2081802,"M","abs",1448,314],[2081802,"M","abs",1448,313],[2082763,"M","abs",1448,312],[2101664,"M","abs",1448,310],[2101664,"M","abs",1448,309],[2115821,"M","abs",1448,308],[2116215,"M","abs",1448,304],[2142315,"M","abs",1448,297],[2142315,"M","abs",1448,295],[2162715,"M","abs",1448,287],[2181342,"M","abs",1448,285],[2183394,"M","abs",1448,284],[2198091,"M","abs",1448,283],[2203439,"M","abs",1448,282],[2214457,"M","abs",1447,281],[2214457,"M","abs",1447,280],[2234590,"M","abs",1447,277],[2254208,"M","abs",1447,274],[2268316,"M","abs",1447,273],[2370670,"M","abs",1446,268],[2379706,"M","abs",1446,262],[2390031,"M","abs",1446,259],[2391084,"M","abs",1446,258],[2401897,"M","abs",1446,257],[2401897,"M","abs",1446,254],[2422774,"M","abs",1446,251],[2422774,"M","abs",1446,249],[2440361,"M","abs",1446,245],[2458216,"M","abs",1446,241],[2481814,"M","abs",1446,238],[2493517,"M","abs",1446,236],[2502109,"M","abs",1446,235],[2851402,"M","abs",1447,233],[2865402,"M","abs",1448,226],[2875246,"M","abs",1448,224],[2875246,"M","abs",1448,223],[2961311,"P","abs",1448,223,"Left"],[3049416,"R","abs",1448,223,"Left"],[3071697,"M","abs",1450,215],[3091696,"M","abs",1453,203],[3093578,"M","abs",1453,199],[3103169,"M","abs",1454,199],[3134908,"P","abs",1454,199,"Left"],[3229312,"R","abs",1454,199,"Left"],[3334039,"P","abs",1454,199,"Left"],[3405743,"R","abs",1454,199,"Left"],[3427416,"M","abs",1458,203],[3436598,"M","abs",1461,206],[3445921,"M","abs",1468,212],[3454699,"M","abs",1469,214],[3487608,"M","abs",1469,216],[3509917,"M","abs",1472,222],[3514693,"P","abs",1472,222,"Left"],[3519993,"M","abs",1472,225],[3526596,"M","abs",1472,226],[3598500,"R","abs",1472,226,"Left"],[3622901,"M","abs",1473,227],[3681330,"P","abs",1473,227,"Left"],[3767425,"R","abs",1473,227,"Left"],[3888770,"P","abs",1473,227,"Left"],[3967899,"R","abs",1473,227,"Left"]],"lead":[[10747621,"M","abs",1450,220],[10767549,"M","abs",1456,227],[10777398,"M","abs",1478,271],[10777398,"M","abs",1486,290],[10805913,"M","abs",1494,318],[10818509,"M","abs",1498,331],[10837679,"M","abs",1500,337],[10838470,"M","abs",1501,338],[10849066,"M","abs",1501,340],[10870051,"M","abs",1507,355],[10870051,"M","abs",1509,361],[10890415,"M","abs",1518,376],[10910675,"M","abs",1534,405],[10931759,"M","abs",1541,423],[10943217,"M","abs",1547,435],[10963500,"M","abs",1551,449],[10974264,"M","abs",1552,452],[10982784,"M","abs",1555,461],[11016062,"M","abs",1565,483],[11016062,"M","abs",1568,491],[11035855,"M","abs",1576,506],[11062500,"M","abs",1576,507],[11141859,"M","abs",1581,531],[11151362,"M","abs",1585,544],[11161025,"M","abs",1585,547],[11161025,"M","abs",1585,550],[11163317,"M","abs",1585,551],[11172855,"M","abs",1585,552],[11367931,"M","abs",1581,553],[11382130,"M","abs",1570,553],[11382130,"M","abs",1567,553],[11382771,"M","abs",1564,554],[11391845,"M","abs",1555,554],[11402951,"M","abs",1536,554],[11412499,"M","abs",1526,556],[11423991,"M","abs",1507,558],[11437961,"M","abs",1494,560],[11447926,"M","abs",1491,560],[11448020,"M","abs",1489,560],[11469983,"M","abs",1484,560],[11490910,"M","abs",1481,560],[11626999,"M","abs",1477,560],[11627394,"M","abs",1476,560],[11647462,"M","abs",1471,560],[11647462,"M","abs",1465,559],[11657458,"M","abs",1457,559],[11657737,"M","abs",1450,559],[11667440,"M","abs",1448,559],[11680089,"M","abs",1439,557],[11680089,"M","abs",1433,557],[11680089,"M","abs",1426,557],[11699196,"M","abs",1408,555],[11711142,"M","abs",1402,553],[11729271,"M","abs",1396,553],[11740460,"M","abs",1393,553],[11748975,"M","abs",1390,553],[11749736,"M","abs",1389,553],[11763217,"M","abs",1385,553],[11774053,"M","abs",1384,553],[11790110,"M","abs",1382,553],[11866934,"M","abs",1380,553],[11876089,"M","abs",1379,553],[11876089,"M","abs",1378,553],[11891930,"M","abs",1377,553],[11969206,"M","abs",1376,553],[11980319,"M","abs",1374,553],[11980319,"M","abs",1373,553],[11982252,"M","abs",1372,553],[11992439,"M","abs",1369,553],[12000000,"M","abs",1368,553]],"wait":19000000,"tail":3000000,"link":true},{"moves":[[0,"KP",30],[1227120,"KR",30],[1338663,"KP",17],[1627931,"KR",17],[1688516,"KP",30],[2500105,"KR",30],[2562715,"KP",17],[2817443,"KR",17],[2862435,"KP",30],[3622740,"KR",30],[3631362,"KP",17],[4278221,"KR",17],[4985760,"KP",30],[5188813,"KR",30],[5302220,"KP",32],[6008498,"KR",32],[6231093,"KP",17],[9043592,"KR",17],[9956728,"KP",30],[12374567,"KR",30],[13511150,"KP",31],[18666087,"KR",31],[18768154,"KP",30],[20830168,"KR",30],[21067179,"KP",17],[31154254,"KR",17],[31441113,"KP",31],[32088432,"KR",31],[32391494,"KP",30],[34135899,"KR",30],[34293610,"KP",17],[35633636,"KR",17],[36115850,"KP",31],[36445966,"KR",31],[36689184,"KP",32],[37137135,"KR",32],[37462312,"KP",17],[41987550,"KR",17],[41987550,"KP",32],[42487550,"KR",32]],"cards":[[0,"P","abs",1332,597,"Left"],[135087,"R","abs",1332,597,"Left"],[892324,"M","abs",1333,597],[909978,"M","abs",1334,597],[919878,"M","abs",1335,597],[936211,"M","abs",1336,597],[944452,"M","abs",1337,596],[957648,"M","abs",1337,595],[965405,"M","abs",1338,595],[987428,"M","abs",1339,592],[999091,"M","abs",1339,591],[999834,"M","abs",1339,590],[1007537,"M","abs",1340,589],[1010719,"M","abs",1340,588],[1041247,"M","abs",1343,582],[1041247,"M","abs",1344,580],[1059056,"M","abs",1350,568],[1070929,"M","abs",1351,566],[1083164,"M","abs",1353,560],[1102927,"M","abs",1357,553],[1113234,"M","abs",1360,549],[1113234,"M","abs",1361,548],[1127275,"M","abs",1363,543],[1127275,"M","abs",1366,539],[1137001,"M","abs",1367,537],[1157592,"M","abs",1373,529],[1181013,"M","abs",1387,508],[1192037,"M","abs",1390,502],[1203339,"M","abs",1395,494],[1212855,"M","abs",1398,489],[1222815,"M","abs",1399,486],[1234898,"M","abs",1402,481],[1234898,"M","abs",1403,478],[1254106,"M","abs",1407,471],[1254106,"M","abs",1408,469],[1275364,"M","abs",1413,461],[1293987,"M","abs",1421,448],[1296347,"M","abs",1423,444],[1306105,"M","abs",1425,441],[1315855,"M","abs",1429,435],[1327082,"M","abs",1431,431],[1327082,"M","abs",1432,430],[1327082,"M","abs",1434,427],[1335630,"M","abs",1435,426],[1345854,"M","abs",1440,419],[1356792,"M","abs",1442,414],[1356892,"M","abs",1443,412],[1367612,"M","abs",1444,408],[1377861,"M","abs",1449,401],[1387196,"M","abs",1452,396],[1398370,"M","abs",1456,391],[1398370,"M","abs",1457,387],[1410153,"M","abs",1458,386],[1410153,"M","abs",1458,385],[1410153,"M","abs",1460,382],[1420811,"M","abs",1461,380],[1420811,"M","abs",1461,379],[1420811,"M","abs",1463,375],[1428960,"M","abs",1465,373],[1441606,"M","abs",1466,370],[1449032,"M","abs",1470,364],[1450974,"M","abs",1474,359],[1461999,"M","abs",1475,358],[1461999,"M","abs",1475,357],[1482739,"M","abs",1479,348],[1494568,"M","abs",1480,347],[1502428,"M","abs",1487,335],[1513826,"M","abs",1490,330],[1534767,"M","abs",1494,321],[1544253,"M","abs",1495,314],[1554856,"M","abs",1499,307],[1554856,"M","abs",1499,305],[1555429,"M","abs",1500,304],[1564717,"M","abs",1500,302],[1575733,"M","abs",1501,301],[1586857,"M","abs",1502,296],[1586857,"M","abs",1503,293],[1606791,"M","abs",1505,286],[1618276,"M","abs",1507,277],[1618326,"M","abs",1508,273],[1627878,"M","abs",1509,268],[1627878,"M","abs",1511,265],[1635832,"M","abs",1511,263],[1648204,"M","abs",1514,254],[1671149,"M","abs",1516,247],[1699481,"M","abs",1516,240],[1725704,"M","abs",1516,238],[1794556,"M","abs",1516,236],[1807742,"M","abs",1515,234],[1818085,"M","abs",1514,233],[1825952,"M","abs",1514,231],[1847248,"M","abs",1514,230],[1859523,"M","abs",1514,229],[1870171,"M","abs",1513,229],[1949246,"M","abs",1512,229],[1963248,"M","abs",1511,227],[2146751,"M","abs",1510,227],[2176648,"M","abs",1509,227],[2208876,"M","abs",1508,227],[2222946,"M","abs",1507,227],[2242058,"M","abs",1505,227],[2263955,"M","abs",1504,227],[2283231,"M","abs",1503,227],[2306316,"M","abs",1500,229],[2328399,"M","abs",1496,230],[2341223,"M","abs",1495,230],[2350447,"M","abs",1495,231],[2358955,"M","abs",1494,231],[2387907,"M","abs",1493,232],[2395603,"M","abs",1492,232],[2474256,"M","abs",1490,232],[2486880,"M","abs",1489,232],[2507619,"M","abs",1488,233],[2514083,"M","abs",1487,233],[2534918,"M","abs",1485,233],[2549251,"M","abs",1483,233],[2549251,"M","abs",1481,233],[2559116,"M","abs",1480,233],[2566981,"M","abs",1475,232],[2578132,"M","abs",1471,231],[2578644,"M","abs",1469,230],[2597529,"M","abs",1465,230],[2597529,"M","abs",1465,229],[2607104,"M","abs",1464,229],[2608519,"M","abs",1463,229],[2633139,"M","abs",1462,228],[2672596,"M","abs",1461,228],[2695092,"M","abs",1461,227],[2716975,"M","abs",1460,227],[2730926,"M","abs",1459,225],[2753455,"M","abs",1459,224],[2753455,"M","abs",1458,224],[2763116,"M","abs",1458,223],[2785416,"M","abs",1457,222],[2805266,"M","abs",1457,221],[2814191,"M","abs",1456,221],[2826032,"M","abs",1456,220],[2841288,"M","abs",1455,219],[2847589,"M","abs",1455,218],[2921408,"P","abs",1455,218,"Left"],[3055846,"R","abs",1455,218,"Left"],[3118222,"P","abs",1455,218,"Left"],[3222069,"R","abs",1455,218,"Left"],[3304135,"P","abs",1455,218,"Left"],[3394269,"R","abs",1455,218,"Left"],[3472024,"P","abs",1455,218,"Left"],[3561477,"R","abs",1455,218,"Left"],[3648812,"P","abs",1455,218,"Left"],[3730394,"R","abs",1455,218,"Left"],[4034608,"M","abs",1459,218],[4052283,"M","abs",1461,218]],"lead":[[15326538,"M","abs",1467,261],[15326538,"M","abs",1467,266],[15336904,"M","abs",1465,273],[15345748,"M","abs",1462,281],[15356813,"M","abs",1460,287],[15369441,"M","abs",1460,289],[15379194,"M","abs",1459,289],[15387564,"M","abs",1459,290],[15407758,"M","abs",1457,291],[15407758,"M","abs",1457,293],[15421054,"M","abs",1457,294],[15439997,"M","abs",1454,298],[15439997,"M","abs",1454,299],[15449430,"M","abs",1454,300],[15449430,"M","abs",1453,302],[15462085,"M","abs",1453,304],[15476798,"M","abs",1451,309],[15491115,"M","abs",1451,311],[15491351,"M","abs",1451,312],[15500538,"M","abs",1451,313],[15512119,"M","abs",1451,315],[15522108,"M","abs",1450,320],[15543061,"M","abs",1448,327],[15562995,"M","abs",1446,347],[15577797,"M","abs",1444,357],[15587230,"M","abs",1444,360],[15594757,"M","abs",1443,366],[15606132,"M","abs",1442,371],[15630002,"M","abs",1439,379],[15631488,"M","abs",1437,386],[15639876,"M","abs",1437,388],[15640799,"M","abs",1435,392],[15650046,"M","abs",1433,397],[15651036,"M","abs",1432,402],[15664654,"M","abs",1431,408],[15673056,"M","abs",1429,410],[15685688,"M","abs",1427,418],[15718557,"M","abs",1420,435],[15728847,"M","abs",1417,445],[15737313,"M","abs",1413,456],[15758972,"M","abs",1405,477],[15758972,"M","abs",1402,481],[15758972,"M","abs",1400,484],[15766424,"M","abs",1399,487],[15788603,"M","abs",1392,498],[15788603,"M","abs",1391,500],[15799788,"M","abs",1388,506],[15809352,"M","abs",1384,513],[15828220,"M","abs",1377,525],[15828220,"M","abs",1376,528],[15840169,"M","abs",1375,529],[15840169,"M","abs",1373,531],[15851125,"M","abs",1368,536],[15851125,"M","abs",1368,538],[15852878,"M","abs",1367,540],[15863462,"M","abs",1366,543],[15863462,"M","abs",1362,547],[15872755,"M","abs",1361,551],[15885344,"M","abs",1353,565],[15885344,"M","abs",1352,567],[15910115,"M","abs",1346,581],[15910115,"M","abs",1343,584],[15910610,"M","abs",1343,585],[15920895,"M","abs",1342,585],[15920895,"M","abs",1342,588],[15927343,"M","abs",1340,588],[15941195,"M","abs",1339,590],[15941195,"M","abs",1338,590],[15947543,"M","abs",1337,591],[15971140,"M","abs",1334,594],[15981125,"M","abs",1333,595],[15981578,"M","abs",1333,596],[16000000,"M","abs",1332,597]],"wait":23000000,"tail":5678111,"link":true},{"moves":[[0,"KP",31],[2330270,"KR",31],[2391807,"KP",32],[4392696,"KR",32],[4666251,"KP",30],[5280829,"KR",30],[5620993,"KP",17],[9611898,"KR",17]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[[0,"KP",18],[104915,"KR",18]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[[0,"P","abs",1609,727,"Left"],[135246,"R","abs",1609,727,"Left"],[1021763,"M","abs",1604,717],[1052152,"M","abs",1599,709],[1055777,"M","abs",1598,709],[1075396,"M","abs",1593,701],[1095111,"M","abs",1585,694],[1104381,"M","abs",1580,690],[1114411,"M","abs",1579,689],[1134371,"M","abs",1574,684],[1141588,"M","abs",1569,681],[1161460,"M","abs",1566,678],[1182038,"M","abs",1563,676],[1186228,"M","abs",1563,675],[1189381,"M","abs",1562,674],[1206748,"M","abs",1559,670],[1215973,"M","abs",1558,669],[1217818,"M","abs",1557,668],[1236854,"M","abs",1551,663],[1240026,"M","abs",1549,661],[1261412,"M","abs",1548,659],[1263191,"M","abs",1546,658],[1272203,"M","abs",1546,657],[1275491,"M","abs",1545,656],[1290358,"M","abs",1543,652],[1295038,"M","abs",1542,650],[1301989,"M","abs",1539,648],[1309747,"M","abs",1538,646],[1312411,"M","abs",1536,644],[1332344,"M","abs",1533,641],[1352581,"M","abs",1532,639],[1356609,"M","abs",1531,639],[1375570,"M","abs",1530,637],[1380068,"M","abs",1529,637],[1395949,"M","abs",1527,635],[1400769,"M","abs",1526,634],[1419370,"M","abs",1525,633],[1442586,"M","abs",1524,632],[1501416,"M","abs",1520,630],[1523708,"M","abs",1516,629],[1544896,"M","abs",1515,629],[1923509,"P","abs",1515,629,"Left"],[2060640,"R","abs",1515,629,"Left"],[2198384,"M","abs",1619,325],[2207211,"M","abs",1608,322],[2220341,"M","abs",1601,318],[2232277,"M","abs",1576,311],[2242359,"M","abs",1547,302],[2242359,"M","abs",1521,294],[2253106,"M","abs",1514,292],[2253106,"M","abs",1504,290],[2253106,"M","abs",1496,288],[2263031,"M","abs",1486,284],[2263031,"M","abs",1470,281],[2284284,"M","abs",1450,276],[2294782,"M","abs",1441,271],[2294782,"M","abs",1438,269],[2316031,"M","abs",1433,266],[2316031,"M","abs",1431,265],[2317704,"M","abs",1430,262],[2325232,"M","abs",1428,260],[2327350,"M","abs",1427,259],[2339065,"M","abs",1427,258],[2348722,"M","abs",1425,254],[2359218,"M","abs",1424,253],[2369362,"M","abs",1424,250],[2378811,"M","abs",1424,246],[2382736,"M","abs",1424,245],[2392225,"M","abs",1424,243],[2394639,"M","abs",1424,242],[2416868,"M","abs",1424,236],[2426444,"M","abs",1424,235],[2426444,"M","abs",1424,234],[2426444,"M","abs",1424,233],[2447419,"M","abs",1423,231],[2462391,"M","abs",1422,228],[2520522,"M","abs",1423,226],[2538658,"M","abs",1424,223],[2541032,"M","abs",1424,222],[2560575,"M","abs",1424,218],[2596165,"M","abs",1427,216],[2617443,"M","abs",1433,211],[2634961,"M","abs",1436,209],[2667327,"M","abs",1441,207],[2668960,"M","abs",1443,207],[2686775,"M","abs",1446,207],[2738756,"M","abs",1446,206],[2777519,"M","abs",1446,205],[2795797,"M","abs",1447,200],[2819295,"M","abs",1448,196],[2850698,"M","abs",1448,193],[3013796,"M","abs",1448,192],[3095181,"M","abs",1448,190],[3189825,"P","abs",1448,190,"Left"],[3318844,"R","abs",1448,190,"Left"],[3495463,"M","abs",1445,215],[3532436,"M","abs",1445,262],[3532436,"M","abs",1447,282],[3555044,"M","abs",1454,331],[3574255,"M","abs",1469,374],[3594414,"M","abs",1475,394],[3607529,"M","abs",1476,405],[3630061,"M","abs",1484,439],[3640145,"M","abs",1486,451],[3670184,"M","abs",1495,491],[3701489,"M","abs",1500,524],[3701489,"M","abs",1500,528],[3711124,"M","abs",1501,540],[3720392,"M","abs",1501,543],[3742336,"M","abs",1503,567],[3751528,"M","abs",1505,578],[3761293,"M","abs",1505,579],[3763574,"M","abs",1506,586],[3784387,"M","abs",1506,593],[3784387,"M","abs",1508,598],[3794783,"M","abs",1508,599],[3804695,"M","abs",1508,600],[3876212,"M","abs",1508,604],[3899082,"M","abs",1509,610],[3999575,"M","abs",1509,615],[4019011,"M","abs",1509,618],[4043411,"M","abs",1509,619],[4450905,"P","abs",1509,619,"Left"],[4562141,"R","abs",1509,619,"Left"]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false}],"autoCards":true,"loop":true};
@@ -348,6 +359,8 @@ function validate(p){
  ok(typeof p.name==='string'&&p.name.trim().length&&p.name.length<=42);
  for(const k of ['loop','autoCards','autoZones','keyChest'])ok(p[k]===undefined||typeof p[k]==='boolean');
  ok(p.mode!=='macro'||p.single);
+ if(p.stepGap!=null)ok(us(p.stepGap),'Pausa común no válida.');
+ if(p.zoneLimits!==undefined)ok(p.mode==='standard'&&Array.isArray(p.zoneLimits)&&p.zoneLimits.length===2&&p.zoneLimits.every(v=>Number.isInteger(v)&&v>=0&&v<=99),'Revisa los límites de las zonas.');
  ok((p.mode==='standard'&&['curse','marine','ninja','ants'].includes(p.theme))||(p.mode==='holiday'&&p.theme==='holiday')||(p.mode==='macro'&&p.theme==='custom'));
  ok([3,4].includes(p.rooms)&&p.parts.length===labels(p).length&&typeof p.id==='string'&&/^[a-z0-9]{1,60}$/.test(p.id));
  p.parts.forEach((s,i)=>{
@@ -364,7 +377,7 @@ function validate(p){
    const known=new Set(s.zonePoints.map(String));
    for(const [t,pair] of Object.entries(s.pointRules)){
     ok(known.has(t)&&Array.isArray(pair)&&pair.length===2&&pair.every(Number.isInteger)&&
-       (i===0?pair[0]>=1&&pair[0]<=4:pair[0]>=5&&pair[0]<=9)&&pair[1]>=0&&pair[1]<=99,
+       (pair[0]===0||(i===0?pair[0]>=1&&pair[0]<=4:pair[0]>=5&&pair[0]<=9))&&pair[1]>=0&&pair[1]<=99,
        'Revisa la sala y los enemigos del punto de espera.')
    }
   }
@@ -374,7 +387,9 @@ function validate(p){
       JSON.stringify(normalizePoints(a,clip(p,i)))===JSON.stringify(a),'Revisa los puntos de espera de la etapa.');
   }
  });
- ok(us(total(p)));return p;
+ ok(us(total(p)));
+ if(!p.single&&p.stepGap!=null)ok(us(total(scheduled(p))),'La pausa elegida hace que el recorrido supere las 24 horas.');
+ return p;
 }
 function parseMacro(text){
  let t=0,tail=0;const ev=[];let inEvents=false;
@@ -394,13 +409,10 @@ function parseMacro(text){
  ok(inEvents&&ev.length>0&&us(tail));return {events:validateEvents(ev),total:t+tail};
 }
 function serialize(p,automatic=false){
- validate(p);const {events,total}=flatten(p,automatic);ok(events.length,'Añade alguna acción antes de exportar una macro.');
+ validate(p);const {events,total}=flatten(automatic?scheduled(p):p,automatic);ok(events.length,'Añade alguna acción antes de exportar una macro.');
  const lines=['# Name: '+p.name.replace(/[\r\n]/g,' '),'# Created: '+new Date().toISOString(),'# DurationMs: '+Math.floor(lengthUs(events)/1000),'# IsAbsolute: True','# SkipInitialZero: False','# TrailingDelayUs: '+(total-lengthUs(events)),'# Format: CrossMacroFormatV4','[Script]','[Events]'];
  let t=0;for(const [v,...e] of events){if(v>t)lines.push('WU,'+(v-t));lines.push(e.join(','));t=v}
  return lines.join('\n')+'\n';
-}
-function changeWait(s,t){
- s.lead=s.lead.map(([v,...e])=>[s.wait?Math.round(v*t/s.wait):0,...e]);s.wait=t;
 }
 // Group simultaneous actions without discarding the original timestamps.
 function groups(events){
@@ -466,13 +478,88 @@ function detachStage(q,i){
  s.link=false;
 }
 
-// Standard raids have one editable movement sequence and three time windows.
+// Standard raids repeat the same route and its two checkpoints three times.
 const sharedRoute=q=>q.mode==='standard'&&!q.single;
 const routeEditor=(q,i)=>sharedRoute(q)&&i===0;
-const editorParts=q=>sharedRoute(q)?[0,3,4,5]:q.parts.map((_,i)=>i);
+const editorParts=q=>q.single?[0]:sharedRoute(q)?[0,3]:[0,1,2];
 const editName=(q,i)=>routeEditor(q,i)?'Recorrido ×3':labels(q)[i];
 const blockUs=(q,i)=>routeEditor(q,i)?prefix(q,3):partsUs(q,i);
 
+// The source timeline stays editable. Project only idle intervals onto the
+// playback clock, keeping combinations, cuts and mouse gestures continuous.
+const normalGap=q=>q.stepGap??100000;
+const paced=q=>!q.single&&q.stepGap!==null;
+const isMove=g=>g.seq.some(e=>e[1]==='KP')&&!g.seq.some(e=>
+ e[1]==='P'||(e[1]==='KP'&&[18,28,35,46].includes(e[2])));
+function schedulePart(q,i){
+ const s=q.parts[i],moves=clip(q,i),points=stagePoints(q,i);
+ const gaps=new Map(),placed=new Map(),rules={},out=[];
+ let prev=0,now=0,j=0;
+ const marks=points||[];
+ function place(t,when){
+  placed.set(t,when);
+  if(s.pointRules?.[t])rules[when]=s.pointRules[t]
+ }
+ // Discard the old recording delay at a checkpoint, even if the mark
+ // was made several seconds after the preceding movement had stopped.
+ for(const g of groups(moves)){
+  const a=j;
+  while(j<marks.length&&marks[j]<=g.begin)j++;
+  const gate=j>a;
+  const ordinary=isMove(g);
+  let gap=g.gap;
+  if(paced(q)){
+   if(gate)gap=0;
+   else if(ordinary)gap=out.length?normalGap(q):0;
+  }
+  let begin=now+gap;
+  for(let k=a;k<j;k++){
+   const t=marks[k];
+   // Distinct markers in one idle interval must remain ordered.
+   let at=gate&&paced(q)?now:Math.max(now,begin-(g.begin-t));
+   if(k)at=Math.max(at,placed.get(marks[k-1])+1);
+   if(sharedRoute(q))at=Math.max(at,1);
+   place(t,at);begin=Math.max(begin,at)
+  }
+  gaps.set(g.begin,{gap:begin-now,gate:gate?j-1:null,ordinary,first:!out.length});
+  out.push(...shift(g.seq,begin));
+  prev=g.begin+g.duration;now=begin+g.duration;
+  while(j<marks.length&&marks[j]<prev){
+   const t=marks[j++];place(t,begin+t-g.begin)
+  }
+ }
+ while(j<marks.length){const t=marks[j++];place(t,now+t-prev)}
+ const part={...s,link:false,moves:out,tail:0};
+ if(points)part.zonePoints=points.map(t=>placed.get(t));
+ if(s.pointRules)part.pointRules=rules;
+ if(i<routeCount(q)){
+  part.lead=[];part.cards=[];part.wait=0
+ }
+ return {part,gaps,placed}
+}
+function scheduled(q){
+ if(q.single)return q;
+ const n=routeCount(q);
+ const parts=q.parts.slice(0,n+1).map((_,i)=>schedulePart(q,i).part);
+ // Every raid shares Curse's verified E and the visual results flow.
+ // Never replay the legacy coordinates from an imported ending.
+ const chest=curseProject.parts[routeCount(curseProject)+1];
+ parts.push(onePart(copy(chest.moves),0),onePart([],0));
+ return {...q,parts}
+}
+function gapDialog(){
+ dialog('Pausa entre acciones','<div class="stack"><label class="field">Ritmo de '+esc(p.name)+'<select id="gapMode"><option value="common">Una pausa para todos los movimientos</option><option value="recorded">Usar las pausas de la grabación</option></select></label>'+
+  '<div id="gapField">'+field('Pausa común (s)','defaultGap',normalGap(p))+'</div>'+
+  '<p class="small">El primer movimiento empieza al instante. Si hay un separador, el contador sustituye la pausa común. Se conservan las pulsaciones simultáneas y las duraciones de las teclas.</p><p class="small">La grabación original permanece guardada. Los controles de equipos, cartas y botones se verifican en pantalla.</p></div>',actions(),{
+   ok:()=>commit(q=>{q.stepGap=$('#gapMode').value==='common'?val('defaultGap'):null},'Ritmo guardado para esta raid')
+ });
+ const mode=$('#gapMode');mode.value=paced(p)?'common':'recorded';
+ mode.onchange=()=>$('#gapField').hidden=mode.value==='recorded';mode.onchange();
+}
+
+function pacingButton(){
+ return btn('pace','Pausa · '+(paced(p)?num(normalGap(p),6)+' s':'Grabada'),'paceBtn','clock','Pausa entre movimientos')
+}
 function chooseStops(moves,specified=[]){
  const end=lengthUs(moves);
  if(!end)return [];
@@ -617,14 +704,13 @@ function lootOptions(){
  const on=p.keyChest===true;
  const team=btn('teams','<span>RAID <b>'+db.raidTeam+'</b></span>'+icon('chev',14)+'<span>CHEST <b>'+db.chestTeam+'</b></span>','teamBtn','settings','Configurar los equipos de todas las raids');
  const toggle='<button type="button" class="keyOption" data-act="keyChest" role="switch" aria-checked="'+on+'" title="Solo para esta raid. Cada apertura consume una Raid Key."><span class="lever"></span>Key Chest</button>';
- return '<div class="lootOptions">'+team+'<div class="keyGroup">'+toggle+'<span class="keyPrice">1 Raid Key por apertura</span></div></div>'
+ return '<div class="lootOptions">'+team+pacingButton()+toggle+'</div>'
 }
 function toggleKeyChest(){
  if(p.single||macro(p))return;
  commit(q=>q.keyChest=!q.keyChest);
  if(p.keyChest){
-  const firstE=p.parts[routeCount(p)+1].moves.some(e=>e[1]==='KP'&&e[2]===18);
-  toast(firstE?'Key Chest activo en '+p.name+' · Solo si hay Raid Key':'Graba la E del primer cofre en Cofres para usar Key Chest.');
+  toast('Key Chest activo en '+p.name+' · Solo si hay Raid Key');
  }
 }
 
@@ -685,15 +771,16 @@ function draw(){
   $('#hero').innerHTML='<div class="macroBackdrop"></div><div class="heroText"><div class="lab">'+icon('key',17)+'Macro</div><div class="row"><h1>'+esc(p.name)+'</h1>'+sq('rename','edit','Editar macro')+'</div><div class="heroMeta row"><span>'+icon('clock',16)+clock(total(p),true)+'</span><span>'+count+(count===1?' acción':' acciones')+'</span><span>'+icon('restart',16)+(p.loop?'En bucle':'Una vez')+'</span></div>'+transportButtons()+'</div>';
   $('#parts').innerHTML=playbackOptions();drawEditor();return;
  }
- $('#hero').innerHTML=scene(p.theme)+'<div class="heroText"><div class="lab">'+icon(themeIcon[p.theme],16)+(p.single?'Toma completa':p.mode==='holiday'?'Raid especial':'Raid estándar')+'</div><div class="row"><h1>'+esc(p.name)+'</h1>'+sq('rename','edit','Editar proyecto')+'</div><div class="heroMeta row"><span>'+icon('map',16)+(p.single?'Una sola toma':(p.mode==='holiday'?'9 salas':'3 etapas')+'</span><span>'+icon('cards',16)+choices(p)+' cartas')+'</span><span>'+icon('clock',16)+clock(total(p))+'</span></div>'+transportButtons()+'</div>';
+ const live=scheduled(p);
+ $('#hero').innerHTML=scene(p.theme)+'<div class="heroText"><div class="lab">'+icon(themeIcon[p.theme],16)+(p.single?'Toma completa':p.mode==='holiday'?'Raid especial':'Raid estándar')+'</div><div class="row"><h1>'+esc(p.name)+'</h1>'+sq('rename','edit','Editar proyecto')+'</div><div class="heroMeta row"><span>'+icon('map',16)+(p.single?'Una sola toma':(p.mode==='holiday'?'9 salas':'3 etapas')+'</span><span>'+icon('cards',16)+choices(p)+' cartas')+'</span><span>'+icon('clock',16)+clock(total(live))+' de base</span></div>'+transportButtons()+'</div>';
  const indices=editorParts(p);
  const blocks=indices.map((i,j)=>{
-  const name=editName(p,i),duration=blockUs(p,i);
-  const glyph=i<n?'map':['boss','box','flag'][i-n]||'map';
-  const content='<span class="badge">'+icon(glyph)+'</span><span>'+name+'<small>'+ (clip(p,i).length||p.parts[i].cards.length?clock(duration):'Sin grabar')+'</small></span>';
+  const name=editName(p,i),duration=blockUs(live,i);
+  const glyph=i<n?'map':'boss';
+  const content='<span class="badge">'+icon(glyph)+'</span><span>'+name+'<small>'+ (clip(p,i).length?clock(duration):'Sin grabar')+'</small></span>';
   return btn('part:'+i,content+(j<indices.length-1?'<span class="direction">'+icon('chev',14)+'</span>':''),'part '+(part===i?'chosen':''),'',name+' · '+secs(duration))
  }).join('');
- $('#parts').innerHTML='<div class="partHead row"><h2>Secuencia</h2><span class="small">· &nbsp;'+indices.length+(p.single?' toma':' tramos')+'</span>'+btn('overwrite','Regrabar raid','linkbtn end','restart')+(p.single?'':btn('importPart','Traer tramo','linkbtn','copy','Copiar un tramo de otro proyecto'))+'</div><div class="parts" data-n="'+indices.length+'" style="--n:'+indices.length+'">'+blocks+'</div>'+playbackOptions()+lootOptions();
+ $('#parts').innerHTML='<div class="parts" data-n="'+indices.length+'" style="--n:'+indices.length+'">'+blocks+'</div>'+lootOptions();
  drawEditor();
 }
 function heading(g){
@@ -707,37 +794,33 @@ function heading(g){
  return label;
 }
 function drawEditor(){
- const shared=routeEditor(p,part);
+ const shared=routeEditor(p,part),plan=p.single?null:schedulePart(p,part);
  $('#editor').classList.toggle('hasStops',part<routeCount(p)&&!shared);
- if(tab==='cards'){drawCards();return}
- const s=p.parts[part],route=part<routeCount(p);
- const tools='<div class="row tools"><div class="tabs">'+[['moves',route?'Recorrido':'Acciones','key'],...(route?[['cards','Cartas','cards']]:[]),['waits','Esperas','clock']].map(([k,t,i])=>btn('tab:'+k,t,tab===k?'on':'',i)).join('')+'</div><span class="end"></span>'+(tab!=='waits'?(native?btn('vision','','solid toolEye','target','Buscar un botón en una captura PNG'):'')+btn('add','Acción','solid','plus')+btn('record','<span class="dot"></span>Grabar'+keyHint('record'),'primary'):btn('timing','Ajustar tiempos','solid','settings'))+'</div>';
- let extra='';
- if(shared&&tab==='moves')extra=stageGuide();
- const boss=!p.single&&part===routeCount(p);
- if(!p.single&&part>routeCount(p))extra='<div class="stageGuide row">'+icon('boss',16)+'<strong>Este tramo empieza después de confirmar la derrota del jefe.</strong></div>';
- if(!p.single&&part===routeCount(p)+1&&s.moves.some(chestAction)){
-  extra='<div class="stageGuide row">'+icon('boss',16)+'<div><strong>Teams</strong> · Tras confirmar cero enemigos, se usa CHEST '+db.chestTeam+' y se vuelve a RAID '+db.raidTeam+' al ver Retry.'+(p.keyChest?' Después de la recompensa, H abre el inventario. Si se lee Raid Key, se pulsa A y se intenta abrir el segundo cofre con E.':'')+'</div></div>';
- }
- if(!p.single&&part===p.parts.length-1&&(savedEnding(p,s.moves)||(!s.moves.length&&p.parts[routeCount(p)+1].moves.some(chestAction)))){
-  const msg=p.loop?'Bucle activo. Retry se confirma en pantalla, también si se agota el tiempo.':'Al terminar se detendrá. Activa Bucle para reintentar tras una victoria o si se agota el tiempo.';
-  extra='<div class="stageGuide row">'+icon('target',16)+'<div><strong>Ending automático</strong> · '+msg+' Si dejas este tramo vacío, se buscará Retry en pantalla.</div></div>';
- }
- if(tab==='waits'){
-  if(shared){$('#editor').innerHTML=tools+stageTimes();return}
-  const waitRow=(a,b,t)=>'<div class="waitrow"><span class="badge">'+icon('clock')+'</span><div><h3>'+a+'</h3><p>'+b+'</p></div><b class="end num">'+secs(t)+'</b>'+sq('timing','edit','Editar tiempo')+'</div>';
-  $('#editor').innerHTML=tools+extra+(boss?bossStop():'')+(route?waitRow('Antes de las cartas','Pausa durante la que pueden aparecer las cartas. El asistente responde cuando las detecta.',s.wait):'')+waitRow(boss?'Pausa fija antes de leer el contador':macro(p)?'Después de la última acción, antes de repetir':part===p.parts.length-1?'Al terminar la raid':'Antes de '+labels(p)[part+1],boss?'Con 0 s, empieza a comprobar los enemigos al soltar la última tecla.':route?'Margen adicional para elegir y avanzar. El archivo .macro sigue un horario fijo.':'Después de soltar la última pulsación o clic del tramo.',s.tail)+'<div class="summaryRow">'+(route?'Tiempo total entre tramos · '+secs(s.wait+lengthUs(s.cards)+s.tail)+(s.cards.length?' (incluye '+secs(lengthUs(s.cards))+' reservados para las cartas)':''):'Las pausas entre acciones se editan en cada fila.')+'</div>';return;
+ const s=p.parts[part],route=isRoute(),boss=!p.single&&part===routeCount(p);
+ const title=macro(p)?'<div class="tabs">'+btn('tab:moves','Acciones',tab==='moves'?'on':'','key')+btn('tab:waits','Esperas',tab==='waits'?'on':'','clock')+'</div>':'<h2>'+editName(p,part)+'</h2>';
+ const tools='<div class="row tools">'+title+'<span class="end"></span>'+
+  (macro(p)&&tab==='waits'?btn('timing','Editar tiempo','solid','edit'):
+   (macro(p)&&native?btn('vision','','solid toolEye','target','Buscar un botón en una captura PNG'):'')+
+   btn('add','Acción','solid','plus')+btn('record','<span class="dot"></span>Grabar'+keyHint('record'),'primary'))+'</div>';
+ $('#editor').classList.toggle('compactRaid',paced(p));
+ if(macro(p)&&tab==='waits'){
+  $('#editor').innerHTML=tools+'<div class="waitrow"><h3>Después de la última acción, antes de repetir</h3><b class="end num">'+secs(s.tail)+'</b></div>';
+  return
  }
  const list=active(),rows=activeRows(),max=Math.max(1,...rows.map(g=>g.duration));
  const points=route?stagePoints(p,part):null;
  const renderRow=(g,i,resume=false)=>{
   const [type,key,label]=heading(g);
+  const pause=paced(p)?'':btn('edit:'+i,icon('clock',14)+secs(g.gap),'timebtn num','','Pausa anterior · '+num(g.gap,6)+' s');
   const split=g.duration>=2?sq('split:'+i+','+g.begin+','+(g.begin+g.duration),'scissors','Dividir el paso '+(i+1)+' en dos mitades'):'';
-  return '<div class="edrow" data-row="'+i+'"><span class="index">'+(resume?'↳':String(i+1).padStart(2,'0'))+'</span><div class="row actLabel"><b class="keycap '+type+'">'+key+'</b><span>'+(resume?'Continuación':label)+'</span></div>'+btn('edit:'+i,icon('clock',14)+secs(g.gap),'timebtn num','','Pausa anterior · '+num(g.gap,6)+' s')+'<div class="bar"><i class="'+type+'" style="width:'+Math.max(1.5,100*g.duration/max)+'%"></i></div>'+btn('edit:'+i,secs(g.duration),'timebtn num','','Duración · '+num(g.duration,6)+' s')+'<div class="row ops">'+(route&&!shared?flagButton(g,i,points):'')+split+sq('edit:'+i,'edit','Editar acción '+(i+1))+sq('remove:'+i,'trash','Quitar acción '+(i+1))+'</div></div>';
+  return '<div class="edrow" data-row="'+i+'"><span class="index">'+(resume?'↳':String(i+1).padStart(2,'0'))+'</span><div class="row actLabel"><b class="keycap '+type+'">'+key+'</b><span>'+(resume?'Continuación':label)+'</span></div>'+pause+'<div class="bar"><i class="'+type+'" style="width:'+Math.max(1.5,100*g.duration/max)+'%"></i></div>'+btn('edit:'+i,secs(g.duration),'timebtn num','','Duración · '+num(g.duration,6)+' s')+'<div class="row ops">'+(route&&!shared&&g.begin+g.duration===rows[i].begin+rows[i].duration?flagButton(rows,i,points):'')+split+sq('edit:'+i,'edit','Editar acción '+(i+1))+sq('remove:'+i,'trash','Quitar acción '+(i+1))+'</div></div>';
  };
- const controls=shared?stageRows(rows,renderRow):rows.map((g,i)=>renderRow(g,i)).join('')+(boss?bossStop():'');
- const empty='<div class="empty"><span class="badge">'+icon('key')+'</span><h3>'+editName(p,part)+' · Sin acciones</h3><p>Graba este tramo o añade acciones a mano.</p>'+btn('record',(macro(p)?'Grabar macro':p.single?'Grabar raid':'Grabar tramo')+keyHint('record'),'primary','video')+'</div>';
- $('#editor').innerHTML=tools+extra+(rows.length?'<div class="edrow head"><span>N.º</span><span>Acción</span><span>Pausa previa</span><span>Duración</span><span></span><span></span></div>'+controls+'<div class="summaryRow"><span>'+rows.length+(rows.length===1?' acción · ':' acciones · ')+secs(lengthUs(list))+'</span>'+btn('previewPart',macro(p)?'Vista previa':'Ver tramo','linkbtn','play')+'</div>':empty+(shared||boss?controls:''));
+ const controls=route?stageRows(rows,renderRow):rows.map((g,i)=>renderRow(g,i)).join('')+(boss?bossStop():'');
+ const empty='<div class="empty"><span class="badge">'+icon('key')+'</span><h3>Sin acciones</h3><p>Usa Grabar para empezar o añade una acción a mano.</p></div>';
+ const head='<div class="edrow head"><span>N.º</span><span>Acción</span>'+(paced(p)?'':'<span>Pausa previa</span>')+'<span class="barHead"></span><span>Duración</span><span></span></div>';
+ const summary='<div class="summaryRow"><span>'+rows.length+(rows.length===1?' acción · ':' acciones · ')+secs(lengthUs(plan?.part.moves||list))+'</span>'+
+  (route?'<span>Arrastra los separadores para moverlos</span>':'')+'</div>';
+ $('#editor').innerHTML=tools+(rows.length?head+controls+summary:empty);
 }
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('[data-act]');if(!b)return;
@@ -784,7 +867,7 @@ function updatesDialog(){
   post('updates',{action});
  }
  const interval='<label class="field">Buscar actualizaciones automáticamente<select id="updateMinutes">'+[5,15,30,60].map(m=>'<option value="'+m+'">Cada '+m+' minutos</option>').join('')+'</select></label>';
- dialog('ACX Auto Raids','<div class="stack"><h3>Versión '+esc(q.version||'1.1.8')+'</h3><div id="updateMessage" class="note">'+esc(q.text)+'</div>'+interval+'<p>Las versiones públicas firmadas se descargan e instalan en segundo plano. Tú decides cuándo reiniciar ACX. Se conservan las grabaciones y las victorias.</p></div>',buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
+ dialog('ACX Auto Raids','<div class="stack"><h3>Versión '+esc(q.version||'1.1.9')+'</h3><div id="updateMessage" class="note">'+esc(q.text)+'</div>'+interval+'<p>Las versiones públicas firmadas se descargan e instalan en segundo plano. Tú decides cuándo reiniciar ACX. Se conservan las grabaciones y las victorias.</p></div>',buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
  const picker=$('#updateMinutes');
  picker.value=[5,15,30,60].includes(db.updateMinutes)?db.updateMinutes:15;
  picker.onchange=()=>{db.updateMinutes=Number(picker.value);save();post('updates',{action:'interval',minutes:db.updateMinutes})};
@@ -792,33 +875,28 @@ function updatesDialog(){
  closeHook=()=>{updateDialogOpen=false};
 }
 function mainAction(a,v){
- const s=p.parts[part];
  switch(a){
   case 'library':libraryPage(v==='macro');break;
   case 'pref':flipPref(v);break;
-  case 'stopJump':jumpStop(+v);break;
+  case 'pace':gapDialog();break;
+  case 'stopRemove':commit(q=>q.parts[part].zonePoints.splice(+v,1));break;
+
   case 'stopEdit':editStop(+v);break;
   case 'stopUp':nudgeStop(+v,-1);break;
   case 'stopDown':nudgeStop(+v,1);break;
-  case 'points':pointDialog();break;
+
   case 'flag':togglePoint(+v);break;
-  case 'zoneInfo':zoneInfo();break;
+
   case 'sourceWindow':windowDialog();break;
   case 'pickWindow':post('pickWindow',{id:p.id});break;
   case 'updates':updatesDialog();break;
   case 'hotkeys':keySettings();break;
   case 'restartApp':restartApp();break;
   case 'play':startPlay();break;
-  case 'overwrite':recordDialog(true);break;
-  case 'openBuffs':if(part>=routeCount(p))part=0;tab='cards';draw();break;
-  case 'priority':editPriority();break;
-  case 'tryCards':tryCards();break;
-  case 'liveCards':liveCards();break;
   case 'logs':logsDialog();break;
-  case 'screenProbe':probeScreen();break;
   case 'select':select(db.projects.find(q=>q.id===v));break;
-  case 'part':part=sharedRoute(p)&&+v<3?0:+v;tab='moves';draw();break;
-  case 'tab':tab=v;drawEditor();break;
+  case 'part':if(editorParts(p).includes(+v)){part=+v;tab='moves';draw()}break;
+  case 'tab':if(macro(p)){tab=v;drawEditor()}break;
   case 'undo':historyStep(undo,redo);break;
   case 'redo':historyStep(redo,undo);break;
   case 'new':if(macro(p))newMacro();break;
@@ -829,22 +907,23 @@ function mainAction(a,v){
   case 'rename':projectDialog(true);break;
   case 'import':if(native)post('import');else $('#file').click();break;
   case 'export':exportDialog();break;
-  case 'importPart':bring();break;
-  case 'timing':timing();break;
+
+  case 'timing':if(macro(p))timing();break;
   case 'record':recordDialog(!!p.single);break;
   case 'add':editGroup();break;
   case 'edit':editGroup(+v);break;
   case 'split':splitStep(v);break;
   case 'remove':{let gs=activeRows();gs.splice(+v,1);setGroups(gs);toast('Acción eliminada · Usa Deshacer para recuperar');break}
-  case 'preview':case 'previewPart':preview(a==='previewPart');break;
+  case 'preview':if(macro(p))preview(false);break;
   case 'vision':visionDialog();break;
   case 'help':guide();break;
  }
 }
 function projectDialog(edit=false){
  const name=edit?p.name:'';
- const theme='';
+ const theme=edit&&!p.single?'<div class="row wrap">'+btn('rankCards','Prioridad de cartas','solid','cards')+(windowsHost?btn('probe','Comprobar pantalla','solid','target'):'')+'</div>':'';
  dialog(edit?(macro(p)?'Editar macro':'Editar proyecto'):'Nueva raid','<div class="stack"><label class="field">Nombre<input id="name" maxlength="42" placeholder="Nombre de la raid" value="'+esc(name)+'"></label>'+theme+'</div>',(edit?btn('duplicate','Duplicar','solid','copy')+'<span class="end"></span>':'')+actions(edit?'Guardar':'Crear raid'),{
+  rankCards:editPriority,probe:probeScreen,
   duplicate:()=>{let q=copy(p);q.name=(q.name.slice(0,34)+' · copia');add(q)},
   ok:()=>{
    const n=$('#name').value.trim();ok(n,'Escribe un nombre para la raid.');
@@ -853,26 +932,9 @@ function projectDialog(edit=false){
  });
  $('#name').focus();
 }
-function bring(){
- const projects=db.projects.filter(q=>!q.single);
- dialog('Traer tramo','<div class="stack"><label class="field">Desde la raid<select id="from">'+projects.map(q=>'<option value="'+q.id+'">'+esc(q.name)+'</option>').join('')+'</select></label><label class="field">Tramo de origen<select id="origin"></select></label><div class="note">Se copiará el tramo completo sobre <b>'+editName(p,part)+'</b>. Podrás deshacerlo.</div></div>',actions('Copiar tramo'),{
-  ok:()=>{
-   let origin=projects.find(q=>q.id===$('#from').value),i=+$('#origin').value;
-   ok((i<routeCount(origin))===(part<routeCount(p)),'Elige un tramo del mismo tipo.');
-   let seg=copy(origin.parts[i]);if(seg.link)seg.zonePoints=copy(stagePoints(origin,i));seg.moves=copy(clip(origin,i));seg.sourceRect=sourceWindow(origin,i);seg.link=false;
-   commit(q=>q.parts[part]=seg,'Tramo copiado');
-  }
- });
- const show=()=>{
-  const q=projects.find(q=>q.id===$('#from').value);
-  $('#origin').innerHTML=editorParts(q).map(i=>(i<routeCount(q))===(part<routeCount(p))?'<option '+(editName(q,i)===editName(p,part)?'selected':'')+' value="'+i+'">'+editName(q,i)+' · '+clock(blockUs(q,i))+'</option>':'').join('');
- };
- $('#from').value=projects.find(q=>q.id!==p.id)?.id||p.id;$('#from').onchange=show;show()
-}
 function timing(){
- if(routeEditor(p,part)){editStageTimes();return}
- const s=p.parts[part],route=part<routeCount(p);
- dialog('Esperas · '+editName(p,part),'<div class="stack">'+(route?field('Antes de las cartas (s)','wait',s.wait):'')+field(macro(p)?'Espera entre vueltas (s)':part===p.parts.length-1?'Al terminar, tras el último evento (s)':'Después del tramo (s)','tail',s.tail)+'<p class="small">Los tiempos de pulsación se conservan. Se admiten decimales con coma o punto.</p></div>',actions(),{ok:()=>commit(q=>{let seg=q.parts[part];if(route)changeWait(seg,val('wait'));seg.tail=val('tail')})});
+ dialog('Espera entre vueltas','<div class="stack">'+field('Pausa (s)','tail',p.parts[0].tail)+
+  '<p class="small">Se admiten decimales con coma o punto.</p></div>',actions(),{ok:()=>commit(q=>q.parts[0].tail=val('tail'))});
 }
 function editGroup(idx){
  let gs=activeRows(),add=idx===undefined;
@@ -884,6 +946,7 @@ function editGroup(idx){
  let opts=add?'<div class="tabs">'+btn('key','Tecla','on','key')+btn('click','Clic','','mouse')+'</div>':'';
  let movement=!ps.length;
  let pos='<label class="field">Posición<select id="pos">'+Array.from({length:gs.length+(add?1:0)},(_,i)=>'<option value="'+i+'" '+(i===idx?'selected':'')+'>'+(add&&i===gs.length?'Al final':i+1)+'</option>').join('')+'</select></label>';
+ const common=paced(p)&&(isMove(g)||schedulePart(p,part).gaps.get(g.begin)?.gate!=null);
  let click=false;
  function setClick(value){
   const [ox,oy,sw,sh]=sourceWindow(p,part)||padRect;
@@ -891,11 +954,11 @@ function editGroup(idx){
   if(!value)$('#key0').value='17';
   $('[data-act="key"]').classList.toggle('on',!value);$('[data-act="click"]').classList.toggle('on',value);
  }
- dialog(add?'Añadir acción':'Acción '+(idx+1)+' · '+editName(p,part),'<div class="stack">'+opts+'<div class="row">'+field('Pausa anterior (s)','gap',g.gap)+pos+'</div><div class="stack" id="detailed">'+(movement?field('Duración del movimiento (s)','move',g.duration):base)+'</div>'+(ps.length>1?'<p class="small">Los inicios se cuentan desde el primer evento de este grupo. Las pulsaciones pueden solaparse.</p>':'')+'</div>',(!add?btn('dup','Duplicar','solid','copy')+'<span class="end"></span>':'')+actions(add?'Añadir':'Guardar'),{
+ dialog(add?'Añadir acción':'Acción '+(idx+1)+' · '+editName(p,part),'<div class="stack">'+opts+'<div class="row">'+(common?'':field('Pausa anterior (s)','gap',g.gap))+pos+'</div><div class="stack" id="detailed">'+(movement?field('Duración del movimiento (s)','move',g.duration):base)+'</div>'+(ps.length>1?'<p class="small">Los inicios se cuentan desde el primer evento de este grupo. Las pulsaciones pueden solaparse.</p>':'')+'</div>',(!add?btn('dup','Duplicar','solid','copy')+'<span class="end"></span>':'')+actions(add?'Añadir':'Guardar'),{
  key:()=>setClick(false),click:()=>setClick(true),
  dup:()=>{gs.splice(idx+1,0,{gap:g.gap,seq:copy(g.seq)});setGroups(gs)},
  ok:()=>{
-  const gap=val('gap'),pos=+$('#pos').value;
+  const gap=common?g.gap:val('gap'),pos=+$('#pos').value;
   let seq=copy(g.seq);
   if(add&&click)seq=[[0,'P','abs',0,0,'Left'],[140000,'R','abs',0,0,'Left']];
   if(movement){
@@ -945,9 +1008,9 @@ function importText(text){
      ok:()=>{const name=$('#importName').value.trim();ok(name,'Escribe un nombre.');const q=macroProject(name);q.parts=[onePart(raw.events,raw.total-lengthUs(raw.events))];add(q)}
     });return;
   }
-  dialog('Importar en '+editName(p,part),'<p>La grabación dura '+clock(raw.total,true)+'. Se copiará al recorrido del tramo activo. Si incluye clics de cartas, quítalos antes de usar el asistente.</p><div class="stack"><label class="row"><input id="include" type="checkbox" checked> Usar también su espera final para este tramo</label></div>',actions('Importar copia'),{
+  dialog('Importar en '+editName(p,part),'<p>La grabación dura '+clock(raw.total,true)+'. Se copiará al recorrido del tramo activo. Si incluye clics de cartas, quítalos antes de usar el asistente.</p>',actions('Importar copia'),{
    ok:()=>{
-    commit(q=>{let s=q.parts[part];s.moves=raw.events;s.link=false;delete s.sourceRect;delete s.cuts;delete s.zonePoints;delete s.pointRules;if($('#include').checked)s.tail=raw.total-lengthUs(raw.events)},'Grabación importada');tab='moves';drawEditor();
+    commit(q=>{let s=q.parts[part];s.moves=raw.events;s.link=false;delete s.sourceRect;delete s.cuts;delete s.zonePoints;delete s.pointRules;s.tail=0},'Grabación importada');tab='moves';drawEditor();
    }
   });
  }catch(e){warn(e)}
@@ -955,7 +1018,7 @@ function importText(text){
 function guide(){
  const keys=currentKeys();
  const hot='<h3>Atajos</h3><div class="stack">'+Object.entries(keyTitles).map(([a,t])=>keys[a]?'<div class="row">'+t+'<kbd class="end">'+esc(labelKey(keys[a]))+'</kbd></div>':'').join('')+'</div>';
- dialog('Cómo grabar y reproducir',hot+'<h3>Macros normales</h3><p>En Macros, elige una ventana y graba las acciones. Detén la toma, revísala y pulsa Guardar toma o Sustituir macro. Bucle está activado de inicio. En Esperas puedes cambiar el tiempo entre vueltas.</p><h3>Dividir un paso</h3><p>Usa las tijeras de la fila para obtener dos mitades editables. La pausa anterior queda en la primera mitad. Puedes revertir el corte con Deshacer.</p><h3>Raids por tramos</h3><p>En Recorrido ×3 graba una vez y termina la toma antes de las cartas. Arrastra los dos separadores entre los movimientos. La espera final es fija. Graba por separado Jefe, Cofres y Ending. La aplicación confirma la derrota del jefe antes de pasar a Cofres o Ending.</p><h3>Reemplazar una raid</h3><p>Regrabar raid permite sustituir todas las acciones por una toma continua o empezar de nuevo por tramos. La anterior queda en la biblioteca con el nombre «reserva». Una toma continua conserva tus clics y no analiza cartas ni enemigos.</p><h3>Reproducción</h3><p>Pon la ventana del juego en primer plano. Cambiar de ventana detiene la reproducción. Vista previa simula la secuencia dentro del editor.</p><p class="small">No grabes datos privados. Usa las automatizaciones solo donde estén permitidas. Roblox prohíbe los programas que juegan por el usuario.</p>',btn('close','Entendido','primary'));
+ dialog('Cómo grabar y reproducir',hot+'<h3>Macros normales</h3><p>En Macros, elige una ventana y graba las acciones. Detén la toma, revísala y pulsa Guardar toma o Sustituir macro. Bucle está activado de inicio. En Esperas puedes cambiar el tiempo entre vueltas.</p><h3>Dividir un paso</h3><p>Usa las tijeras de la fila para obtener dos mitades editables. La pausa anterior queda en la primera mitad. Puedes revertir el corte con Deshacer.</p><h3>Raids por tramos</h3><p>En Recorrido ×3 graba una vez y termina la toma antes de las cartas. Arrastra los dos separadores entre los movimientos. Antes de las cartas se comprueba que la zona esté despejada. En Holiday graba las salas 1–4 y 5–9. Los separadores admiten un máximo de enemigos. Graba el acercamiento al jefe en Jefe. Después de su derrota se gestionan los equipos, los cofres y el reintento automáticamente.</p><h3>Ritmo y puntos de espera</h3><p>Pausa cambia el intervalo de los movimientos de esta raid. Los separadores sustituyen ese intervalo. Usa las banderas para añadir puntos en Holiday y pulsa en el límite para ajustarlo. Al final se comprueba que la sala esté vacía. Puedes cambiar la prioridad de las cartas desde el lápiz del nombre de la raid.</p><h3>Reproducción</h3><p>Pon la ventana del juego en primer plano. Cambiar de ventana detiene la reproducción. En Macros, Vista previa simula la secuencia dentro del editor.</p><p class="small">No grabes datos privados. Usa las automatizaciones solo donde estén permitidas. Roblox prohíbe los programas que juegan por el usuario.</p>',btn('close','Entendido','primary'));
 }
 
 ;
@@ -971,9 +1034,9 @@ function recordDialog(whole=false,direct=false){
  const stage=!whole&&part<routeCount(p),kind=stage?'Recorrido':'Acciones';
  let marks=[],sourceRect=null;
  const shared=stage&&sharedRoute(p);
- const markHint=!keyName('skip')?'':shared?' Pulsa '+keyName('skip')+' al final de la primera zona y de la segunda. La espera de la tercera es fija.':stage?' Pulsa '+keyName('skip')+' para marcar dónde esperar si quedan enemigos.':'';
- const target=regular?'Grabar macro · '+p.name:whole?'Regrabar raid · '+p.name:shared?'Grabar · Recorrido ×3':'Grabar · '+labels(p)[part]+' · '+kind;
- const data=whole?flatten(p,true).events:active();
+ const markHint=!keyName('skip')?'':shared?' Pulsa '+keyName('skip')+' al final de la primera zona y de la segunda. La tercera zona se comprueba al final.':stage?' Pulsa '+keyName('skip')+' para marcar dónde esperar si quedan enemigos.':'';
+ const target=regular?'Grabar macro · '+p.name:whole?'Grabar toma completa · '+p.name:shared?'Grabar · Recorrido ×3':'Grabar · '+labels(p)[part]+' · '+kind;
+ const data=whole?flatten(scheduled(p),true).events:active();
  let buffer=[],held=new Map(),mode='idle',start=0,token=uid(),endWait=0;
  const live=native?option('stage','video','Grabar en '+dest+(hotkey?' · '+hotkey:''),'Cambia a la ventana en 15 segundos. El reloj comienza con la primera acción.'):'';
  const prep=whole&&!regular?'<p>La toma completa incluye tus clics y esperas. Al guardarla, la versión por tramos se conserva como reserva. Para usar cartas y zonas automáticas, elige grabar por tramos.</p>':!whole&&part<routeCount(p)?'<p>Termina la toma antes de elegir las cartas. El asistente se encarga de la elección y el avance.'+markHint+'</p>':'';
@@ -1020,7 +1083,7 @@ function recordDialog(whole=false,direct=false){
   mode='done';
   if(stage)marks=normalizePoints(marks,buffer);
   const gs=groups(buffer);
-  const hint=whole?(data.length?'Al sustituir, se guardará una copia de la versión anterior en la biblioteca. ':'')+'La espera después de la última acción es de '+secs(endWait)+'.':shared?'Se usará esta toma en las tres etapas. Puedes mover los dos separadores después de guardarla.':'Solo se modificará este recorrido. Las esperas del tramo se mantienen.';
+  const hint=whole?(data.length?'Al sustituir, se guardará una copia de la versión anterior en la biblioteca. ':'')+'La espera después de la última acción es de '+secs(endWait)+'.':shared?'Se usará esta toma en las tres etapas. Puedes mover los dos separadores después de guardarla.':'Solo se modificará este recorrido. Los puntos nuevos esperan a que queden 0 enemigos.';
   $('#recBody').innerHTML='<div class="note">'+esc(reason)+'</div><h3>'+gs.length+(gs.length===1?' acción · ':' acciones · ')+secs(lengthUs(buffer)+(whole?endWait:0))+'</h3><div class="row wrap">'+gs.slice(0,26).map(g=>'<span class="keycap">'+heading(g)[1]+'</span>').join('')+(gs.length>26?'…':'')+'</div><p class="small">'+hint+'</p>'+(marks.length?'<div class="note">Puntos de espera · '+marks.map(t=>num(t,3)+' s').join(' · ')+'</div>':'');
   const label=whole&&!regular?'Sustituir raid completa':data.length?(regular?'Sustituir macro':'Sustituir tramo'):'Guardar toma';
   $('#recFoot').innerHTML=btn('retry','Repetir','solid','restart')+(buffer.length?((data.length&&(!whole||regular)?btn('append','Añadir al final','solid'):'')+btn('replace',label,'primary')):'');
@@ -1054,7 +1117,7 @@ function recordDialog(whole=false,direct=false){
     else if(append)segment.zonePoints=previous;
     else if(previous!==null)segment.zonePoints=[];
    }
-  },!shared&&marks.length&&p.autoZones===false?'Puntos guardados. Activa «Esperar enemigos» para usarlos.':'Toma guardada');
+  },'Toma guardada');
  }
  recordingResult=r=>{
   if(mode!=='stage'||r.token!==token)return;
@@ -1086,7 +1149,7 @@ function preview(only){
  const left=only?prefix(p,part):0,right=only?left+partsUs(p,part):end;
  const span=right-left;
  ok(span>0,'Este tramo está vacío.');
- const selects=labels(p).map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('');
+ const selects=labels(p).slice(0,p.single?1:routeCount(p)+1).map((s,i)=>'<option value="'+i+'">'+s+'</option>').join('');
  dialog('Vista previa · '+(only?labels(p)[part]:p.name),
  '<div class="stack"><div class="row"><select id="jump" aria-label="Ir al tramo" '+(only?'disabled':'')+'>'+selects+'</select><span id="segment" class="small end"></span></div><div class="screen"><div id="pKeys" class="row wrap"></div><b id="activity"></b><span class="ptr" id="ptr" hidden>'+icon('cursor',20)+'</span></div><input id="scrub" aria-label="Posición" type="range" min="0" max="'+span+'" step="1" value="0"><div class="row wrap">'+sq('rewind','restart','Volver al inicio')+btn('toggle','Reproducir','primary','play')+'<span id="posTime" class="num small"></span><span class="end"></span><label class="row small"><input type="checkbox" id="loop">Bucle</label><select id="speed" aria-label="Velocidad">'+[.25,.5,1,2,4,8,16,32].map(x=>'<option value="'+x+'" '+(x===1?'selected':'')+'>'+x+'×</option>').join('')+'</select></div><p class="small">Vista proporcional de la ventana de juego. '+(p.single?'La espera final se incluye en el tiempo total.':'La lectura de enemigos y cartas se activa en la reproducción en directo.')+'</p></div>','',{
   rewind:()=>{t=0;setPlaying(false);paint()},
@@ -1203,17 +1266,6 @@ let cardUpdate=null;
 function cardMarkup(names,winner){
  return '<div class="buff-cards">'+names.map((n,i)=>'<div class="buff-example '+(i===winner?'winner':'')+'"><small>'+placeName(names.length,i)+'</small><strong>'+esc(prettyBuff(n))+'</strong><span>'+(i===winner?icon('check',15)+' Mejor buff':'')+'</span></div>').join('')+'</div>';
 }
-function drawCards(){
- const count=choices(p),order=priority(p),s=p.parts[part];
- const next=sharedRoute(p)?'Next Stage · Next Stage · Fight Boss':part===routeCount(p)-1?'Fight Boss':count===3?'Continuar a la sala 5':'Next Stage';
- const tools='<div class="row tools"><div class="tabs">'+btn('tab:moves','Recorrido','','key')+btn('tab:cards','Cartas','on','cards')+btn('tab:waits','Esperas','','clock')+'</div><span class="end"></span>'+btn('tryCards','Probar','solid','target')+(native?btn('liveCards','Solo cartas en Roblox','primary','play'):'')+'</div>';
- let top=order.slice(0,3).map((n,i)=>'<span class="fav"><b>'+(i+1)+'</b>'+esc(prettyBuff(n))+'</span>').join('');
- const instructions=sharedRoute(p)?'Se espera al final de las tres zonas antes de elegir carta. En las dos primeras etapas se avanza a la siguiente y en la tercera se pasa al jefe.':(count===3&&part===0?'Al elegir, el recorrido sigue sin pulsar otro botón.':'Tras la elección, se busca el botón en inglés antes de hacer clic.');
- $('#editor').innerHTML=tools+'<div class="cardEngine"><div class="row wrap"><span class="badge">'+icon('cards',21)+'</span><h2>Mejor buff</h2><span class="autoLabel">'+(p.autoCards===false?'Desactivado':'Automático')+'</span>'+btn('priority','Editar prioridad','solid end','settings')+'</div>'+
- '<p>Se comparan las '+(count===3?'tres':'dos')+' cartas según tu lista. Reproducir incluye esta elección si activas Mejor buff. No necesitas grabar esta parte.</p><div class="row wrap favs">'+top+'<small>y '+(order.length-3)+' más</small></div>'+
- '<div class="advance row"><span class="badge">'+icon('flag',17)+'</span><div><h3>'+next+'</h3><p>'+instructions+'</p></div></div>'+
- (s.cards.length?'<p class="small backup">Los clics de cartas de este tramo se conservan en el proyecto como respaldo. El asistente los ignora.</p>':'')+'</div>';
-}
 function editPriority(){
  let order=[...priority(p)];
  dialog('Prioridad de buffs','<p>La primera carta disponible de esta lista gana. El orden se aplica a todos los tramos de <b>'+esc(p.name)+'</b>.</p><div id="ranking"></div><p class="small">Los empates se resuelven desde la izquierda. Una carta nueva con título legible ocupa el puesto de «Carta desconocida». Si el texto no se lee, el asistente espera.</p>',btn('reset','Orden de ACX','solid','restart')+'<span class="end"></span>'+actions('Guardar'),{
@@ -1233,30 +1285,6 @@ function editPriority(){
   $('#ranking').lastChild.querySelector('button:last-child').disabled=true;
  }
  paint()
-}
-function tryCards(){
- let count=choices(p),order=priority(p),token=uid();
- const demo=count===2?['Second Wind','Giant Slayer']:['Triage','Overload','Showdown'];
- dialog('Probar la selección','<p>Elige las cartas que quieres comparar. Esta prueba no envía clics.</p><div class="row wrap" id="demoselect">'+demo.map((n,i)=>'<label class="field">'+placeName(count,i)+'<select>'+defaultBuffs.map(b=>'<option value="'+b+'" '+(n===b?'selected':'')+'>'+prettyBuff(b)+'</option>').join('')+'</select></label>').join('')+'</div><div id="example"></div><p class="small" id="readout"></p>',
-  (native?btn('testPNG','Leer captura PNG','solid','upload'):'')+'<span class="end"></span>'+btn('close','Cerrar','primary'),{
-  testPNG:()=>post('buffPng',{token,count,order})
- },true);
- function refresh(){
-  const names=[...document.querySelectorAll('#demoselect select')].map(e=>e.value);
-  $('#example').innerHTML=cardMarkup(names,rank(names,order));
-  $('#readout').textContent='Ejemplo · gana la carta con el número de prioridad más bajo.';
- }
- $('#demoselect').onchange=refresh;refresh();
- cardUpdate=r=>{
-  if(r.token!==token)return;
-  if(r.result){
-   const names=r.result.cards.map(c=>c.name);
-   for(const [i,n] of names.entries())document.querySelectorAll('#demoselect select')[i].value=n;
-   $('#example').innerHTML=cardMarkup(names,r.result.chosen);
-  }else $('#example').innerHTML='';
-  $('#readout').textContent=r.text
- };
- closeHook=()=>{cardUpdate=null};
 }
 function uiTrace(action,line){
  if(!native)return;
@@ -1339,35 +1367,6 @@ function probeScreen(){
   cardUpdate=null;
  };
 }
-
-function liveCards(){
- if(!native){toast('Usa la aplicación de escritorio para activar las cartas.');return}
- let token=uid(),started=false;
- dialog('Asistente de cartas · '+p.name,
-  '<div class="stack"><div class="row"><span class="badge">'+icon('cards')+'</span><h3>Mejor buff entre '+choices(p)+' cartas</h3></div>'+
-  '<div class="note" id="statusCard">Al iniciar, vuelve al juego en 30 segundos. En Linux autoriza la captura si GNOME te lo pide.</div>'+
-  '<div id="chosenRow"></div><p class="small">Solo hace clic en las cartas y en los botones de avance reconocidos. '+('Reconoce «Next Stage» y «Fight Boss». ')+'Si cambias de ventana o cierras este panel, se detiene. No ejecutes una copia antigua que pulse las cartas a la vez.</p>'+
-  '<p class="small">El análisis es local y no se guardan las imágenes. Roblox prohíbe los programas que juegan por el usuario. Úsalo solo en entornos que lo permitan.</p></div>',
-  '<div id="liveFoot" class="row">'+btn('close','Cancelar')+btn('activate','Iniciar asistente','primary','play')+'</div>',{
-  activate:()=>{
-   if(started)return;
-   started=true;
-   $('#liveFoot').innerHTML=btn('close','Detener asistente','solid red','stop');
-   $('#statusCard').textContent='Preparando la lectura…';
-   post('buffStart',{token,mode:p.mode,order:priority(p)});
-  }
- },true);
- cardUpdate=r=>{
-  if(r.token!==token)return;
-  $('#statusCard').textContent=r.text;
-  if(r.result)$('#chosenRow').innerHTML=cardMarkup(r.result.cards.map(c=>c.name),r.result.chosen);
-  if(r.done){started=false;$('#liveFoot').innerHTML=btn('close','Cerrar','solid')+btn('activate','Volver a iniciar','primary','play')}
- };
- closeHook=()=>{if(started)post('buffStop',{token});cardUpdate=null};
-}
-
-;
-'use strict';
 
 // Cuts are editor metadata in microseconds. The actual input stream stays intact.
 // In the editor only, close held controls at a cut and reopen them on the next row.
@@ -1481,32 +1480,26 @@ function splitStep(value){
 ;
 'use strict';
 
-function stageGuide(){
- const times=stagePoints(p,0)||[];
- const jump=[0,1,2].map(i=>btn('stopJump:'+i,(i===2?'Final':('Espera '+(i+1)))+(i<2&&times[i]?' · '+secs(times[i]):''),'jumpStop',i===2?'cards':'flag')).join('');
- return '<div class="stageGuide"><div class="row wrap"><strong>Un recorrido para las tres etapas</strong><span class="end"></span>'+jump+'</div><p>Arrastra cada separador a su sitio. Solo espera si coincide con la zona en pantalla. Usa las tijeras para dividir un paso.</p></div>'
+const isRoute=()=>part<routeCount(p);
+const stopsHere=()=>stagePoints(p,part)||[];
+function checkpoint(i){
+ const t=stopsHere()[i];
+ if(sharedRoute(p))return [i+1,p.zoneLimits?.[i]??0];
+ return p.parts[part].pointRules?.[t]||[0,0]
 }
-function stageTimes(){
- return '<div class="lapTimes">'+p.parts.slice(0,3).map((s,i)=>'<div class="waitrow"><span class="badge">'+(i+1)+'</span><div><h3>Etapa '+(i+1)+'</h3><p>Antes de las cartas · '+secs(s.wait)+' &nbsp; Después · '+secs(s.tail)+'</p></div><b class="end num">'+clock(partsUs(p,i))+'</b>'+sq('timing','edit','Editar las esperas')+'</div>').join('')+'<div class="summaryRow">Las tres etapas usan los mismos movimientos. El tiempo de combate puede alargar cada vuelta.</div></div>';
-}
-function editStageTimes(){
- const rows=p.parts.slice(0,3).map((s,i)=>'<div class="row"><b>Etapa '+(i+1)+'</b>'+field('Antes de las cartas (s)','wait'+i,s.wait)+field('Después (s)','tail'+i,s.tail)+'</div>').join('');
- dialog('Esperas del recorrido','<div class="stack">'+rows+'<p class="small">Los movimientos y los dos separadores se repiten en las tres etapas.</p></div>',actions(),{ok:()=>commit(q=>{
-  for(let i=0;i<3;i++){changeWait(q.parts[i],val('wait'+i));q.parts[i].tail=val('tail'+i)}
- })},true)
-}
-function stopRow(i,t){
- const final=i===2;
- const title=final?'Final · Esperar antes de las cartas':'Zona '+(i+1)+' · Esperar a que no queden enemigos';
+function stopRow(i,t,final=false){
+ const shared=sharedRoute(p),[room,limit]=checkpoint(i);
+ const title=final?'Sala despejada antes de las cartas':shared?'Zona '+(i+1):room?'Sala '+room:'Sala actual';
  const grip='<span class="grip" aria-hidden="true">'+(final?icon('cards',18):'<svg width="16" height="22" viewBox="0 0 16 22">'+[5,11,17].map(y=>'<circle cx="5" cy="'+y+'" r="1.5"/><circle cx="11" cy="'+y+'" r="1.5"/>').join('')+'</svg>')+'</span>';
  return '<div id="stop'+i+'" class="stageStop '+(final?'fixedStop':'movableStop')+'" data-stop="'+i+'" '+(final?'':'draggable="true"')+'>'+grip+
   '<strong>'+title+'</strong><span class="stopLine"></span>'+
-  (final?'<span class="fixedLabel">Fija</span>':t===undefined?'<small>Sin movimientos</small>':
-  btn('stopEdit:'+i,secs(t),'editStop','edit','Ajustar separador '+(i+1))+
-  sq('stopUp:'+i,'up','Subir separador '+(i+1))+sq('stopDown:'+i,'down','Bajar separador '+(i+1)))+'</div>'
+  (final?'<span class="fixedLabel">0 enemigos</span>':
+  btn('stopEdit:'+i,(limit?'≤ '+limit:'0')+(limit===1?' enemigo':' enemigos'),'editStop','edit','Editar punto '+(i+1)+' · '+title+' · máximo '+limit+' enemigos')+
+  sq('stopUp:'+i,'up','Subir separador '+(i+1))+sq('stopDown:'+i,'down','Bajar separador '+(i+1))+
+  (shared?'':sq('stopRemove:'+i,'trash','Eliminar punto '+(i+1))))+'</div>'
 }
 function stageRows(rows,render){
- const stops=stagePoints(p,0)||[];
+ const stops=stopsHere();
  let index=0,html='';
  rows.forEach((g,i)=>{
   let cursor=g.begin,from=g.begin-g.gap,until=g.begin+g.duration,resume=false;
@@ -1523,70 +1516,94 @@ function stageRows(rows,render){
   piece(until);
   while(index<stops.length&&stops[index]===until){html+=stopRow(index,stops[index]);index++}
  });
- while(index<2)html+=stopRow(index++,undefined);
- return html+stopRow(2);
+
+ return html+stopRow(stops.length,undefined,true);
 }
 function jumpStop(i){
- if(!routeEditor(p,part)||tab!=='moves'){part=0;tab='moves';draw()}
+ if(!isRoute())return;
+ if(tab!=='moves'){tab='moves';drawEditor()}
  const el=$('#stop'+i);
  if(el){el.scrollIntoView({block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1100)}
 }
 function boundaries(){
  const end=lengthUs(active());
- return activeRows().map((g,j)=>({t:g.begin+g.duration,j,label:heading(g)[1]})).filter(r=>r.t>0&&r.t<end)
+ return activeRows().map((g,j)=>({t:g.begin+g.duration,j,label:heading(g)[1]})).filter(r=>r.t>0&&(sharedRoute(p)?r.t<end:r.t<=end))
 }
-function moveStop(i,t){
- const times=stagePoints(p,0).slice(),end=lengthUs(active());
- ok(t>0&&t<end,'El separador debe ir dentro del recorrido.');
+function moveStop(i,t,rule=checkpoint(i)){
+ const times=stopsHere().slice(),prev=times[i],end=lengthUs(active());
+ ok(t>=0&&t<=end&&(!sharedRoute(p)||t>0&&t<end),'El separador debe ir dentro del recorrido.');
  ok(normalizePoints([t],active())[0]===t,'Coloca el separador antes o después del clic.');
- ok(times[1-i]!==t,'Los dos separadores deben quedar en lugares distintos.');
+ ok(times.every((v,k)=>v!==t||k===i),'Ya hay un separador en esa posición.');
+ ok(Number.isInteger(rule[1])&&rule[1]>=0&&rule[1]<=99,'Elige un máximo de 0 a 99 enemigos.');
  times[i]=t;times.sort((a,b)=>a-b);
- commit(q=>q.parts[0].zonePoints=times);
- jumpStop(times.indexOf(t))
+ const index=times.indexOf(t);
+ commit(q=>{
+  const s=q.parts[part];s.zonePoints=times;
+  if(sharedRoute(q)){
+   const limits=q.zoneLimits||[0,0];
+   limits.splice(i,1);limits.splice(index,0,rule[1]);q.zoneLimits=limits
+  }else{
+   const rules=s.pointRules||{};delete rules[prev];
+   if(rule[0]||rule[1])rules[t]=rule;
+   s.pointRules=rules
+  }
+ });
+ jumpStop(index)
 }
 function nudgeStop(i,d){
- const stops=stagePoints(p,0),t=stops[i];
+ const stops=stopsHere(),t=stops[i];
  const rows=boundaries().map(r=>r.t).filter(v=>!stops.includes(v)&&(v-t)*d>0);
  const next=d>0?rows[0]:rows.at(-1);
  if(next==null){editStop(i);return}
  moveStop(i,next)
 }
 function editStop(i){
- const times=stagePoints(p,0);
- const items=boundaries().filter(r=>r.t!==times[1-i]).map(r=>'<option value="'+r.t+'" '+(times[i]===r.t?'selected':'')+'>Tras la acción '+(r.j+1)+' · '+esc(r.label.includes('<')?'Ratón':r.label)+' · '+secs(r.t)+'</option>').join('');
- dialog('Separador de la zona '+(i+1),'<div class="stack"><label class="field">Posición en la lista<select id="boundary"><option value="">Tiempo exacto</option>'+items+'</select></label>'+field('Segundos desde el inicio del recorrido','stopTime',times[i])+'<p class="small">Puedes ponerlo dentro de una pulsación larga. Se retomará el tiempo restante cuando se despeje la zona.</p></div>',actions(),{ok:()=>moveStop(i,val('stopTime'))});
+ const times=stopsHere(),[room,limit]=checkpoint(i),shared=sharedRoute(p);
+ const items=boundaries().filter(r=>r.t===times[i]||!times.includes(r.t)).map(r=>'<option value="'+r.t+'" '+(times[i]===r.t?'selected':'')+'>Tras la acción '+(r.j+1)+' · '+esc(r.label.includes('<')?'Ratón':r.label)+'</option>').join('');
+ const rooms=(part===0?[0,1,2,3,4]:[0,5,6,7,8,9]).map(n=>'<option value="'+n+'" '+(n===room?'selected':'')+'>'+(n?'Sala '+n:'Sala actual')+'</option>').join('');
+ const select=shared?'':'<label class="field">Sala<select id="stopRoom">'+rooms+'</select></label>';
+ dialog(shared?'Separador de la zona '+(i+1):'Punto de espera '+(i+1),'<div class="stack"><div class="row">'+select+'<label class="field">Máximo de enemigos vivos<input type="number" id="stopLimit" value="'+limit+'" min="0" max="99" step="1" required></label></div>'+
+  '<p class="small">Con 0 se espera a que se vacíe la sala. Con otro valor se avanza al llegar a ese número o menos.'+(shared?' Se aplica en las tres etapas.':'')+'</p>'+
+  '<label class="field">Posición en la lista<select id="boundary"><option value="">Tiempo exacto</option>'+items+'</select></label>'+field('Segundo en la grabación original','stopTime',times[i])+'<p class="small">Si lo sitúas dentro de una pulsación, se retomará el tiempo restante tras la espera.</p></div>',actions(),{ok:()=>moveStop(i,val('stopTime'),[shared?room:+$('#stopRoom').value,$('#stopLimit').valueAsNumber])});
  $('#boundary').onchange=e=>{if(e.target.value)$('#stopTime').value=num(+e.target.value,6)};
  $('#stopTime').oninput=()=>$('#boundary').value='';
 }
 // Keep a separator attached to the same action when other rows are moved or edited.
 function setGroups(rows){
  const {events:out,cuts}=editedSteps(rows);
- const apply=q=>{
-  const s=section(q,part);s.moves=out;
-  if(cuts.length)s.cuts=cuts;else delete s.cuts
- };
- if(!routeEditor(p,part))return commit(apply);
- const old=activeRows(),stops=stagePoints(p,0)||[],retimed=[];
+ const old=activeRows(),stops=isRoute()?stopsHere():[],retimed=[],rules={};
  for(const point of stops){
-  const was=old.find(g=>point<=g.begin+g.duration);
+  const was=old.find((g,i)=>point<=(old[i+1]?.begin??g.begin+g.duration));
   if(!was)continue;
   let time=0;
   for(const g of rows){
    time+=g.gap;
    if(g.start===was.start){
     const fraction=was.duration?(point-was.begin)/was.duration:1;
-    retimed.push(time+Math.round(Math.max(0,fraction)*lengthUs(g.seq)));break
+    const at=time+Math.round(Math.min(1,Math.max(0,fraction))*lengthUs(g.seq));
+    ok(!retimed.includes(at),'Dos separadores coincidirían. Mueve uno antes de editar el paso.');
+    retimed.push(at);
+    const rule=p.parts[part].pointRules?.[point];
+    if(rule)rules[at]=rule;
+    break
    }
    time+=lengthUs(g.seq)
   }
  }
- commit(q=>{apply(q);q.parts[0].zonePoints=retimed})
+ commit(q=>{
+  const s=section(q,part);s.moves=out;
+  if(cuts.length)s.cuts=cuts;else delete s.cuts;
+  if(stops.length){
+   s.zonePoints=retimed.sort((a,b)=>a-b);
+   if(s.pointRules)s.pointRules=rules
+  }
+ })
 }
 let draggingStop=null;
 const clearDrag=()=>{document.querySelectorAll('.dropStop').forEach(el=>el.classList.remove('dropStop'));draggingStop=null};
 document.addEventListener('dragstart',e=>{
  const item=e.target.closest('.movableStop');
- if(!item||!routeEditor(p,part))return;
+ if(!item||!isRoute())return;
  draggingStop=+item.dataset.stop;
  e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','Zona '+(draggingStop+1));
 });
@@ -1600,7 +1617,7 @@ function dropRow(e){
   if(prev)row=prev
  }
  const t=+row.dataset.end;
- return t>0&&t<lengthUs(active())&&t!==stagePoints(p,0)[1-draggingStop]?row:null;
+ return t>0&&(t<lengthUs(active())||!sharedRoute(p))&&stopsHere().every((v,k)=>v!==t||k===draggingStop)?row:null;
 }
 document.addEventListener('dragover',e=>{
  if(draggingStop===null)return;
@@ -1616,149 +1633,30 @@ document.addEventListener('drop',e=>{
 document.addEventListener('dragend',clearDrag)
 
 function bossStop(){
- return '<div class="stageStop fixedStop"><span class="grip">'+icon('boss',18)+'</span><strong>Esperar a que muera el jefe antes de Cofres y Ending</strong><span class="stopLine"></span>'+btn('zoneInfo','Sala 1/1 · 0 enemigos','linkbtn','help')+'<span class="fixedLabel">Fija</span></div>';
+ return '<div class="stageStop fixedStop"><span class="grip">'+icon('boss',18)+'</span><strong>Jefe derrotado · Cofre automático</strong><span class="stopLine"></span><span class="fixedLabel">0 enemigos</span></div>';
 }
 
 ;
 'use strict';
 
-function pointButton(){
- const marks=stagePoints(p,part);
- const suffix=marks===null?'':marks.length?' · '+marks.length:' · 0';
- return btn('points','Puntos de espera'+suffix,'solid pointBtn'+(marks?.length?' marked':''),'flag');
+function rowMarker(rows,i,points){
+ const t=rows[i].begin+rows[i].duration;
+ // A flag recorded during idle time belongs to the preceding action.
+ const end=rows[i+1]?.begin??t;
+ return points?.find(v=>v>=t&&v<=end)
 }
-function flagButton(group,i,points){
- const t=group.begin+group.duration,marked=points?.includes(t);
- const title=(marked?'Quitar punto de espera':'Esperar si quedan enemigos')+' · '+num(t,6)+' s';
+function flagButton(rows,i,points){
+ const marked=rowMarker(rows,i,points)!=null;
+ const title=(marked?'Quitar punto de espera':'Esperar si quedan enemigos')+' tras la acción '+(i+1);
  return btn('flag:'+i,'','square flagMark'+(marked?' marked':''),'flag',title);
 }
 function togglePoint(i){
- const g=activeRows()[i],t=g.begin+g.duration;
- const previous=stagePoints(p,part)||[];
- const next=previous.includes(t)?previous.filter(v=>v!==t):normalizePoints([...previous,t],active());
- const note=p.autoZones===false?'Puntos guardados. Activa «Esperar enemigos» para usarlos.':
-  !next.length?'Esta etapa ya no espera a los enemigos.':next.length===1?'Solo se comprobará el punto marcado.':'Se comprobarán los '+next.length+' puntos de esta etapa.';
- commit(q=>q.parts[part].zonePoints=next,note)
-}
-function pointDialog(){
- const s=p.parts[part],moves=clip(p,part),duration=lengthUs(moves);
- const rows=activeRows().map((g,i)=>{
-  const end=g.begin+g.duration;
-  const keys=pairs(g.seq).map(v=>v.press[1]==='P'?'Clic':keyNames[v.press[2]]);
-  return {end,begin:g.begin,label:(i+1)+' · '+(keys.length?[...new Set(keys)].join(' + '):'Ratón')};
- });
- const initial=stagePoints(p,part);
- const holiday=p.mode==='holiday',rules=copy(s.pointRules||{});
- const rooms=part===0?[1,2,3,4]:[5,6,7,8,9];
- let points=initial?.slice()||[],editing=null;
- let mode=s.link&&s.zonePoints===undefined?'inherit':initial===null?'auto':points.length?'manual':'off';
- const shared=part===0&&p.parts.some(v=>v.link&&v.zonePoints===undefined);
- const scope=shared?'Las etapas vinculadas sin ajustes propios heredan estos puntos.':s.link?'Puedes personalizar esta etapa sin cambiar su recorrido compartido.':'Los segundos se cuentan desde el inicio de este recorrido.';
- const options=(s.link?[['inherit','Como la primera']]:[]).concat([['auto','Automático'],['manual','Solo en puntos'],['off','No esperar']]);
- const picker='<div class="tabs pointTabs">'+options.map(([k,name])=>btn('pmode:'+k,name)).join('')+'</div>';
- const selector='<select id="pAfter" aria-label="Después de una acción"><option value="">Después de una acción…</option>'+rows.map(r=>'<option value="'+r.end+'">'+esc(r.label)+' · '+num(r.end,3)+' s</option>').join('')+'</select>';
- const timeline='<div class="pointTrack"><div id="pointTicks"></div><input id="pRange" type="range" min="0" max="'+duration+'" step="1" value="0" aria-label="Instante del recorrido"></div>'+
- '<div class="row small"><span>0 s</span><strong id="pAt"></strong><span class="end">'+num(duration,3)+' s</span></div>';
- const chooser=rows.length?'<div class="pointEntry">'+field('Segundo','pTime',rows[0].end)+'<label class="field">Al finalizar'+selector+'</label>'+btn('pointAdd','Añadir punto','primary','plus')+'</div>'+timeline+'<div id="pList"></div>':'<div class="note">Graba un recorrido y marca cada punto con el atajo de espera.</div>';
- const body='<div class="stack">'+picker+'<p class="pDesc" id="pDesc"></p><div id="pManual">'+chooser+'</div>'+
- '<div class="note">'+(p.autoZones===false?'<b>«Esperar enemigos» está desactivado para la raid.</b> Actívalo para usar los puntos. ':'')+scope+'</div></div>';
- dialog('Puntos de espera · '+labels(p)[part],body,actions('Guardar'),{
-  pmode:k=>{mode=k;paint()},
-  pointAdd:addTime,
-  pEdit:i=>{editing=+i;setTime(points[editing]);paintList();$('#pTime').focus();$('#pTime').select()},
-  pDel:i=>{delete rules[points[i]];points.splice(+i,1);editing=null;paintList()},
-  pCancel:()=>{editing=null;paintList()},
-  ok:()=>{
-   if(mode==='manual'){
-    if(editing!==null)addTime();
-    ok(points.length,'Añade un punto o elige «No esperar».')
-   }
-   commit(q=>{
-    const segment=q.parts[part];
-    if(mode==='inherit')delete segment.zonePoints;
-    else segment.zonePoints=mode==='auto'?null:mode==='off'?[]:points.slice();
-    if(holiday&&mode==='manual'&&Object.keys(rules).length)segment.pointRules=rules;
-    else delete segment.pointRules
-   },'Ajustes de espera guardados')
-  }
- },true);
- function describe(t){
-  const r=rows.find(v=>v.end===t);
-  if(r)return 'Tras la acción '+r.label;
-  const inner=rows.find(v=>v.begin<=t&&t<v.end);
-  return inner?'En la acción '+inner.label:'Pausa entre acciones'
- }
- function setTime(t,fromText=false){
-  if(!fromText)$('#pTime').value=num(t,6);
-  $('#pRange').value=t;
-  $('#pAfter').value=rows.some(r=>r.end===t)?String(t):'';
-  $('#pAt').textContent=describe(t);
- }
- function addTime(){
-  const raw=val('pTime');
-  ok(raw<=duration,'El punto debe estar dentro de los '+num(duration,6)+' segundos de recorrido.');
-  const t=normalizePoints([raw],moves)[0];
-  const rest=points.filter((_,j)=>j!==editing);
-  ok(!rest.includes(t),'Ya tienes un punto en ese instante.');
-  if(editing!==null&&t!==points[editing]&&rules[points[editing]]){
-   rules[t]=rules[points[editing]];delete rules[points[editing]]
-  }
-  points=[...rest,t].sort((a,b)=>a-b);
-  editing=null;setTime(t);paintList();
-  if(raw!==t)$('#pAt').textContent='Ajustado al final del clic · '+num(t,6)+' s'
- }
- function roomRule(t,i){
-  if(!holiday)return '';
-  const [room,limit]=rules[t]||[0,0];
-  return '<span class="roomRule"><select data-room="'+t+'" aria-label="Sala del punto '+(i+1)+'"><option value="0">Sala actual</option>'+
-   rooms.map(n=>'<option value="'+n+'" '+(n===room?'selected':'')+'>Sala '+n+'</option>').join('')+
-   '</select><label>Enemigos ≤ <input type="number" min="0" max="99" step="1" data-limit="'+t+'" value="'+limit+'" '+(room?'':'disabled')+'></label></span>'
- }
- function paintList(){
-  $('#err').textContent='';
-  $('#pList').innerHTML=points.map((t,i)=>'<div class="row pointItem'+(i===editing?' editing':'')+'">'+
-   '<b class="badge">'+(i+1)+'</b><strong>'+num(t,6)+' s</strong><span class="small">'+esc(describe(t))+'</span><span class="end"></span>'+roomRule(t,i)+
-   sq('pEdit:'+i,'edit','Ajustar punto '+(i+1))+sq('pDel:'+i,'trash','Eliminar punto '+(i+1))+'</div>').join('')+
-   (editing!==null?btn('pCancel','Cancelar ajuste','linkbtn'):'');
-  for(const field of document.querySelectorAll('#pList [data-room]')){
-   const t=field.dataset.room,limit=$('#pList [data-limit="'+t+'"]');
-   field.onchange=()=>{
-    if(+field.value)rules[t]=[+field.value,+limit.value];
-    else{delete rules[t];limit.value=0}
-    limit.disabled=!+field.value
-   };
-   limit.oninput=()=>{if(rules[t])rules[t][1]=limit.valueAsNumber};
-   limit.onchange=()=>{
-    if(!rules[t])return;
-    if(!limit.checkValidity()||!Number.isInteger(limit.valueAsNumber))limit.value=0;
-    rules[t][1]=limit.valueAsNumber
-   }
-  }
-  $('#pointTicks').innerHTML=points.map(t=>'<i style="left:'+(100*t/(duration||1))+'%"></i>').join('');
-  $('[data-act="pointAdd"]').innerHTML=editing===null?icon('plus',16)+'Añadir punto':'Actualizar'
- }
- function paint(){
-  $('#err').textContent='';
-  document.querySelectorAll('.pointTabs button').forEach(b=>b.classList.toggle('on',b.dataset.act==='pmode:'+mode));
-  $('#pManual').hidden=mode!=='manual';
-  $('#pDesc').textContent=({auto:'El recorrido se detiene cuando el contador confirma enemigos en cualquier parte de esta etapa.',
-    manual:holiday?'Elige la sala y el máximo de enemigos para seguir. Con 0 espera a que se vacíe. El final del tramo siempre espera a las cartas.':'Si quedan enemigos, solo se detendrá en los puntos marcados. Usa el atajo de espera al grabar.',
-    off:'Esta etapa sigue sus tiempos grabados aunque queden enemigos.',
-    inherit:'Esta etapa usa los ajustes de espera de la primera etapa.'})[mode];
-  if(rows.length)paintList()
- }
- if(rows.length){
-  $('#pAfter').onchange=e=>{if(e.target.value!=='')setTime(+e.target.value)};
-  $('#pRange').oninput=e=>setTime(Math.min(duration,Math.round(+e.target.value/10000)*10000));
-  $('#pTime').oninput=()=>{$('#err').textContent='';try{const t=val('pTime');if(t<=duration)setTime(t,true)}catch{}};
-  $('#pTime').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();try{addTime()}catch(ex){warn(ex)}}};
-  setTime(rows[0].end)
- }
- paint()
+ const rows=activeRows(),t=rows[i].begin+rows[i].duration;
+ const previous=stopsHere(),marker=rowMarker(rows,i,previous);
+ const next=marker!=null?previous.filter(v=>v!==marker):normalizePoints([...previous,t],active());
+ commit(q=>q.parts[part].zonePoints=next,marker!=null?'Punto eliminado':'Punto añadido · 0 enemigos')
 }
 
-;
-'use strict';
 const editorKeys={undo:'Ctrl+KeyZ',redo:'Ctrl+Shift+KeyZ'};
 const presetsKeys={classic:{record:'F8',play:'F9',pause:'F12',skip:'F3',...editorKeys},other:{record:'F5',play:'F6',pause:'F4',skip:'F3',...editorKeys},off:{}};
 const keyTitles={record:'Grabar o detener la toma',play:'Reproducir o detener',pause:'Pausar o reanudar',skip:'Marcar u omitir una espera',undo:'Deshacer',redo:'Rehacer'};
@@ -1793,7 +1691,7 @@ function applyShortcuts(){
  post('shortcuts',{preset:presetName(),bindings:currentKeys()})
 }
 function transportButtons(){
- return '<div class="row wrap transport">'+(native?btn('play','Reproducir'+keyHint('play'),'preview','play'):'')+btn('preview','Vista previa',native?'buffHero':'preview',native?'':'play')+(p.single?'':btn('openBuffs','Mejor buff','buffHero','cards'))+'</div>';
+ return '<div class="row wrap transport">'+(native?btn('play','Reproducir'+keyHint('play'),'preview','play'):'')+(macro(p)?btn('preview','Vista previa',native?'buffHero':'preview',native?'':'play'):'')+'</div>';
 }
 function keySettings(){
  let preset=presetName(),custom=customKeys(db.bindings||presetsKeys.classic),draft={...currentKeys()},listening='';
@@ -1853,19 +1751,11 @@ document.addEventListener('keydown',e=>{
  if(modal.open&&!handlers.recordKey&&!handlers.stopPlay&&!handlers.pausePlay)return;
  if(Object.values(currentKeys()).includes(chord(e)))e.preventDefault()
 });
-function savedEnding(q,events){
- // Only substitute the known legacy Retry pairs. Keep custom endings intact.
- if(q.single||events.some(e=>!mouseEvent(e)))return false;
- const presses=events.filter(e=>e[1]==='P');
- const pair=[[1609,727],[1515,629]];
- const known=[[...pair,[1448,190],[1509,619]]];
- return known.some(a=>a.length===presses.length&&a.every(([x,y],j)=>{
-   const e=presses[j];return e[5]==='Left'&&Math.abs(e[3]-x)<=2&&Math.abs(e[4]-y)<=2;
- }));
-}
 const chestAction=e=>(e[1]==='KP'&&e[2]===18)||(e[1]==='P'&&e[5]==='Left');
-function playbackPlan(q){
- validate(q);
+function playbackPlan(source){
+ validate(source);
+ const q=scheduled(source);
+ ok(us(total(q)),'La pausa común hace que la grabación supere las 24 horas.');
  const boss=routeCount(q);
  const hasChest=!q.single&&clip(q,boss+1).some(chestAction);
  return q.parts.map((s,i)=>{
@@ -1874,33 +1764,37 @@ function playbackPlan(q){
   const standard=route&&sharedRoute(q);
   const points=route?stagePoints(q,i):null;
   const bossClear=!q.single&&i===routeCount(q)&&q.parts.slice(i+1).some(s=>s.moves.length);
-  const zones=route&&(standard||q.autoZones!==false)&&points?.length!==0;
-  const visualEnding=i===q.parts.length-1&&(savedEnding(q,events)||(!events.length&&hasChest));
-  return {events,visualEnding,...(zones&&s.pointRules?{pointRules:s.pointRules}:{}),sourceRect:sourceWindow(q,i),duration,cards:route&&q.autoCards!==false&&(standard||q.mode==='holiday'||partsUs(q,i)>lengthUs(events)),
+  const zones=route&&(standard||!!points?.length);
+  const visualEnding=hasChest&&i===q.parts.length-1;
+  const ruleMap=zones&&q.mode==='holiday'&&points?.length?Object.fromEntries(points.map(t=>[t,s.pointRules?.[t]||[0,0]])):null;
+  return {events,visualEnding,...(ruleMap?{pointRules:ruleMap}:{}),...(standard?{zoneLimits:q.zoneLimits||[0,0]}:{}),sourceRect:sourceWindow(source,i),duration,cards:route,
           zones,points:zones?points:null,stageStops:standard,bossClear,
-          finalClear:q.mode==='holiday'&&zones};
+          finalClear:q.mode==='holiday'&&route};
  });
 }
 function startPlay(){
  const parts=playbackPlan(p),token=uid(),target=destination();
- ok(parts.some(s=>s.events.length),'Graba o importa acciones antes de reproducir.');
+ ok(parts.slice(0,routeCount(p)+1).some(s=>s.events.length),'Graba o importa acciones antes de reproducir.');
  ok(!parts.some(s=>s.stageStops&&s.points?.length!==2),'El recorrido debe tener espacio para dos separadores. Añade movimientos antes de reproducir.');
- const looping=p.loop===true,structured=!p.single;
+ const structured=!p.single,looping=structured||p.loop===true;
  const guard=structured&&parts[routeCount(p)+1].events.some(chestAction);
- const help=(structured&&parts.at(-1).visualEnding?
-  (looping?'Bucle activo. Al ganar o al agotarse el tiempo se reintenta la misma raid. ':'Una sola vuelta. Activa Bucle para reintentar al ganar o al agotarse el tiempo. '):
-  (structured&&looping?'Si se agota el tiempo, se comprueba Retry y se vuelve al inicio. ':''))+
- (guard?'Empiezas con el equipo actual. Se usa CHEST '+db.chestTeam+' para el cofre y se vuelve a RAID '+db.raidTeam+' con Retry. '+(p.keyChest?'Key Chest puede consumir una Raid Key por vuelta. ':'')+'':'');
+ const help=structured?'Al terminar, se abre el cofre con el equipo '+db.chestTeam+' y se vuelve al '+db.raidTeam+' antes de reintentar. ':'';
  let done=false;
  const stop=()=>{if(!done)post('stopPlay',{token})};
  const pause=()=>{if(!done)post('pausePlay',{token})};
- dialog('Reproducir · '+p.name,'<div class="stack"><div class="row"><span class="badge">'+icon('play')+'</span><h3 id="nowPlaying">'+esc(target)+'</h3><span class="end small" id="playMode">'+(looping?'Bucle':'Una vez')+'</span></div><div class="note" id="playerStatus">Preparando la reproducción…</div><div id="progressCards"></div><p class="small">'+help+'Mantén '+esc(target)+' en primer plano. Al salir de la ventana se detiene la reproducción.</p></div>',
+ dialog('Reproducir · '+p.name,'<div class="stack"><div class="row"><span class="badge">'+icon('play')+'</span><h3 id="nowPlaying">'+esc(target)+'</h3><span class="end small" id="playMode">'+(looping?'Bucle':'Una vez')+'</span></div><div class="note" id="playerStatus">Preparando la reproducción…</div><div id="observedTimes" class="small" hidden></div><div id="progressCards"></div><p class="small">'+help+'Mantén '+esc(target)+' en primer plano. Al salir de la ventana se detiene la reproducción.</p></div>',
   btn('pausePlay','Pausar'+keyHint('pause'),'solid','pause')+btn('stopPlay','Detener'+keyHint('play'),'solid red','stop'),{stopPlay:stop,pausePlay:pause});
  $('[data-act="pausePlay"]').disabled=true;
  playbackResult=r=>{
   if(token!==r.token)return;
   done=!!r.done;
   $('#playerStatus').textContent=r.text;
+  if(r.measured&&Object.keys(r.measured).length){
+
+   const times=$('#observedTimes');times.hidden=false;
+   times.textContent=[['zone','Enemigos'],['team','Equipo'],['cards','Cartas'],['button','Botón']].filter(([k])=>r.measured[k]!=null).map(([k,n])=>n+' '+secs(r.measured[k])).join(' · ');
+
+  }
   if(r.wins)$('#playMode').textContent=(looping?'Bucle':'Una vez')+' · '+r.wins;
   if(r.lap)$('#nowPlaying').textContent='Vuelta '+r.lap+' · '+labels(p)[r.index];
   if(r.result)$('#progressCards').innerHTML=cardMarkup(r.result.cards.map(c=>c.name),r.result.chosen);
@@ -1943,35 +1837,21 @@ function replaceWhole(next){
  replaceProject(next);close();draw();save();toast('Guardado · '+next.name+(db.projects.includes(backup)?'  ·  Copia en '+backup.name:''))
 }
 function resetStages(){
- dialog('Regrabar por tramos','<p>Se guardará una copia de <b>'+esc(p.name)+'</b> en Mis raids. La plantilla quedará vacía para grabar los recorridos, el jefe, los cofres y el Ending de nuevo. Se conservan las prioridades de cartas.</p>',actions('Guardar copia y empezar'),{
+ dialog('Regrabar por tramos','<p>Se guardará una copia de <b>'+esc(p.name)+'</b> en Mis raids. La plantilla quedará vacía para grabar los recorridos y el jefe de nuevo. Los cofres y el reintento son automáticos. Se conservan las prioridades de cartas.</p>',actions('Guardar copia y empezar'),{
   ok:()=>{
    const q=blank(p.name,p.mode,p.theme,p.rooms);
-   q.parts.slice(0,routeCount(q)).forEach(s=>s.tail=5000000);
+   last(q.parts).tail=0;
    replaceWhole({...p,...q,id:p.id,single:false});
   }
  });
 }
 function playbackOptions(){
- const check=(a,t,on)=>btn('pref:'+a,icon(on?'check':'plus',14)+t,'pref'+(on?' enabled':''));
- const adapt=(!macro(p)||/sober|roblox/i.test(destination()))?btn('sourceWindow','Tamaño automático','solid adaptSize','target','Tamaño automático de Roblox · Revisar ventana de origen'):'';
- return '<div class="row wrap preference">'+check('loop','Bucle',!!p.loop)+adapt+
- (macro(p)?(native&&!windowsHost?btn('pickWindow',esc(destination()),'solid dest','target','Elegir ventana para grabar y reproducir'):'')+'<span class="small end">Entre vueltas · '+secs(p.parts[0].tail)+'</span>'
- :p.single?'<span class="small">Se reproducen todos los clics grabados.</span>'
- :check('autoCards','Mejor buff',p.autoCards!==false)+(windowsHost?btn('screenProbe','Comprobar pantalla','solid','target'):'')+(sharedRoute(p)?(part===0?'':btn('part:0','Ver separadores','solid pointBtn','flag')):check('autoZones','Esperar enemigos',p.autoZones!==false)+(part<routeCount(p)?pointButton():''))+btn('zoneInfo','Zonas','linkbtn end','help'))+'</div>'
+ const dest=native&&!windowsHost?btn('pickWindow',esc(destination()),'solid dest','target','Elegir ventana para grabar y reproducir'):'';
+ return '<div class="row wrap preference">'+btn('pref:loop',icon(p.loop?'check':'plus',14)+'Bucle','pref'+(p.loop?' enabled':''))+dest+'<span class="small end">Entre vueltas · '+secs(p.parts[0].tail)+'</span></div>'
 }
 function flipPref(name){
- if(!['autoCards','autoZones','loop'].includes(name))return;
- commit(q=>q[name]=name==='loop'?!q.loop:q[name]===false)
+ if(name==='loop'&&macro(p))commit(q=>q.loop=!q.loop)
 }
-function zoneInfo(){
- const boss='<p>Las raids estándar comparten un máximo de 15 victorias por hora. Holiday tiene un límite independiente de 25 victorias al día. Al alcanzar el límite se espera en Retry hasta la hora en punto. El contador se guarda en este PC.</p><p>En bucle, si aparece Out of Time, ACX Auto Raids suelta las teclas, verifica Retry, confirma el reintento y espera la primera sala. Nunca selecciona Next Tier.</p><p>Al terminar el tramo del jefe, Cofres y Ending esperan a que la sala 1/1 marque cero enemigos durante al menos un segundo. Si se pierde la lectura o quedan enemigos, la comprobación empieza de nuevo. El atajo de espera no omite la comprobación del jefe.</p>';
- if(sharedRoute(p)){
-  dialog('Las tres zonas del recorrido','<p>Graba el recorrido una vez. Mueve las dos franjas moradas de la lista para indicar dónde esperar a que se despejen las zonas 1 y 2. Al grabar puedes marcar esos dos instantes con el atajo de espera. Cada separador solo se activa si se lee su propia zona. Si el contador ya ha avanzado, muestra otra zona o no se distingue, se omite sin soltar teclas.</p><p>La franja verde del final es fija. El programa espera a que se despeje la última zona antes de elegir una carta. Si el contador desaparece durante una espera activa, se mantiene la espera. Puedes omitir la espera o detener la reproducción con tus atajos.</p>'+boss+'<div id="zoneRead" role="status"></div>',(native?btn('testZone','Leer captura PNG','solid','upload'):'')+btn('showStops','Ver separadores','primary','flag'),{testZone:()=>post('zonePng'),showStops:()=>{close();jumpStop(0)}});return
- }
- dialog('Esperar enemigos','<p>Abre <b>Puntos de espera</b> para elegir en qué momentos comprobar el contador. Al grabar un recorrido, el atajo de espera añade un punto sin grabar esa tecla.</p><p>En modo automático, ACX Auto Raids observa el contador superior de enemigos y el número de sala. Al detectar combate, suelta los controles y espera dos lecturas de cero, un cambio de sala o las cartas.</p><p>Si la lectura se pierde durante una espera, el recorrido queda retenido. Usa el atajo de espera para saltar esa espera o detén la reproducción.</p><p class="small">La duración mostrada es la del recorrido grabado. Las esperas de combate pueden alargarla. Esta función está limitada a los recorridos de las raids por tramos. Si no se reconoce el contador al principio, se mantienen los tiempos grabados.</p>'+boss+'<div id="zoneRead" role="status"></div>',(native?btn('testZone','Leer captura PNG','solid','upload'):'')+btn('close','Entendido','primary'),{testZone:()=>post('zonePng')});
-}
-
-;
 function startup(state){
  try{
   db=state||fresh();ok(db.v===1&&db.projects.length);

@@ -346,7 +346,7 @@ class CardSession:
         notified=False
         integrated=bool(during and getattr(self,'raid',None))
         def clock():return time.monotonic()-getattr(self,'delay',0)
-        phase_start=clock()
+        opened=phase_start=clock()
         seen_since=None
         previous_button=None
         partial_streak=0
@@ -386,6 +386,7 @@ class CardSession:
                         return (not bounds(new,self.count) and
                                 same_button(button,transition(new,expected)) and during())
                     if screen.click(rect,frame.size,button[1:],verify):
+                        if integrated and hasattr(self,'measure'):self.measure('button',clock()-phase_start)
                         self.show(button[0]+' · esperando la carga…')
                         return
                 previous_button=button
@@ -426,6 +427,7 @@ class CardSession:
                 prev=None
                 missing+=1
                 if missing<2:continue
+                if integrated and hasattr(self,'measure'):self.measure('cards',clock()-opened)
                 self.show('Oferta cerrada · '+pending['cards'][pending['chosen']]['name'])
                 if not advance:return
                 mode='advance';prev=None;advance_since=phase_start=now
@@ -442,6 +444,7 @@ class CardSession:
                 button=transition(frame,target)
                 if same_button(prev,button):
                     if screen.click(rect,frame.size,button[1:],lambda new:same_button(button,transition(new,target)) and (not during or during())):
+                        if integrated and hasattr(self,'measure'):self.measure('button',clock()-phase_start)
                         self.show(button[0]+' · esperando la siguiente elección.')
                         if during:return
                         mode='scan'
