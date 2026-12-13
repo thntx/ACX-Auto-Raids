@@ -111,6 +111,68 @@ class Checkpoints(unittest.TestCase):
         """)
 
     @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
+    def test_deleting_actions_keeps_each_wait_before_its_successor(self):
+        self.editor("""
+        const assert=require('node:assert/strict');
+        p=newRaid('holiday');part=1;db={projects:[p]};
+        draw=save=close=toast=()=>{};
+        const s=p.parts[1];
+        s.moves=[17,30,32,31,17,30].flatMap((key,i)=>
+            [[i*150,'KP',key],[i*150+100,'KR',key]]);
+        s.zonePoints=[100,110,150,400,700,850];
+        s.waitRules=[[5,4],[5,0],[6,0],[7,0],[8,0],[9,0]];
+        validate(prepareProject(p));
+        const original=copy(p);
+        const check=times=>{
+            const b=p.parts[1];
+            assert.deepEqual(b.zonePoints,times);
+            assert.deepEqual(b.waitRules,s.waitRules);
+            assert.equal(misplacedWait(b),-1);
+            if(b.moves.length)assert.deepEqual(playbackPlan(p)[1].waitRules,s.waitRules);
+        };
+        // Delete the row before a cluster of waits, then its successor.
+        mainAction('remove','0');check([0,10,50,300,600,750]);
+        mainAction('remove','0');check([0,0,0,150,450,600]);
+        mainAction('undo');check([0,10,50,300,600,750]);
+        mainAction('undo');assert.deepEqual(p,original);
+        mainAction('redo');mainAction('redo');
+        mainAction('remove','3');check([0,0,0,150,450,450]);
+        mainAction('remove','1');check([0,0,0,150,300,300]);
+        mainAction('remove','1');check([0,0,0,150,150,150]);
+        mainAction('remove','0');check([0,0,0,0,0,0]);
+        setGroups([{gap:0,seq:[[0,'KP',17],[80,'KR',17]]}]);
+        check([80,80,80,80,80,80]);
+        """)
+
+    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
+    def test_waits_in_split_steps_and_shared_routes(self):
+        self.editor("""
+        const assert=require('node:assert/strict');
+        p=newRaid('curse');part=0;db={projects:[p]};
+        draw=save=close=toast=()=>{};
+        const s=p.parts[0];
+        s.moves=[[0,'KP',17],[300,'KR',17],[330,'KP',32],[430,'KR',32]];
+        s.cuts=[100,200];
+        s.zonePoints=[50,100,150,200,430];
+        s.waitRules=[[1,4],[1,0],[2,2],[2,0],[3,0]];
+        validate(prepareProject(p));
+        mainAction('remove','1');
+        assert.deepEqual(p.parts[0].zonePoints,[50,100,100,100,330]);
+        assert.deepEqual(p.parts[0].waitRules,s.waitRules);
+        mainAction('remove','0');
+        assert.deepEqual(p.parts[0].zonePoints,[0,0,0,0,230]);
+        for(const section of playbackPlan(p).slice(0,3)){
+            assert.deepEqual(section.waitRules,s.waitRules);
+            assert.deepEqual(section.points.slice(0,4),[0,0,0,0]);
+        }
+        mainAction('undo');mainAction('undo');
+        const rows=activeRows();
+        rows[0].seq.at(-1)[0]=200;
+        setGroups(rows);
+        assert.deepEqual(p.parts[0].zonePoints,[100,200,250,300,530]);
+        """)
+
+    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
     def test_new_stops_stack_at_end_without_splitting_or_adding_time(self):
         self.editor("""
         const assert=require('node:assert/strict');

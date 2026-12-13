@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oLt0fDm3Mz8J2KPZ13JS1/4+TfN8yelIEJJOfOG1H3g='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rbbJhkBI0Zv0z5Gz05oHeBzwUhhDYpJhA4GGkBkg6Ic='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ACX Auto Raids</title><style>:root{--ink:#1d2338;--sub:#677087;--rule:#e4e6f0;--accent:#5d4ce3;--soft:#efedff;--base:#f6f7fb;--bg:white}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:14px/1.45 "Ubuntu Sans","Noto Sans",system-ui,sans-serif;background:var(--base);display:flex;min-height:100vh;--rail:216px}
@@ -1311,7 +1311,7 @@ function validate(p){
   if(s.zonePoints!=null){
    const a=s.zonePoints;
    ok(Array.isArray(a)&&a.every((t,j)=>us(t)&&t<=lengthUs(clip(p,i))&&(!j||(s.waitRules?t>=a[j-1]:t>a[j-1])))&&
-      JSON.stringify(normalizePoints(a,clip(p,i)))===JSON.stringify([...new Set(a)]),T('Revisa los puntos de espera de la etapa.'));
+      JSON.stringify(normalizePoints(a,clip(p,i),!!s.waitRules))===JSON.stringify([...new Set(a)]),T('Revisa los puntos de espera de la etapa.'));
   }
  });
  ok(us(total(p)));
@@ -1376,8 +1376,9 @@ function stagePoints(q,i){
  if(s.link&&s.zonePoints===undefined)return q.parts[0].zonePoints??null;
  return s.zonePoints??null;
 }
-function normalizePoints(times,moves){
- if(!moves.length)return [];
+function normalizePoints(times,moves,keepEnd=false){
+ // Deleting the last action leaves existing waits stacked at the empty end.
+ if(!moves.length)return keepEnd&&times.length?[0]:[];
  const end=lengthUs(moves);
  const points=[...new Set(times.map(t=>Math.min(end,t)))].sort((a,b)=>a-b);
  // Never split a pointer press or a drag. Wait for the final button-up instead.
@@ -1503,7 +1504,7 @@ function storeRooms(s,entries){
 }
 function prepareRooms(q,i){
  const s=q.parts[i],end=lengthUs(s.moves);
- if(!s.moves.length){
+ if(!s.moves.length&&!s.waitRules?.length){
   delete s.zonePoints;delete s.waitRules;delete s.pointRules;return
  }
  const rooms=roomNumbers(q,i),finished=new Set(),entries=[];
@@ -1820,7 +1821,7 @@ function updatesDialog(){
   post('updates',{action});
  }
  const interval=H('<label class="field">Buscar actualizaciones automáticamente<select id="updateMinutes">')+[5,15,30,60].map(m=>'<option value="'+m+H('">Cada ')+m+H(' minutos</option>')).join('')+'</select></label>';
- dialog('ACX Auto Raids',H('<div class="stack"><h3>Versión ')+esc(q.version||'1.1.15')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Consultando GitHub…'))+'</div>'+interval+H('<p>Las versiones públicas firmadas se descargan e instalan en segundo plano. Tú decides cuándo reiniciar ACX. Se conservan las grabaciones y las victorias.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
+ dialog('ACX Auto Raids',H('<div class="stack"><h3>Versión ')+esc(q.version||'1.1.16')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Consultando GitHub…'))+'</div>'+interval+H('<p>Las versiones públicas firmadas se descargan e instalan en segundo plano. Tú decides cuándo reiniciar ACX. Se conservan las grabaciones y las victorias.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
  const picker=$('#updateMinutes');
  picker.value=[5,15,30,60].includes(db.updateMinutes)?db.updateMinutes:15;
  picker.onchange=()=>{db.updateMinutes=Number(picker.value);save();post('updates',{action:'interval',minutes:db.updateMinutes})};
@@ -2759,26 +2760,37 @@ function editStop(i,at=null,target=null){
  $('#boundary').onchange=e=>{if(e.target.value)$('#stopTime').value=num(+e.target.value,6)};
  $('#stopTime').oninput=()=>$('#boundary').value='';
 }
-// Keep a separator attached to the same action when other rows are moved or edited.
+// A wait in a gap belongs to the next action, or to the end of the route.
+// Use the original row IDs, including the distinct IDs of split steps.
+function retimeWaits(old,rows,points){
+ const positions=new Map();
+ let end=0;
+ for(const row of rows){
+  const begin=end+row.gap,duration=lengthUs(row.seq);
+  if(row.start!=null)positions.set(row.start,{before:end,begin,duration});
+  end=begin+duration
+ }
+ // Points are sorted. Skip deleted rows once, even for stacked waits.
+ let i=0;
+ return points.map(t=>{
+  while(i<old.length&&(old[i].begin+old[i].duration<=t||!positions.has(old[i].start)))i++;
+  if(i===old.length)return end;
+  const source=old[i],dest=positions.get(source.start);
+  if(t<=source.begin){
+   // Preserve the exact offset in a surviving gap, clamped to its new size.
+   return Math.max(dest.before,dest.begin-(source.begin-t))
+  }
+  // An intentional pause inside a hold stays inside the same hold.
+  return dest.begin+Math.round((t-source.begin)*dest.duration/source.duration)
+ })
+}
 function setGroups(rows){
  const {events:out,cuts}=editedSteps(rows);
- const old=activeRows(),stops=isRoute()?stopsHere():[],retimed=[];
- for(const [index,point] of stops.entries()){
-  const was=old.find((g,i)=>point<=(old[i+1]?.begin??g.begin+g.duration));
-  if(!was)continue;
-  let time=0;
-  for(const g of rows){
-   time+=g.gap;
-   if(g.start===was.start){
-    const fraction=was.duration?(point-was.begin)/was.duration:1;
-    const at=time+Math.round(Math.min(1,Math.max(0,fraction))*lengthUs(g.seq));
-    const [room,limit]=checkpoint(index);
-    retimed.push({t:at,room,limit});
-    break
-   }
-   time+=lengthUs(g.seq)
-  }
- }
+ const stops=isRoute()?stopsHere():[];
+ const retimed=retimeWaits(activeRows(),rows,stops).map((t,index)=>{
+  const [room,limit]=checkpoint(index);
+  return {t,room,limit}
+ });
  commit(q=>{
   const s=section(q,part);s.moves=out;
   if(cuts.length)s.cuts=cuts;else delete s.cuts;
@@ -2827,7 +2839,7 @@ function bossStop(){
 
 function rowMarker(rows,i,points){
  const t=rows[i].begin+rows[i].duration;
- // A flag recorded during idle time belongs to the preceding action.
+ // The flag after this action marks the gap before the next one.
  const end=rows[i+1]?.begin??t;
  return points?.find(v=>v>=t&&v<=end)
 }
