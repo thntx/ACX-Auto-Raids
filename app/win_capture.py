@@ -6,7 +6,7 @@ import time
 from PIL import Image,ImageGrab
 from card_session import CardSession,Desktop,Stop,same_row
 from win_native import (u,active_window,cursor,send,physical_pixels,restore_pixels,
-                        move_pointer,game_under_pointer)
+                        move_pointer,game_under_pointer,press_at,left_down)
 
 
 def normalised_point(point,origin,size):
@@ -31,6 +31,7 @@ class WindowsDesktop(Desktop):
         self.layered=True
         self.next_retry=0
         self.card_attempt=None
+        self.verified_click=False
     def open(self,**kwargs):
         self.previous_dpi=physical_pixels()
         diag.event("capture.open",platform="windows",physical=bool(self.previous_dpi))
@@ -85,9 +86,15 @@ class WindowsDesktop(Desktop):
             self.stop.wait(.12)
             self.check()
 
+    def click(self,rect,frame_size,pt,verify):
+        # Only verified UI targets. A recorded move uses its own path.
+        self.verified_click=True
+        try:
+            return super().click(rect,frame_size,pt,verify)
+        finally:
+            self.verified_click=False
+
     def click_card(self,rect,frame_size,pt,verify,attempt):
-        # Only the two retries of an unchanged offer use absolute motion.
-        # Other actions and the first attempt retain their usual delivery.
         self.card_attempt=attempt
         try:
             return self.click(rect,frame_size,pt,verify)
@@ -105,7 +112,8 @@ class WindowsDesktop(Desktop):
             if not current:raise Stop('Roblox perdió el foco.')
             _,l,t,w,h=current
             if not (l<=x<l+w and t<=y<t+h):raise Stop('Punto fuera de Roblox.')
-            if self.card_attempt:
+            if self.verified_click:self.click_point=(x,y)
+            if self.verified_click and self.card_attempt!=0:
                 move_pointer(*normalised_point((x,y),self.origin,self.size))
             elif not u.SetCursorPos(x,y):raise Stop('No se pudo mover el puntero.')
             return
@@ -115,18 +123,40 @@ class WindowsDesktop(Desktop):
             self.check()
             active=self.active()
             if not active:raise Stop('Roblox perdió el foco.')
-            if code==272 and self.card_attempt is not None:
+            if code==272 and self.verified_click:
                 point=cursor()
                 target=game_under_pointer(active[0],point)
-                diag.event('cards.pointer',attempt=self.card_attempt+1,on_game=target,
-                           motion='absolute' if self.card_attempt else 'position')
+                card=self.card_attempt is not None
+                diag.event('cards.pointer' if card else 'click.pointer',on_game=target,
+                           attempt=self.card_attempt+1 if card else None,
+                           motion='position' if self.card_attempt==0 else 'absolute')
                 if not target:
-                    raise Stop('Otra ventana cubre la carta. Despeja Roblox y pulsa F9 para reanudar.')
+                    item='la carta' if card else 'el botón'
+                    raise Stop('Otra ventana cubre '+item+'. Despeja Roblox y reanuda la reproducción.')
+                if max(abs(a-b) for a,b in zip(point,self.click_point))>5:
+                    raise Stop('El cursor se movió antes de pulsar el botón.')
+                if left_down():
+                    raise Stop('Suelta el botón izquierdo del ratón y reanuda la reproducción.')
+                if not card:
+                    press_at(*normalised_point(self.click_point,self.origin,self.size))
+                else:send(code,True)
+                self.pressed.add(code)
+                # SendInput success only confirms insertion into the OS queue.
+                # Sample the button separately, then let Desktop release it in finally.
+                self.stop.wait(.035)
+                held=left_down()
+                diag.event('click.state',down=held,expected=True,method='button' if card else 'absolute',
+                           level='info' if held else 'warning')
+                return
             send(code,True)
             self.pressed.add(code)
         elif code in self.pressed:
             send(code,False)
             self.pressed.remove(code)
+            if code==272 and self.verified_click:
+                self.stop.wait(.025)
+                held=left_down()
+                diag.event('click.state',down=held,expected=False,level='warning' if held else 'info')
     def close(self):
         for code in self.pressed.copy():
             try:send(code,False)

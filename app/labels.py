@@ -92,7 +92,7 @@ def matches(frame,box,labels,levels=(125,165,208),confidence=49):
         if name in labels and score>=confidence:return name
     return None
 
-def advance_button(frame,expected=None):
+def advance_button(frame,expected=None,*,attempt=0):
     w,h=frame.size
     for x,y,r,b in bars(frame,'green',(.22,.065,.78,.39),.063,.36):
         d=r-x;hi=b-y
@@ -100,7 +100,11 @@ def advance_button(frame,expected=None):
         names={'nextstage':'Next Stage','fightboss':'Fight Boss'}
         for a,z in ((.13,.68),(.14,.72),(.09,.87)):
             name=matches(frame,(x+a*d,y+.10*hi,x+z*d,b-.10*hi),names)
-            if name and (not expected or names[name]==expected):return names[name],round(x+.85*d),(y+b)//2
+            if name and (not expected or names[name]==expected):
+                # Stay within the label instead of aiming at the right-hand icon.
+                # All offsets are fractions of the freshly measured button.
+                fraction=(.50,.36,.61)[min(2,attempt)]
+                return names[name],round(x+fraction*d),(y+b)//2
     return None
 
 def confirm_retry(frame):

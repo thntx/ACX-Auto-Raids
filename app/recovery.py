@@ -399,6 +399,7 @@ class RaidRecovery:
                 good=not (timeout_choice(frame) or confirm_retry(frame) or retry_button(frame,'completed'))
             streak=streak+1 if good else 0
             if streak>=2:
+                diag.image_event(frame,'stage.loaded',hud=reading,retries=repeated,boss=boss,retry=retry)
                 self.victories.new_raid()
                 return
             now=time.monotonic()-p.delay
@@ -419,18 +420,28 @@ class RaidRecovery:
             elif not retry and not holiday and reading==(3,3,0) and repeated<2 and now>=next_try:
                 # The game can also miss the click after the card closes.
                 target='Fight Boss' if boss else 'Next Stage'
-                current=advance_button(frame,target)
+                def locate(im):
+                    return advance_button(im,target,attempt=repeated+1)
+                current=locate(frame)
+                diag.image_event(frame,'stage.retry',target=current,expected=target,
+                                 attempt=repeated+2,hud=reading)
                 if same_button(previous,current):
                     def verify(im):
                         return (not p.paused.is_set() and not p.stop.is_set()
                                 and read_hud(im)==(3,3,0)
-                                and same_button(current,advance_button(im,target)))
+                                and same_button(current,locate(im)))
                     if p.screen.click(p.rect,frame.size,current[1:],verify):
                         repeated+=1
                         p.show(target+' · esperando la carga…')
                     next_try=time.monotonic()-p.delay+2.5
                     current=None
                 previous=current
+            elif not retry and not holiday and repeated==2 and now>=next_try and reading==(3,3,0):
+                target='Fight Boss' if boss else 'Next Stage'
+                if advance_button(frame,target):
+                    diag.image_event(frame,'stage.unconfirmed',expected=target,attempts=3,level='warning')
+                    p.show('El botón sigue visible. Pulsa '+target+' en Roblox para continuar.')
+                next_try=float('inf')
             else:previous=None
             if time.monotonic()-p.delay-start>45:
                 raise Stop('No se ha confirmado la carga del recorrido. No se enviaron movimientos.')

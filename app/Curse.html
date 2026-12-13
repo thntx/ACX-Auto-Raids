@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hxorRcAv0hvzYJ/IGOmQ/rV5nTBJciFeXug7gjAPYgI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-e2w+RO0IvBiKgc3lPYg3EwINvb0DSv0Edx2an6jNiS4='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ACX Auto Raids</title><style>:root{--ink:#1d2338;--sub:#677087;--rule:#e4e6f0;--accent:#5d4ce3;--soft:#efedff;--base:#f6f7fb;--bg:white}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:14px/1.45 "Ubuntu Sans","Noto Sans",system-ui,sans-serif;background:var(--base);display:flex;min-height:100vh;--rail:216px}
@@ -192,8 +192,12 @@ input,select{accent-color:var(--accent)}.field input,.field select{width:100%}
 .logStats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.logStats div,.logPrivacy{background:var(--base);border-radius:11px;padding:12px}
 .logStats small{display:block;color:var(--sub);margin-bottom:5px}.logStats b{font-size:15px;font-variant-numeric:tabular-nums}.logPrivacy{font-size:13px}.logPrivacy code{overflow-wrap:anywhere;font-size:12px}
 .logSaved{background:#e8f7ef;padding:12px;color:#186545;border-radius:10px}
+.binding{min-width:122px;font-size:13px;height:33px;padding:0 10px}.keyInfoRow{padding:6px 0}.keyInfoRow span{flex:1}
+#keyInfo .lab{margin:17px 0 4px}#keyNotice{min-height:37px}.transport{max-width:100%}.transport kbd,.tools kbd{font-size:11px}
+#updateBanner:not([hidden]){display:flex;align-items:center;gap:12px;background:#edeaff;color:#3b2e9b;padding:10px clamp(18px,3vw,44px);border-bottom:1px solid #dcd7ff;position:sticky;top:0;z-index:5}
+#updateBanner button{height:34px;font-size:13px}
 </style><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNjQgNjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJsIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YzY5ZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM1MDQyZGIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNyIgZmlsbD0idXJsKCNsKSIvPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Im05IDQ1IDE4LTMxIDEzIDIyaC05bC00LTctOSAxNnptMjQtMjAgNi0xMCAxOCAzMEgyNWw1LThoMTN6Ii8+PC9zdmc+Cg=="></head>
-<body><aside id="rail"></aside><main><header id="top"></header><article><section id="hero"></section><div id="parts"></div><section id="editor"></section></article></main>
+<body><aside id="rail"></aside><main><div id="updateBanner" role="status" hidden></div><header id="top"></header><article><section id="hero"></section><div id="parts"></div><section id="editor"></section></article></main>
 <dialog id="modal"></dialog><div role="status" id="toast"></div><input hidden type="file" id="file" accept=".json,.macro"><script>const curseProject={"name":"Curse","mode":"standard","theme":"curse","rooms":3,"id":"curse","parts":[{"moves":[[0,"KP",30],[1520893,"KR",30],[1639104,"KP",17],[1970013,"KR",17],[2026383,"KP",30],[2714217,"KR",30],[2814778,"KP",17],[3063532,"KR",17],[3140778,"KP",30],[3861210,"KR",30],[3906545,"KP",17],[4271665,"KR",17],[4334905,"KP",30],[4766475,"KR",30],[4885256,"KP",32],[5652319,"KR",32],[5829634,"KP",17],[8668120,"KR",17],[8859456,"KP",30],[11229652,"KR",30],[11587685,"KP",31],[16256157,"KR",31],[16576147,"KP",30],[18593609,"KR",30],[19025424,"KP",17],[28549183,"KR",17],[28911992,"KP",31],[29562418,"KR",31],[29904539,"KP",30],[31462439,"KR",30],[31586694,"KP",17],[32697067,"KR",17],[32913416,"KP",31],[33239685,"KR",31],[33429351,"KP",32],[33976908,"KR",32],[34086631,"KP",17],[38062468,"KR",17],[38062468,"KP",32],[38562468,"KR",32]],"cards":[[0,"P","abs",1351,557,"Left"],[105083,"R","abs",1351,557,"Left"],[1108308,"M","abs",1353,553],[1118930,"M","abs",1353,551],[1126947,"M","abs",1354,549],[1129273,"M","abs",1354,547],[1164977,"M","abs",1354,546],[1168491,"M","abs",1355,546],[1172764,"M","abs",1355,545],[1212786,"M","abs",1356,544],[1230536,"M","abs",1357,541],[1250391,"M","abs",1358,540],[1265174,"M","abs",1359,537],[1298262,"M","abs",1365,530],[1327158,"M","abs",1371,516],[1327158,"M","abs",1373,513],[1359412,"M","abs",1376,503],[1359412,"M","abs",1379,498],[1360354,"M","abs",1380,497],[1373670,"M","abs",1381,494],[1382910,"M","abs",1383,490],[1385444,"M","abs",1384,489],[1393541,"M","abs",1386,487],[1397134,"M","abs",1387,484],[1419095,"M","abs",1389,479],[1419095,"M","abs",1390,477],[1429736,"M","abs",1391,475],[1446319,"M","abs",1393,467],[1448121,"M","abs",1393,466],[1460503,"M","abs",1395,464],[1460503,"M","abs",1396,463],[1479963,"M","abs",1397,459],[1479963,"M","abs",1398,457],[1490671,"M","abs",1398,455],[1503883,"M","abs",1401,446],[1513675,"M","abs",1403,440],[1524534,"M","abs",1404,437],[1534645,"M","abs",1406,433],[1534645,"M","abs",1409,425],[1555396,"M","abs",1411,417],[1555396,"M","abs",1411,415],[1564283,"M","abs",1413,411],[1564283,"M","abs",1415,408],[1575114,"M","abs",1416,400],[1575114,"M","abs",1417,399],[1586139,"M","abs",1419,395],[1586139,"M","abs",1420,393],[1603371,"M","abs",1425,381],[1615449,"M","abs",1426,378],[1620872,"M","abs",1428,377],[1622367,"M","abs",1429,374],[1631126,"M","abs",1430,374],[1635151,"M","abs",1430,372],[1645190,"M","abs",1430,371],[1663044,"M","abs",1432,368],[1674950,"M","abs",1433,367],[1676519,"M","abs",1434,364],[1688428,"M","abs",1434,362],[1697969,"M","abs",1437,359],[1698169,"M","abs",1437,357],[1707496,"M","abs",1438,356],[1708161,"M","abs",1440,354],[1719906,"M","abs",1441,353],[1727648,"M","abs",1442,350],[1729052,"M","abs",1442,349],[1740085,"M","abs",1443,347],[1748286,"M","abs",1443,346],[1756987,"M","abs",1444,344],[1767429,"M","abs",1444,343],[1778736,"M","abs",1445,338],[1792200,"M","abs",1446,337],[1800095,"M","abs",1446,336],[1821005,"M","abs",1447,331],[1832903,"M","abs",1448,330],[1848503,"M","abs",1449,328],[1864046,"M","abs",1449,326],[1864046,"M","abs",1450,326],[1871955,"M","abs",1450,325],[1880147,"M","abs",1450,323],[1886546,"M","abs",1450,322],[1900650,"M","abs",1451,321],[1915410,"M","abs",1451,320],[1915410,"M","abs",1452,318],[1925040,"M","abs",1452,315],[1925040,"M","abs",1452,314],[1934343,"M","abs",1452,313],[1946255,"M","abs",1453,305],[1955388,"M","abs",1453,303],[1968345,"M","abs",1455,297],[1989589,"M","abs",1455,292],[2008471,"M","abs",1455,286],[2020540,"M","abs",1455,284],[2032819,"M","abs",1455,281],[2053191,"M","abs",1455,278],[2061345,"M","abs",1455,277],[2069378,"M","abs",1455,276],[2083878,"M","abs",1455,275],[2106025,"M","abs",1455,274],[2278924,"M","abs",1455,268],[2286245,"M","abs",1455,267],[2298522,"M","abs",1455,265],[2306857,"M","abs",1455,264],[2506057,"M","abs",1455,262],[2516897,"M","abs",1455,260],[2517974,"M","abs",1455,258],[2528303,"M","abs",1455,256],[2528528,"M","abs",1455,255],[2547948,"M","abs",1455,250],[2578755,"M","abs",1455,244],[2578755,"M","abs",1455,243],[2712970,"M","abs",1454,242],[2727759,"M","abs",1454,239],[2751130,"M","abs",1454,237],[2762349,"M","abs",1453,235],[2762954,"M","abs",1453,234],[2772060,"M","abs",1451,232],[2782739,"M","abs",1451,230],[2939020,"M","abs",1450,228],[2939020,"M","abs",1450,227],[2954632,"M","abs",1449,225],[2958542,"M","abs",1449,224],[2978443,"M","abs",1448,223],[2992099,"M","abs",1448,222],[2996706,"M","abs",1448,221],[3010506,"M","abs",1447,221],[3023521,"M","abs",1447,220],[3056395,"P","abs",1447,220,"Left"],[3134259,"R","abs",1447,220,"Left"],[3208155,"M","abs",1447,218],[3218168,"M","abs",1446,213],[3234445,"M","abs",1445,212],[3265893,"P","abs",1445,212,"Left"],[3343065,"R","abs",1445,212,"Left"],[3437073,"P","abs",1445,212,"Left"],[3524973,"R","abs",1445,212,"Left"],[3608584,"P","abs",1445,212,"Left"],[3705505,"R","abs",1445,212,"Left"]],"lead":[[7150409,"M","abs",1523,256],[7160568,"M","abs",1504,278],[7170825,"M","abs",1496,285],[7170825,"M","abs",1494,289],[7170825,"M","abs",1493,290],[7180442,"M","abs",1484,301],[7191878,"M","abs",1469,320],[7201651,"M","abs",1465,325],[7211354,"M","abs",1457,334],[7211354,"M","abs",1451,340],[7211354,"M","abs",1450,341],[7225036,"M","abs",1438,350],[7235205,"M","abs",1432,353],[7245601,"M","abs",1430,354],[7263860,"M","abs",1428,355],[7263860,"M","abs",1427,355],[7273549,"M","abs",1424,359],[7283547,"M","abs",1421,361],[7283547,"M","abs",1418,365],[7288144,"M","abs",1415,371],[7299463,"M","abs",1400,389],[7309404,"M","abs",1390,401],[7309404,"M","abs",1384,407],[7322150,"M","abs",1370,422],[7332532,"M","abs",1345,450],[7332532,"M","abs",1339,456],[7353484,"M","abs",1322,470],[7383650,"M","abs",1300,496],[7404701,"M","abs",1287,509],[7420584,"M","abs",1277,522],[7435468,"M","abs",1269,532],[7435981,"M","abs",1269,533],[7446491,"M","abs",1268,534],[7456480,"M","abs",1268,535],[7581846,"M","abs",1268,545],[7592507,"M","abs",1268,549],[7602149,"M","abs",1264,563],[7602149,"M","abs",1263,570],[7622657,"M","abs",1261,588],[7632626,"M","abs",1260,591],[7715008,"M","abs",1268,593],[7725634,"M","abs",1272,594],[7744459,"M","abs",1281,592],[7755816,"M","abs",1293,585],[7756907,"M","abs",1298,580],[7766546,"M","abs",1300,580],[7778543,"M","abs",1309,575],[7787370,"M","abs",1314,570],[7808739,"M","abs",1324,566],[7808739,"M","abs",1328,565],[7819721,"M","abs",1333,563],[7831199,"M","abs",1337,561],[7842657,"M","abs",1339,560],[7844907,"M","abs",1340,559],[7847006,"M","abs",1341,559],[7854159,"M","abs",1341,558],[7968695,"M","abs",1342,558],[7981191,"M","abs",1344,558],[7992655,"M","abs",1347,558],[7992655,"M","abs",1349,557],[8000000,"M","abs",1351,557]],"wait":15000000,"tail":3000000,"link":false,"zonePoints":[23787303,33976908],"cuts":[23787303]},{"moves":[[0,"KP",30],[1169001,"KR",30],[1310783,"KP",17],[1645740,"KR",17],[1698460,"KP",30],[2382502,"KR",30],[2437364,"KP",17],[2662397,"KR",17],[2662415,"KP",30],[3580908,"KR",30],[3641232,"KP",17],[3777919,"KR",17],[3831859,"KP",30],[4482509,"KR",30],[4520814,"KP",17],[5004965,"KR",17],[5386960,"KP",32],[6134009,"KR",32],[6377140,"KP",17],[9292539,"KR",17],[9630902,"KP",30],[12047788,"KR",30],[12367236,"KP",31],[17227077,"KR",31],[17331921,"KP",30],[19239712,"KR",30],[19347884,"KP",17],[28756992,"KR",17],[29742779,"KP",31],[30128845,"KR",31],[30542052,"KP",30],[32243678,"KR",30],[32402510,"KP",17],[33486580,"KR",17],[33861483,"KP",31],[34273344,"KR",31],[34425095,"KP",32],[34950346,"KR",32],[35073427,"KP",17],[38916378,"KR",17],[38916378,"KP",32],[39416378,"KR",32]],"cards":[[0,"P","abs",1368,553,"Left"],[111482,"R","abs",1368,553,"Left"],[1571587,"M","abs",1369,548],[1580794,"M","abs",1372,545],[1580794,"M","abs",1372,544],[1591805,"M","abs",1373,543],[1591805,"M","abs",1373,542],[1601053,"M","abs",1374,540],[1607410,"M","abs",1376,539],[1610034,"M","abs",1376,537],[1630754,"M","abs",1377,536],[1647168,"M","abs",1378,535],[1662857,"M","abs",1378,534],[1665562,"M","abs",1378,533],[1692806,"M","abs",1380,531],[1692806,"M","abs",1380,530],[1702251,"M","abs",1381,528],[1702251,"M","abs",1381,526],[1706496,"M","abs",1382,526],[1718725,"M","abs",1384,522],[1718725,"M","abs",1385,521],[1729274,"M","abs",1386,519],[1729274,"M","abs",1387,518],[1729885,"M","abs",1387,515],[1740148,"M","abs",1389,513],[1749396,"M","abs",1390,509],[1749396,"M","abs",1391,506],[1757205,"M","abs",1393,504],[1769851,"M","abs",1396,497],[1770604,"M","abs",1397,493],[1790776,"M","abs",1401,484],[1790776,"M","abs",1403,482],[1811252,"M","abs",1405,472],[1821638,"M","abs",1408,468],[1821638,"M","abs",1408,464],[1840400,"M","abs",1412,447],[1852348,"M","abs",1414,446],[1852348,"M","abs",1415,442],[1863420,"M","abs",1417,438],[1876306,"M","abs",1418,431],[1876306,"M","abs",1420,428],[1886963,"M","abs",1421,426],[1886963,"M","abs",1422,422],[1917473,"M","abs",1428,402],[1927180,"M","abs",1431,389],[1927180,"M","abs",1435,381],[1937401,"M","abs",1435,380],[1937401,"M","abs",1435,378],[1937401,"M","abs",1436,376],[1948787,"M","abs",1438,370],[1959679,"M","abs",1439,366],[1959679,"M","abs",1440,363],[1968222,"M","abs",1441,361],[1968222,"M","abs",1441,360],[1991340,"M","abs",1443,353],[2011543,"M","abs",1445,340],[2021846,"M","abs",1448,332],[2030392,"M","abs",1448,330],[2039978,"M","abs",1448,327],[2050810,"M","abs",1448,321],[2050810,"M","abs",1448,319],[2063391,"M","abs",1448,317],[2073647,"M","abs",1448,315],[2081802,"M","abs",1448,314],[2081802,"M","abs",1448,313],[2082763,"M","abs",1448,312],[2101664,"M","abs",1448,310],[2101664,"M","abs",1448,309],[2115821,"M","abs",1448,308],[2116215,"M","abs",1448,304],[2142315,"M","abs",1448,297],[2142315,"M","abs",1448,295],[2162715,"M","abs",1448,287],[2181342,"M","abs",1448,285],[2183394,"M","abs",1448,284],[2198091,"M","abs",1448,283],[2203439,"M","abs",1448,282],[2214457,"M","abs",1447,281],[2214457,"M","abs",1447,280],[2234590,"M","abs",1447,277],[2254208,"M","abs",1447,274],[2268316,"M","abs",1447,273],[2370670,"M","abs",1446,268],[2379706,"M","abs",1446,262],[2390031,"M","abs",1446,259],[2391084,"M","abs",1446,258],[2401897,"M","abs",1446,257],[2401897,"M","abs",1446,254],[2422774,"M","abs",1446,251],[2422774,"M","abs",1446,249],[2440361,"M","abs",1446,245],[2458216,"M","abs",1446,241],[2481814,"M","abs",1446,238],[2493517,"M","abs",1446,236],[2502109,"M","abs",1446,235],[2851402,"M","abs",1447,233],[2865402,"M","abs",1448,226],[2875246,"M","abs",1448,224],[2875246,"M","abs",1448,223],[2961311,"P","abs",1448,223,"Left"],[3049416,"R","abs",1448,223,"Left"],[3071697,"M","abs",1450,215],[3091696,"M","abs",1453,203],[3093578,"M","abs",1453,199],[3103169,"M","abs",1454,199],[3134908,"P","abs",1454,199,"Left"],[3229312,"R","abs",1454,199,"Left"],[3334039,"P","abs",1454,199,"Left"],[3405743,"R","abs",1454,199,"Left"],[3427416,"M","abs",1458,203],[3436598,"M","abs",1461,206],[3445921,"M","abs",1468,212],[3454699,"M","abs",1469,214],[3487608,"M","abs",1469,216],[3509917,"M","abs",1472,222],[3514693,"P","abs",1472,222,"Left"],[3519993,"M","abs",1472,225],[3526596,"M","abs",1472,226],[3598500,"R","abs",1472,226,"Left"],[3622901,"M","abs",1473,227],[3681330,"P","abs",1473,227,"Left"],[3767425,"R","abs",1473,227,"Left"],[3888770,"P","abs",1473,227,"Left"],[3967899,"R","abs",1473,227,"Left"]],"lead":[[10747621,"M","abs",1450,220],[10767549,"M","abs",1456,227],[10777398,"M","abs",1478,271],[10777398,"M","abs",1486,290],[10805913,"M","abs",1494,318],[10818509,"M","abs",1498,331],[10837679,"M","abs",1500,337],[10838470,"M","abs",1501,338],[10849066,"M","abs",1501,340],[10870051,"M","abs",1507,355],[10870051,"M","abs",1509,361],[10890415,"M","abs",1518,376],[10910675,"M","abs",1534,405],[10931759,"M","abs",1541,423],[10943217,"M","abs",1547,435],[10963500,"M","abs",1551,449],[10974264,"M","abs",1552,452],[10982784,"M","abs",1555,461],[11016062,"M","abs",1565,483],[11016062,"M","abs",1568,491],[11035855,"M","abs",1576,506],[11062500,"M","abs",1576,507],[11141859,"M","abs",1581,531],[11151362,"M","abs",1585,544],[11161025,"M","abs",1585,547],[11161025,"M","abs",1585,550],[11163317,"M","abs",1585,551],[11172855,"M","abs",1585,552],[11367931,"M","abs",1581,553],[11382130,"M","abs",1570,553],[11382130,"M","abs",1567,553],[11382771,"M","abs",1564,554],[11391845,"M","abs",1555,554],[11402951,"M","abs",1536,554],[11412499,"M","abs",1526,556],[11423991,"M","abs",1507,558],[11437961,"M","abs",1494,560],[11447926,"M","abs",1491,560],[11448020,"M","abs",1489,560],[11469983,"M","abs",1484,560],[11490910,"M","abs",1481,560],[11626999,"M","abs",1477,560],[11627394,"M","abs",1476,560],[11647462,"M","abs",1471,560],[11647462,"M","abs",1465,559],[11657458,"M","abs",1457,559],[11657737,"M","abs",1450,559],[11667440,"M","abs",1448,559],[11680089,"M","abs",1439,557],[11680089,"M","abs",1433,557],[11680089,"M","abs",1426,557],[11699196,"M","abs",1408,555],[11711142,"M","abs",1402,553],[11729271,"M","abs",1396,553],[11740460,"M","abs",1393,553],[11748975,"M","abs",1390,553],[11749736,"M","abs",1389,553],[11763217,"M","abs",1385,553],[11774053,"M","abs",1384,553],[11790110,"M","abs",1382,553],[11866934,"M","abs",1380,553],[11876089,"M","abs",1379,553],[11876089,"M","abs",1378,553],[11891930,"M","abs",1377,553],[11969206,"M","abs",1376,553],[11980319,"M","abs",1374,553],[11980319,"M","abs",1373,553],[11982252,"M","abs",1372,553],[11992439,"M","abs",1369,553],[12000000,"M","abs",1368,553]],"wait":19000000,"tail":3000000,"link":true},{"moves":[[0,"KP",30],[1227120,"KR",30],[1338663,"KP",17],[1627931,"KR",17],[1688516,"KP",30],[2500105,"KR",30],[2562715,"KP",17],[2817443,"KR",17],[2862435,"KP",30],[3622740,"KR",30],[3631362,"KP",17],[4278221,"KR",17],[4985760,"KP",30],[5188813,"KR",30],[5302220,"KP",32],[6008498,"KR",32],[6231093,"KP",17],[9043592,"KR",17],[9956728,"KP",30],[12374567,"KR",30],[13511150,"KP",31],[18666087,"KR",31],[18768154,"KP",30],[20830168,"KR",30],[21067179,"KP",17],[31154254,"KR",17],[31441113,"KP",31],[32088432,"KR",31],[32391494,"KP",30],[34135899,"KR",30],[34293610,"KP",17],[35633636,"KR",17],[36115850,"KP",31],[36445966,"KR",31],[36689184,"KP",32],[37137135,"KR",32],[37462312,"KP",17],[41987550,"KR",17],[41987550,"KP",32],[42487550,"KR",32]],"cards":[[0,"P","abs",1332,597,"Left"],[135087,"R","abs",1332,597,"Left"],[892324,"M","abs",1333,597],[909978,"M","abs",1334,597],[919878,"M","abs",1335,597],[936211,"M","abs",1336,597],[944452,"M","abs",1337,596],[957648,"M","abs",1337,595],[965405,"M","abs",1338,595],[987428,"M","abs",1339,592],[999091,"M","abs",1339,591],[999834,"M","abs",1339,590],[1007537,"M","abs",1340,589],[1010719,"M","abs",1340,588],[1041247,"M","abs",1343,582],[1041247,"M","abs",1344,580],[1059056,"M","abs",1350,568],[1070929,"M","abs",1351,566],[1083164,"M","abs",1353,560],[1102927,"M","abs",1357,553],[1113234,"M","abs",1360,549],[1113234,"M","abs",1361,548],[1127275,"M","abs",1363,543],[1127275,"M","abs",1366,539],[1137001,"M","abs",1367,537],[1157592,"M","abs",1373,529],[1181013,"M","abs",1387,508],[1192037,"M","abs",1390,502],[1203339,"M","abs",1395,494],[1212855,"M","abs",1398,489],[1222815,"M","abs",1399,486],[1234898,"M","abs",1402,481],[1234898,"M","abs",1403,478],[1254106,"M","abs",1407,471],[1254106,"M","abs",1408,469],[1275364,"M","abs",1413,461],[1293987,"M","abs",1421,448],[1296347,"M","abs",1423,444],[1306105,"M","abs",1425,441],[1315855,"M","abs",1429,435],[1327082,"M","abs",1431,431],[1327082,"M","abs",1432,430],[1327082,"M","abs",1434,427],[1335630,"M","abs",1435,426],[1345854,"M","abs",1440,419],[1356792,"M","abs",1442,414],[1356892,"M","abs",1443,412],[1367612,"M","abs",1444,408],[1377861,"M","abs",1449,401],[1387196,"M","abs",1452,396],[1398370,"M","abs",1456,391],[1398370,"M","abs",1457,387],[1410153,"M","abs",1458,386],[1410153,"M","abs",1458,385],[1410153,"M","abs",1460,382],[1420811,"M","abs",1461,380],[1420811,"M","abs",1461,379],[1420811,"M","abs",1463,375],[1428960,"M","abs",1465,373],[1441606,"M","abs",1466,370],[1449032,"M","abs",1470,364],[1450974,"M","abs",1474,359],[1461999,"M","abs",1475,358],[1461999,"M","abs",1475,357],[1482739,"M","abs",1479,348],[1494568,"M","abs",1480,347],[1502428,"M","abs",1487,335],[1513826,"M","abs",1490,330],[1534767,"M","abs",1494,321],[1544253,"M","abs",1495,314],[1554856,"M","abs",1499,307],[1554856,"M","abs",1499,305],[1555429,"M","abs",1500,304],[1564717,"M","abs",1500,302],[1575733,"M","abs",1501,301],[1586857,"M","abs",1502,296],[1586857,"M","abs",1503,293],[1606791,"M","abs",1505,286],[1618276,"M","abs",1507,277],[1618326,"M","abs",1508,273],[1627878,"M","abs",1509,268],[1627878,"M","abs",1511,265],[1635832,"M","abs",1511,263],[1648204,"M","abs",1514,254],[1671149,"M","abs",1516,247],[1699481,"M","abs",1516,240],[1725704,"M","abs",1516,238],[1794556,"M","abs",1516,236],[1807742,"M","abs",1515,234],[1818085,"M","abs",1514,233],[1825952,"M","abs",1514,231],[1847248,"M","abs",1514,230],[1859523,"M","abs",1514,229],[1870171,"M","abs",1513,229],[1949246,"M","abs",1512,229],[1963248,"M","abs",1511,227],[2146751,"M","abs",1510,227],[2176648,"M","abs",1509,227],[2208876,"M","abs",1508,227],[2222946,"M","abs",1507,227],[2242058,"M","abs",1505,227],[2263955,"M","abs",1504,227],[2283231,"M","abs",1503,227],[2306316,"M","abs",1500,229],[2328399,"M","abs",1496,230],[2341223,"M","abs",1495,230],[2350447,"M","abs",1495,231],[2358955,"M","abs",1494,231],[2387907,"M","abs",1493,232],[2395603,"M","abs",1492,232],[2474256,"M","abs",1490,232],[2486880,"M","abs",1489,232],[2507619,"M","abs",1488,233],[2514083,"M","abs",1487,233],[2534918,"M","abs",1485,233],[2549251,"M","abs",1483,233],[2549251,"M","abs",1481,233],[2559116,"M","abs",1480,233],[2566981,"M","abs",1475,232],[2578132,"M","abs",1471,231],[2578644,"M","abs",1469,230],[2597529,"M","abs",1465,230],[2597529,"M","abs",1465,229],[2607104,"M","abs",1464,229],[2608519,"M","abs",1463,229],[2633139,"M","abs",1462,228],[2672596,"M","abs",1461,228],[2695092,"M","abs",1461,227],[2716975,"M","abs",1460,227],[2730926,"M","abs",1459,225],[2753455,"M","abs",1459,224],[2753455,"M","abs",1458,224],[2763116,"M","abs",1458,223],[2785416,"M","abs",1457,222],[2805266,"M","abs",1457,221],[2814191,"M","abs",1456,221],[2826032,"M","abs",1456,220],[2841288,"M","abs",1455,219],[2847589,"M","abs",1455,218],[2921408,"P","abs",1455,218,"Left"],[3055846,"R","abs",1455,218,"Left"],[3118222,"P","abs",1455,218,"Left"],[3222069,"R","abs",1455,218,"Left"],[3304135,"P","abs",1455,218,"Left"],[3394269,"R","abs",1455,218,"Left"],[3472024,"P","abs",1455,218,"Left"],[3561477,"R","abs",1455,218,"Left"],[3648812,"P","abs",1455,218,"Left"],[3730394,"R","abs",1455,218,"Left"],[4034608,"M","abs",1459,218],[4052283,"M","abs",1461,218]],"lead":[[15326538,"M","abs",1467,261],[15326538,"M","abs",1467,266],[15336904,"M","abs",1465,273],[15345748,"M","abs",1462,281],[15356813,"M","abs",1460,287],[15369441,"M","abs",1460,289],[15379194,"M","abs",1459,289],[15387564,"M","abs",1459,290],[15407758,"M","abs",1457,291],[15407758,"M","abs",1457,293],[15421054,"M","abs",1457,294],[15439997,"M","abs",1454,298],[15439997,"M","abs",1454,299],[15449430,"M","abs",1454,300],[15449430,"M","abs",1453,302],[15462085,"M","abs",1453,304],[15476798,"M","abs",1451,309],[15491115,"M","abs",1451,311],[15491351,"M","abs",1451,312],[15500538,"M","abs",1451,313],[15512119,"M","abs",1451,315],[15522108,"M","abs",1450,320],[15543061,"M","abs",1448,327],[15562995,"M","abs",1446,347],[15577797,"M","abs",1444,357],[15587230,"M","abs",1444,360],[15594757,"M","abs",1443,366],[15606132,"M","abs",1442,371],[15630002,"M","abs",1439,379],[15631488,"M","abs",1437,386],[15639876,"M","abs",1437,388],[15640799,"M","abs",1435,392],[15650046,"M","abs",1433,397],[15651036,"M","abs",1432,402],[15664654,"M","abs",1431,408],[15673056,"M","abs",1429,410],[15685688,"M","abs",1427,418],[15718557,"M","abs",1420,435],[15728847,"M","abs",1417,445],[15737313,"M","abs",1413,456],[15758972,"M","abs",1405,477],[15758972,"M","abs",1402,481],[15758972,"M","abs",1400,484],[15766424,"M","abs",1399,487],[15788603,"M","abs",1392,498],[15788603,"M","abs",1391,500],[15799788,"M","abs",1388,506],[15809352,"M","abs",1384,513],[15828220,"M","abs",1377,525],[15828220,"M","abs",1376,528],[15840169,"M","abs",1375,529],[15840169,"M","abs",1373,531],[15851125,"M","abs",1368,536],[15851125,"M","abs",1368,538],[15852878,"M","abs",1367,540],[15863462,"M","abs",1366,543],[15863462,"M","abs",1362,547],[15872755,"M","abs",1361,551],[15885344,"M","abs",1353,565],[15885344,"M","abs",1352,567],[15910115,"M","abs",1346,581],[15910115,"M","abs",1343,584],[15910610,"M","abs",1343,585],[15920895,"M","abs",1342,585],[15920895,"M","abs",1342,588],[15927343,"M","abs",1340,588],[15941195,"M","abs",1339,590],[15941195,"M","abs",1338,590],[15947543,"M","abs",1337,591],[15971140,"M","abs",1334,594],[15981125,"M","abs",1333,595],[15981578,"M","abs",1333,596],[16000000,"M","abs",1332,597]],"wait":23000000,"tail":5678111,"link":true},{"moves":[[0,"KP",31],[2330270,"KR",31],[2391807,"KP",32],[4392696,"KR",32],[4666251,"KP",30],[5280829,"KR",30],[5620993,"KP",17],[9611898,"KR",17]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[[0,"KP",18],[104915,"KR",18]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[[0,"P","abs",1609,727,"Left"],[135246,"R","abs",1609,727,"Left"],[1021763,"M","abs",1604,717],[1052152,"M","abs",1599,709],[1055777,"M","abs",1598,709],[1075396,"M","abs",1593,701],[1095111,"M","abs",1585,694],[1104381,"M","abs",1580,690],[1114411,"M","abs",1579,689],[1134371,"M","abs",1574,684],[1141588,"M","abs",1569,681],[1161460,"M","abs",1566,678],[1182038,"M","abs",1563,676],[1186228,"M","abs",1563,675],[1189381,"M","abs",1562,674],[1206748,"M","abs",1559,670],[1215973,"M","abs",1558,669],[1217818,"M","abs",1557,668],[1236854,"M","abs",1551,663],[1240026,"M","abs",1549,661],[1261412,"M","abs",1548,659],[1263191,"M","abs",1546,658],[1272203,"M","abs",1546,657],[1275491,"M","abs",1545,656],[1290358,"M","abs",1543,652],[1295038,"M","abs",1542,650],[1301989,"M","abs",1539,648],[1309747,"M","abs",1538,646],[1312411,"M","abs",1536,644],[1332344,"M","abs",1533,641],[1352581,"M","abs",1532,639],[1356609,"M","abs",1531,639],[1375570,"M","abs",1530,637],[1380068,"M","abs",1529,637],[1395949,"M","abs",1527,635],[1400769,"M","abs",1526,634],[1419370,"M","abs",1525,633],[1442586,"M","abs",1524,632],[1501416,"M","abs",1520,630],[1523708,"M","abs",1516,629],[1544896,"M","abs",1515,629],[1923509,"P","abs",1515,629,"Left"],[2060640,"R","abs",1515,629,"Left"],[2198384,"M","abs",1619,325],[2207211,"M","abs",1608,322],[2220341,"M","abs",1601,318],[2232277,"M","abs",1576,311],[2242359,"M","abs",1547,302],[2242359,"M","abs",1521,294],[2253106,"M","abs",1514,292],[2253106,"M","abs",1504,290],[2253106,"M","abs",1496,288],[2263031,"M","abs",1486,284],[2263031,"M","abs",1470,281],[2284284,"M","abs",1450,276],[2294782,"M","abs",1441,271],[2294782,"M","abs",1438,269],[2316031,"M","abs",1433,266],[2316031,"M","abs",1431,265],[2317704,"M","abs",1430,262],[2325232,"M","abs",1428,260],[2327350,"M","abs",1427,259],[2339065,"M","abs",1427,258],[2348722,"M","abs",1425,254],[2359218,"M","abs",1424,253],[2369362,"M","abs",1424,250],[2378811,"M","abs",1424,246],[2382736,"M","abs",1424,245],[2392225,"M","abs",1424,243],[2394639,"M","abs",1424,242],[2416868,"M","abs",1424,236],[2426444,"M","abs",1424,235],[2426444,"M","abs",1424,234],[2426444,"M","abs",1424,233],[2447419,"M","abs",1423,231],[2462391,"M","abs",1422,228],[2520522,"M","abs",1423,226],[2538658,"M","abs",1424,223],[2541032,"M","abs",1424,222],[2560575,"M","abs",1424,218],[2596165,"M","abs",1427,216],[2617443,"M","abs",1433,211],[2634961,"M","abs",1436,209],[2667327,"M","abs",1441,207],[2668960,"M","abs",1443,207],[2686775,"M","abs",1446,207],[2738756,"M","abs",1446,206],[2777519,"M","abs",1446,205],[2795797,"M","abs",1447,200],[2819295,"M","abs",1448,196],[2850698,"M","abs",1448,193],[3013796,"M","abs",1448,192],[3095181,"M","abs",1448,190],[3189825,"P","abs",1448,190,"Left"],[3318844,"R","abs",1448,190,"Left"],[3495463,"M","abs",1445,215],[3532436,"M","abs",1445,262],[3532436,"M","abs",1447,282],[3555044,"M","abs",1454,331],[3574255,"M","abs",1469,374],[3594414,"M","abs",1475,394],[3607529,"M","abs",1476,405],[3630061,"M","abs",1484,439],[3640145,"M","abs",1486,451],[3670184,"M","abs",1495,491],[3701489,"M","abs",1500,524],[3701489,"M","abs",1500,528],[3711124,"M","abs",1501,540],[3720392,"M","abs",1501,543],[3742336,"M","abs",1503,567],[3751528,"M","abs",1505,578],[3761293,"M","abs",1505,579],[3763574,"M","abs",1506,586],[3784387,"M","abs",1506,593],[3784387,"M","abs",1508,598],[3794783,"M","abs",1508,599],[3804695,"M","abs",1508,600],[3876212,"M","abs",1508,604],[3899082,"M","abs",1509,610],[3999575,"M","abs",1509,615],[4019011,"M","abs",1509,618],[4043411,"M","abs",1509,619],[4450905,"P","abs",1509,619,"Left"],[4562141,"R","abs",1509,619,"Left"]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false}],"autoCards":true,"loop":true};
 ;
 const paths={
@@ -630,7 +634,7 @@ function commit(fn,msg=''){
   const s=next.parts[i];
   if(s.zonePoints?.length){
    const kept=normalizePoints(s.zonePoints.filter(t=>t<=lengthUs(clip(next,i))),clip(next,i));
-   if(kept.length<s.zonePoints.length)msg='Se quitaron puntos que ya no caben en el recorrido. Ctrl+Z para deshacer.';
+   if(kept.length<s.zonePoints.length)msg='Se quitaron puntos que ya no caben en el recorrido. Usa Deshacer si quieres revertir el cambio.';
    s.zonePoints=kept;
   }
  }
@@ -656,7 +660,7 @@ function draw(){
  $('#rail').innerHTML='<div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNjQgNjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJsIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YzY5ZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM1MDQyZGIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNyIgZmlsbD0idXJsKCNsKSIvPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Im05IDQ1IDE4LTMxIDEzIDIyaC05bC00LTctOSAxNnptMjQtMjAgNi0xMCAxOCAzMEgyNWw1LThoMTN6Ii8+PC9zdmc+Cg==" alt=""><span class="tt">ACX Auto Raids</span></div>'+switcher+(regular?btn('new','<span class="tt">'+create+'</span>','new primary','plus',create):btn('templates','<span class="tt">Añadir raid</span>','new primary','plus','Añadir otra copia de una plantilla'))+
  '<div class="lab">'+title+'</div><div class="library">'+db.projects.filter(q=>macro(q)===regular).map(q=>btn('select:'+q.id,'<span class="badge '+q.theme+'">'+icon(regular?'key':themeIcon[q.theme],19)+'</span><b>'+esc(q.name)+'</b>','project '+(q.id===p.id?'selected':''),'',q.name)).join('')+'</div><div class="railfoot">'+(native?btn('updates','<span class=tt>Versiones</span>','','download','Versiones')+btn('logs','<span class=tt>Registro</span>','','log','Registro de diagnóstico')+btn('hotkeys','<span class="tt">Atajos</span>','','key','Atajos y reproducción'):'')+btn('import','<span class="tt">Importar</span>','','upload','Importar una grabación o proyecto')+btn('help','<span class="tt">Cómo grabar</span>','','help','Cómo grabar')+'</div>';
  refreshUpdate();
- $('#top').innerHTML=icon('folder')+'<span class="quiet">'+title+'</span>'+icon('chev',14)+'<span class="crumb">'+esc(p.name)+'</span><span class="end"></span><span class="save row"><span class="green">'+icon('check',15)+'</span><span id="saved">Guardado local</span></span><i class="divider"></i>'+sq('undo','undo','Deshacer (Ctrl+Z)')+sq('redo','redo','Rehacer (Ctrl+Mayús+Z)')+btn('export','Exportar','solid','download');
+ $('#top').innerHTML=icon('folder')+'<span class="quiet">'+title+'</span>'+icon('chev',14)+'<span class="crumb">'+esc(p.name)+'</span><span class="end"></span><span class="save row"><span class="green">'+icon('check',15)+'</span><span id="saved">Guardado local</span></span><i class="divider"></i>'+sq('undo','undo',hintTitle('Deshacer','undo'))+sq('redo','redo',hintTitle('Rehacer','redo'))+btn('export','Exportar','solid','download');
  $('[data-act="undo"]').disabled=!undo.length;$('[data-act="redo"]').disabled=!redo.length;
  if(regular){
   const count=activeRows().length;
@@ -728,32 +732,47 @@ document.addEventListener('click',ev=>{
  }catch(e){warn(e)}
 });
 document.addEventListener('keydown',e=>{
- if(!modal.open&&e.ctrlKey&&e.key.toLowerCase()==='z'){
-  e.preventDefault();mainAction(e.shiftKey?'redo':'undo');
+ if(!db||modal.open||e.target.closest('input,textarea,select,[contenteditable]'))return;
+ const k=chord(e),keys=currentKeys();
+ if(k&&(keys.undo===k||keys.redo===k)){
+  e.preventDefault();mainAction(keys.undo===k?'undo':'redo')
  }
 });
 let updateState={text:'Consultando GitHub…'}, updateDialogOpen=false;
 function refreshUpdate(){
  const b=document.querySelector('[data-act="updates"]');
  if(!b)return;
- b.classList.toggle('primary',!!updateState.available);
- b.querySelector('.tt').textContent=updateState.ready?'Instalada':updateState.available?'Actualizar':'Versiones';
- b.title=updateState.text;
+ const q=updateState;
+ b.classList.toggle('primary',!!q.available||!!q.ready);
+ b.querySelector('.tt').textContent=q.ready?'Instalada':q.available?'Actualizar':'Versiones';
+ b.title=q.text;
+ const bar=$('#updateBanner');
+ bar.hidden=!q.ready;
+ bar.innerHTML=q.ready?icon('check')+'<span><b>ACX '+esc(q.ready)+' instalada</b> · Reinicia la aplicación para usarla.</span>'+btn('restartApp','Reiniciar ACX','end primary','restart'):'';
+}
+function restartApp(){
+ if(!updateState.ready||!native||!db||!p)return;
+ if(modal.open&&!updateDialogOpen)return;
+ if(updateDialogOpen)close();
+ // The host saves atomically and checks for active work before closing.
+ post('save',{db,restart:true})
 }
 function updatesDialog(){
  const q=updateState;
- const buttons=btn('close','Cerrar')+(q.ready?'':q.available?btn('installRelease','Actualizar a '+esc(q.available),'primary'):btn('checkRelease','Buscar versiones','solid'));
+ const buttons=btn('close','Cerrar')+(q.ready?btn('restartApp','Reiniciar ACX','primary','restart'):q.available?btn('installRelease','Reintentar descarga','primary'):btn('checkRelease','Buscar versiones','solid'));
  function send(action){
   for(const b of document.querySelectorAll('#modal .dfoot button:not([data-act="close"])'))b.disabled=true;
-  $('#updateMessage').textContent=action==='install'?'Descargando y verificando la firma…':'Consultando GitHub…';
+  $('#updateMessage').textContent='Buscando y verificando actualizaciones…';
   post('updates',{action});
  }
- dialog('ACX Auto Raids','<div class="stack"><h3>Versión '+esc(q.version||'1.1.4')+'</h3><div id="updateMessage" class="note">'+esc(q.text)+'</div><p>Solo se instalan versiones públicas firmadas. Tus grabaciones y victorias se conservan. La actualización se activa cuando vuelvas a abrir la aplicación.</p></div>',buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install')});
+ const interval='<label class="field">Buscar actualizaciones automáticamente<select id="updateMinutes">'+[5,15,30,60].map(m=>'<option value="'+m+'">Cada '+m+' minutos</option>').join('')+'</select></label>';
+ dialog('ACX Auto Raids','<div class="stack"><h3>Versión '+esc(q.version||'1.1.5')+'</h3><div id="updateMessage" class="note">'+esc(q.text)+'</div>'+interval+'<p>Las versiones públicas firmadas se descargan e instalan en segundo plano. Tú decides cuándo reiniciar ACX. Se conservan las grabaciones y las victorias.</p></div>',buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
+ const picker=$('#updateMinutes');
+ picker.value=[5,15,30,60].includes(db.updateMinutes)?db.updateMinutes:15;
+ picker.onchange=()=>{db.updateMinutes=Number(picker.value);save();post('updates',{action:'interval',minutes:db.updateMinutes})};
  updateDialogOpen=true;
  closeHook=()=>{updateDialogOpen=false};
 }
-
-;
 function mainAction(a,v){
  const s=p.parts[part];
  switch(a){
@@ -770,6 +789,7 @@ function mainAction(a,v){
   case 'pickWindow':post('pickWindow',{id:p.id});break;
   case 'updates':updatesDialog();break;
   case 'hotkeys':keySettings();break;
+  case 'restartApp':restartApp();break;
   case 'play':startPlay();break;
   case 'overwrite':recordDialog(true);break;
   case 'openBuffs':if(part>=routeCount(p))part=0;tab='cards';draw();break;
@@ -797,7 +817,7 @@ function mainAction(a,v){
   case 'add':editGroup();break;
   case 'edit':editGroup(+v);break;
   case 'split':splitStep(v);break;
-  case 'remove':{let gs=activeRows();gs.splice(+v,1);setGroups(gs);toast('Acción eliminada · Ctrl+Z para recuperar');break}
+  case 'remove':{let gs=activeRows();gs.splice(+v,1);setGroups(gs);toast('Acción eliminada · Usa Deshacer para recuperar');break}
   case 'preview':case 'previewPart':preview(a==='previewPart');break;
   case 'vision':visionDialog();break;
   case 'help':guide();break;
@@ -916,8 +936,8 @@ function importText(text){
 }
 function guide(){
  const keys=currentKeys();
- const hot=keys.play?'<h3>Atajos</h3><p>'+keys.record+' inicia o detiene una toma. '+keys.play+' reproduce o detiene el proyecto guardado. '+keys.pause+' pausa o reanuda. F3 marca un punto de espera al grabar y omite la espera de zona al reproducir.</p>':'';
- dialog('Cómo grabar y reproducir',hot+'<h3>Macros normales</h3><p>En Macros, elige una ventana y graba las acciones. Detén la toma, revísala y pulsa Guardar toma o Sustituir macro. Bucle está activado de inicio. En Esperas puedes cambiar el tiempo entre vueltas.</p><h3>Dividir un paso</h3><p>Usa las tijeras de la fila para obtener dos mitades editables. La pausa anterior queda en la primera mitad. Puedes deshacer el corte con Ctrl+Z.</p><h3>Raids por tramos</h3><p>En Recorrido ×3 graba una vez y termina la toma antes de las cartas. Arrastra los dos separadores entre los movimientos. La espera final es fija. Graba por separado Jefe, Cofres y Ending. La aplicación confirma la derrota del jefe antes de pasar a Cofres o Ending.</p><h3>Reemplazar una raid</h3><p>Regrabar raid permite sustituir todas las acciones por una toma continua o empezar de nuevo por tramos. La anterior queda en la biblioteca con el nombre «reserva». Una toma continua conserva tus clics y no analiza cartas ni enemigos.</p><h3>Reproducción</h3><p>Pon la ventana del juego en primer plano. Cambiar de ventana detiene la reproducción. Vista previa simula la secuencia dentro del editor.</p><p class="small">No grabes datos privados. Usa las automatizaciones solo donde estén permitidas. Roblox prohíbe los programas que juegan por el usuario.</p>',btn('close','Entendido','primary'));
+ const hot='<h3>Atajos</h3><div class="stack">'+Object.entries(keyTitles).map(([a,t])=>keys[a]?'<div class="row">'+t+'<kbd class="end">'+esc(labelKey(keys[a]))+'</kbd></div>':'').join('')+'</div>';
+ dialog('Cómo grabar y reproducir',hot+'<h3>Macros normales</h3><p>En Macros, elige una ventana y graba las acciones. Detén la toma, revísala y pulsa Guardar toma o Sustituir macro. Bucle está activado de inicio. En Esperas puedes cambiar el tiempo entre vueltas.</p><h3>Dividir un paso</h3><p>Usa las tijeras de la fila para obtener dos mitades editables. La pausa anterior queda en la primera mitad. Puedes revertir el corte con Deshacer.</p><h3>Raids por tramos</h3><p>En Recorrido ×3 graba una vez y termina la toma antes de las cartas. Arrastra los dos separadores entre los movimientos. La espera final es fija. Graba por separado Jefe, Cofres y Ending. La aplicación confirma la derrota del jefe antes de pasar a Cofres o Ending.</p><h3>Reemplazar una raid</h3><p>Regrabar raid permite sustituir todas las acciones por una toma continua o empezar de nuevo por tramos. La anterior queda en la biblioteca con el nombre «reserva». Una toma continua conserva tus clics y no analiza cartas ni enemigos.</p><h3>Reproducción</h3><p>Pon la ventana del juego en primer plano. Cambiar de ventana detiene la reproducción. Vista previa simula la secuencia dentro del editor.</p><p class="small">No grabes datos privados. Usa las automatizaciones solo donde estén permitidas. Roblox prohíbe los programas que juegan por el usuario.</p>',btn('close','Entendido','primary'));
 }
 
 ;
@@ -929,11 +949,11 @@ for(const [code,name] of Object.entries(keyNames)){
 localKeys.ShiftLeft=42;
 let recordingResult=null;
 function recordDialog(whole=false,direct=false){
- const regular=macro(p),dest=esc(destination()),hotkey=currentKeys().record;
+ const regular=macro(p),dest=esc(destination()),hotkey=keyName('record');
  const stage=!whole&&part<routeCount(p),kind=stage?'Recorrido':'Acciones';
  let marks=[],sourceRect=null;
  const shared=stage&&sharedRoute(p);
- const markHint=shared?' Pulsa F3 al final de la primera zona y de la segunda. La espera de la tercera es fija.':stage?' Pulsa F3 para marcar dónde esperar si quedan enemigos.':'';
+ const markHint=!keyName('skip')?'':shared?' Pulsa '+keyName('skip')+' al final de la primera zona y de la segunda. La espera de la tercera es fija.':stage?' Pulsa '+keyName('skip')+' para marcar dónde esperar si quedan enemigos.':'';
  const target=regular?'Grabar macro · '+p.name:whole?'Regrabar raid · '+p.name:shared?'Grabar · Recorrido ×3':'Grabar · '+labels(p)[part]+' · '+kind;
  const data=whole?flatten(p,true).events:active();
  let buffer=[],held=new Map(),mode='idle',start=0,token=uid(),endWait=0;
@@ -966,12 +986,12 @@ function recordDialog(whole=false,direct=false){
  }
  function keyboard(e){
   if(mode!=='pad')return;
-  if(stage&&e.code==='F3'&&e.type==='keydown'){
+  if(stage&&chord(e)===currentKeys().skip&&e.type==='keydown'){
    e.preventDefault();
    if(start&&!e.repeat&&(!shared||marks.length<2)){marks.push(elapsed());$('#markCount').textContent='Puntos de espera · '+marks.length}
    return
   }
-  if(e.code===(native?hotkey:'F8')&&e.type==='keydown'){e.preventDefault();finish();return}
+  if(chord(e)===currentKeys().record&&e.type==='keydown'){e.preventDefault();finish();return}
   const code=localKeys[e.code],down=e.type==='keydown';
   if(!code||e.altKey||e.ctrlKey||e.metaKey||down&&document.activeElement!==$('#pad'))return;
   e.preventDefault();if(e.repeat||down===held.has(code))return;
@@ -1437,7 +1457,7 @@ function splitStep(value){
  commit(q=>{
   const s=section(q,part);
   s.cuts=[...new Set([...(s.cuts||[]),...times])].sort((a,b)=>a-b);
- },'Paso dividido en dos · Ctrl+Z para deshacer');
+ },'Paso dividido en dos · Usa Deshacer si quieres revertir el cambio');
 }
 
 ;
@@ -1619,7 +1639,7 @@ function pointDialog(){
  const selector='<select id="pAfter" aria-label="Después de una acción"><option value="">Después de una acción…</option>'+rows.map(r=>'<option value="'+r.end+'">'+esc(r.label)+' · '+num(r.end,3)+' s</option>').join('')+'</select>';
  const timeline='<div class="pointTrack"><div id="pointTicks"></div><input id="pRange" type="range" min="0" max="'+duration+'" step="1" value="0" aria-label="Instante del recorrido"></div>'+
  '<div class="row small"><span>0 s</span><strong id="pAt"></strong><span class="end">'+num(duration,3)+' s</span></div>';
- const chooser=rows.length?'<div class="pointEntry">'+field('Segundo','pTime',rows[0].end)+'<label class="field">Al finalizar'+selector+'</label>'+btn('pointAdd','Añadir punto','primary','plus')+'</div>'+timeline+'<div id="pList"></div>':'<div class="note">Graba un recorrido y pulsa F3 al llegar a cada punto de espera.</div>';
+ const chooser=rows.length?'<div class="pointEntry">'+field('Segundo','pTime',rows[0].end)+'<label class="field">Al finalizar'+selector+'</label>'+btn('pointAdd','Añadir punto','primary','plus')+'</div>'+timeline+'<div id="pList"></div>':'<div class="note">Graba un recorrido y marca cada punto con el atajo de espera.</div>';
  const body='<div class="stack">'+picker+'<p class="pDesc" id="pDesc"></p><div id="pManual">'+chooser+'</div>'+
  '<div class="note">'+(p.autoZones===false?'<b>«Esperar enemigos» está desactivado para la raid.</b> Actívalo para usar los puntos. ':'')+scope+'</div></div>';
  dialog('Puntos de espera · '+labels(p)[part],body,actions('Guardar'),{
@@ -1676,7 +1696,7 @@ function pointDialog(){
   document.querySelectorAll('.pointTabs button').forEach(b=>b.classList.toggle('on',b.dataset.act==='pmode:'+mode));
   $('#pManual').hidden=mode!=='manual';
   $('#pDesc').textContent=({auto:'El recorrido se detiene cuando el contador confirma enemigos en cualquier parte de esta etapa.',
-    manual:'Si quedan enemigos, solo se detendrá en los puntos marcados. Usa F3 al grabar.',
+    manual:'Si quedan enemigos, solo se detendrá en los puntos marcados. Usa el atajo de espera al grabar.',
     off:'Esta etapa sigue sus tiempos grabados aunque queden enemigos.',
     inherit:'Esta etapa usa los ajustes de espera de la primera etapa.'})[mode];
   if(rows.length)paintList()
@@ -1693,31 +1713,83 @@ function pointDialog(){
 
 ;
 'use strict';
-const presetsKeys={classic:{record:'F8',play:'F9',pause:'F12'},other:{record:'F5',play:'F6',pause:'F4'},off:{}};
+const editorKeys={undo:'Ctrl+KeyZ',redo:'Ctrl+Shift+KeyZ'};
+const presetsKeys={classic:{record:'F8',play:'F9',pause:'F12',skip:'F3',...editorKeys},other:{record:'F5',play:'F6',pause:'F4',skip:'F3',...editorKeys},off:{}};
+const keyTitles={record:'Grabar o detener la toma',play:'Reproducir o detener',pause:'Pausar o reanudar',skip:'Marcar u omitir una espera',undo:'Deshacer',redo:'Rehacer'};
 const macro=q=>q.mode==='macro';
-const currentKeys=()=>presetsKeys[db?.keys]||presetsKeys.classic;
-const keyHint=a=>native&&currentKeys()[a]?'<kbd>'+currentKeys()[a]+'</kbd>':'';
+const validKey=/^(Ctrl\+)?(Alt\+)?(Shift\+)?(Meta\+)?(Key[A-Z]|Digit[0-9]|F([1-9]|1\d|2[0-4])|Arrow(Up|Left|Right|Down)|Numpad([0-9]|Add|Subtract|Multiply|Divide|Decimal|Enter)|Enter|Escape|Tab|Space|Backspace|Home|End|Insert|Delete|PageUp|PageDown|Minus|Equal|BracketLeft|BracketRight|Backquote|Quote|Backslash|IntlBackslash|Comma|Period|Semicolon|Slash|Pause|CapsLock|NumLock|ScrollLock|ContextMenu)$/;
+function chord(e){
+ const code=windowsHost&&e.code==='NumpadEnter'?'Enter':e.code;
+ const key=[e.ctrlKey?'Ctrl':'',e.altKey?'Alt':'',e.shiftKey?'Shift':'',e.metaKey?'Meta':'',code].filter(Boolean).join('+');
+ return validKey.test(key)?key:''
+}
+function labelKey(value){
+ const names={Space:'Espacio',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Escape:'Esc',Backspace:'Retroceso',Delete:'Supr',PageUp:'Re Pág',PageDown:'Av Pág',Home:'Inicio',End:'Fin',Backslash:'\\',Meta:windowsHost?'Win':'Super'};
+ return (value||'').split('+').map(k=>names[k]||k.replace(/^(Key|Digit)/,'').replace(/^Numpad/,'Num ')).join('+')
+}
+function customKeys(source){
+ const result={};
+ for(const a of Object.keys(keyTitles)){
+  const k=source?.[a];
+  if(typeof k==='string'&&validKey.test(k)&&!Object.values(result).includes(k))result[a]=k
+ }
+ return result
+}
+const presetName=()=>db?.keys==='custom'||Object.hasOwn(presetsKeys,db?.keys)?db.keys:'classic';
+const currentKeys=()=>presetName()==='custom'?customKeys(db.bindings):presetsKeys[presetName()];
+const keyName=a=>labelKey(currentKeys()[a]);
+const keyHint=a=>native&&keyName(a)?'<kbd>'+esc(keyName(a))+'</kbd>':'';
+const hintTitle=(text,a)=>text+(keyName(a)?' ('+keyName(a)+')':'');
 const destination=()=>windowsHost?'Roblox':macro(p)?windowTarget:'Sober';
 let windowTarget='Sober',windowProject='',playbackResult=null;
 function applyShortcuts(){
  if(!native)return;
- post('shortcuts',{preset:Object.hasOwn(presetsKeys,db.keys)?db.keys:'classic'});
+ post('shortcuts',{preset:presetName(),bindings:currentKeys()})
 }
 function transportButtons(){
  return '<div class="row wrap transport">'+(native?btn('play','Reproducir'+keyHint('play'),'preview','play'):'')+btn('preview','Vista previa',native?'buffHero':'preview',native?'':'play')+(p.single?'':btn('openBuffs','Mejor buff','buffHero','cards'))+'</div>';
 }
 function keySettings(){
- const picker='<label class="field">Atajos de teclado<select id="keyset"><option value="classic">CrossMacro · F8, F9 y F12</option><option value="other">Alternativos · F5, F6 y F4</option><option value="off">Desactivados</option></select></label>';
- dialog('Atajos y reproducción','<div class="stack">'+picker+'<div id="keyInfo"></div><p class="small">Los atajos funcionan con ACX Auto Raids abierto, en el editor o en la ventana elegida. Cierra CrossMacro si usas sus mismas teclas.</p><div class="note">Al pausar se sueltan los controles. Si cambias de ventana, se detiene la reproducción.</div><div class="stack"><strong>Permiso de GNOME</strong><p class="small">ACX Auto Raids reutiliza tu autorización. Si GNOME solo permite conservarla mientras la aplicación esté abierta, la captura queda en pausa entre reproducciones.</p>'+btn('forgetAccess','Desconectar y olvidar permiso','solid')+'</div></div>',actions(),{
+ let preset=presetName(),custom=customKeys(db.bindings||presetsKeys.classic),draft={...currentKeys()},listening='';
+ const picker='<label class="field">Perfil de teclado<select id="keyset"><option value="classic">CrossMacro · Predeterminado</option><option value="other">Alternativo</option><option value="custom">Personalizado</option><option value="off">Desactivado</option></select></label>';
+ const permission=windowsHost?'':'<details><summary>Permiso de GNOME</summary><p class="small">La autorización puede durar solo hasta cerrar la aplicación.</p>'+btn('forgetAccess','Desconectar y olvidar permiso','solid')+'</details>';
+ dialog('Atajos y reproducción','<div class="stack">'+picker+'<p class="small">Haz clic en un atajo y pulsa la nueva combinación. Puedes usar Ctrl, Alt, Shift y '+(windowsHost?'Win':'Super')+'. La × lo desactiva.</p><div id="keyInfo"></div><p class="small" id="keyNotice" role="status"></p>'+permission+'</div>',actions(),{
   forgetAccess:()=>{post('forgetAccess');close()},
-  ok:()=>{db.keys=$('#keyset').value;applyShortcuts();close();draw();save();toast('Atajos guardados')}
+  bindKey:a=>{listening=listening===a?'':a;paint()},
+  clearKey:a=>setKey(a,''),
+  ok:()=>{
+   if(listening)throw Error('Pulsa una combinación o cancela la asignación.');
+   db.keys=preset;db.bindings=custom;close();draw();save();toast('Atajos guardados')
+  }
  });
- if(windowsHost) document.querySelector('.dbody .stack .stack:last-child')?.remove();
- function show(){
-  const keys=presetsKeys[$('#keyset').value];
-  $('#keyInfo').innerHTML=['Grabar o detener la toma','Reproducir o detener','Pausar o reanudar','Marcar al grabar u omitir al reproducir'].map((s,i)=>'<div class="row keyInfoRow">'+s+'<kbd class="end">'+((i===3&&keys.play?'F3':Object.values(keys)[i])||'—')+'</kbd></div>').join('');
+ if(native)post('shortcuts',{preset:'off'});
+ const select=$('#keyset');
+ function setKey(a,k){
+  const conflict=k&&Object.keys(draft).find(b=>b!==a&&draft[b]===k);
+  if(conflict){$('#err').textContent=labelKey(k)+' ya se usa para «'+keyTitles[conflict]+'».';return}
+  if(k)draft[a]=k;else delete draft[a];
+  custom={...draft};preset='custom';listening='';paint()
  }
- $('#keyset').value=Object.hasOwn(presetsKeys,db.keys)?db.keys:'classic';$('#keyset').onchange=show;show()
+ function paint(){
+  select.value=preset;$('#err').textContent='';
+  $('#keyInfo').innerHTML=Object.entries(keyTitles).map(([a,title])=>
+   (a==='undo'?'<div class="lab">Solo en el editor</div>':'')+
+   '<div class="row keyInfoRow"><span>'+title+'</span>'+btn('bindKey:'+a,listening===a?'Pulsa una tecla…':esc(labelKey(draft[a])||'Sin asignar'),'end binding '+(listening===a?'primary':'solid'),'',title)+sq('clearKey:'+a,'close','Desactivar · '+title)+'</div>').join('');
+  $('#keyNotice').textContent=listening?'Pulsa la tecla o la combinación completa. Vuelve a pulsar el botón para cancelar.':'Evita teclas que utilices para jugar y combinaciones reservadas por el sistema.';
+  if(listening)$('[data-act="bindKey:'+listening+'"]').focus()
+ }
+ function capture(e){
+  if(!listening)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(e.repeat||/^(Shift|Control|Alt|Meta)(Left|Right)$/.test(e.code))return;
+  const k=chord(e);
+  if(!k){$('#err').textContent='Prueba otra tecla.';return}
+  setKey(listening,k)
+ }
+ select.onchange=()=>{preset=select.value;draft={...(preset==='custom'?custom:presetsKeys[preset])};listening='';paint()};
+ document.addEventListener('keydown',capture,true);
+ closeHook=()=>{document.removeEventListener('keydown',capture,true);applyShortcuts()};
+ paint()
 }
 function runShortcut(action){
  if(!db||!p||!native)return;
@@ -1731,7 +1803,9 @@ function runShortcut(action){
  if(action==='play')startPlay()
 }
 document.addEventListener('keydown',e=>{
- if(native&&db&&Object.values(currentKeys()).includes(e.code)&&!e.altKey&&!e.ctrlKey&&!e.metaKey)e.preventDefault()
+ if(!native||!db||e.target.closest('input,textarea,select,[contenteditable]'))return;
+ if(modal.open&&!handlers.recordKey&&!handlers.stopPlay&&!handlers.pausePlay)return;
+ if(Object.values(currentKeys()).includes(chord(e)))e.preventDefault()
 });
 function savedEnding(q,events){
  // Only substitute the known legacy Retry pairs. Keep custom endings intact.
@@ -1844,11 +1918,11 @@ function flipPref(name){
  commit(q=>q[name]=name==='loop'?!q.loop:q[name]===false)
 }
 function zoneInfo(){
- const boss='<p>Las raids estándar comparten un máximo de 15 victorias por hora. Holiday tiene un límite independiente de 25 victorias al día. Al alcanzar el límite se espera en Retry hasta la hora en punto. El contador se guarda en este PC.</p><p>En bucle, si aparece Out of Time, ACX Auto Raids suelta las teclas, verifica Retry, confirma el reintento y espera la primera sala. Nunca selecciona Next Tier.</p><p>Al terminar el tramo del jefe, Cofres y Ending esperan a que la sala 1/1 marque cero enemigos durante al menos un segundo. Si se pierde la lectura o quedan enemigos, la comprobación empieza de nuevo. F3 no omite la comprobación del jefe.</p>';
+ const boss='<p>Las raids estándar comparten un máximo de 15 victorias por hora. Holiday tiene un límite independiente de 25 victorias al día. Al alcanzar el límite se espera en Retry hasta la hora en punto. El contador se guarda en este PC.</p><p>En bucle, si aparece Out of Time, ACX Auto Raids suelta las teclas, verifica Retry, confirma el reintento y espera la primera sala. Nunca selecciona Next Tier.</p><p>Al terminar el tramo del jefe, Cofres y Ending esperan a que la sala 1/1 marque cero enemigos durante al menos un segundo. Si se pierde la lectura o quedan enemigos, la comprobación empieza de nuevo. El atajo de espera no omite la comprobación del jefe.</p>';
  if(sharedRoute(p)){
-  dialog('Las tres zonas del recorrido','<p>Graba el recorrido una vez. Mueve las dos franjas moradas de la lista para indicar dónde esperar a que se despejen las zonas 1 y 2. Al grabar puedes marcar esos dos instantes con F3. Cada separador solo se activa si se lee su propia zona. Si el contador ya ha avanzado, muestra otra zona o no se distingue, se omite sin soltar teclas.</p><p>La franja verde del final es fija. El programa espera a que se despeje la última zona antes de elegir una carta. Si el contador desaparece durante una espera activa, se mantiene la espera. F3 omite la espera actual y F9 detiene la reproducción.</p>'+boss+'<div id="zoneRead" role="status"></div>',(native?btn('testZone','Leer captura PNG','solid','upload'):'')+btn('showStops','Ver separadores','primary','flag'),{testZone:()=>post('zonePng'),showStops:()=>{close();jumpStop(0)}});return
+  dialog('Las tres zonas del recorrido','<p>Graba el recorrido una vez. Mueve las dos franjas moradas de la lista para indicar dónde esperar a que se despejen las zonas 1 y 2. Al grabar puedes marcar esos dos instantes con el atajo de espera. Cada separador solo se activa si se lee su propia zona. Si el contador ya ha avanzado, muestra otra zona o no se distingue, se omite sin soltar teclas.</p><p>La franja verde del final es fija. El programa espera a que se despeje la última zona antes de elegir una carta. Si el contador desaparece durante una espera activa, se mantiene la espera. Puedes omitir la espera o detener la reproducción con tus atajos.</p>'+boss+'<div id="zoneRead" role="status"></div>',(native?btn('testZone','Leer captura PNG','solid','upload'):'')+btn('showStops','Ver separadores','primary','flag'),{testZone:()=>post('zonePng'),showStops:()=>{close();jumpStop(0)}});return
  }
- dialog('Esperar enemigos','<p>Abre <b>Puntos de espera</b> para elegir en qué momentos comprobar el contador. Al grabar un recorrido, F3 añade un punto sin grabar esa tecla.</p><p>En modo automático, ACX Auto Raids observa el contador superior de enemigos y el número de sala. Al detectar combate, suelta los controles y espera dos lecturas de cero, un cambio de sala o las cartas.</p><p>Si la lectura se pierde durante una espera, el recorrido queda retenido. Pulsa <b>F3</b> para saltar esa espera o detén la reproducción.</p><p class="small">La duración mostrada es la del recorrido grabado. Las esperas de combate pueden alargarla. Esta función está limitada a los recorridos de las raids por tramos. Si no se reconoce el contador al principio, se mantienen los tiempos grabados.</p>'+boss+'<div id="zoneRead" role="status"></div>',(native?btn('testZone','Leer captura PNG','solid','upload'):'')+btn('close','Entendido','primary'),{testZone:()=>post('zonePng')});
+ dialog('Esperar enemigos','<p>Abre <b>Puntos de espera</b> para elegir en qué momentos comprobar el contador. Al grabar un recorrido, el atajo de espera añade un punto sin grabar esa tecla.</p><p>En modo automático, ACX Auto Raids observa el contador superior de enemigos y el número de sala. Al detectar combate, suelta los controles y espera dos lecturas de cero, un cambio de sala o las cartas.</p><p>Si la lectura se pierde durante una espera, el recorrido queda retenido. Usa el atajo de espera para saltar esa espera o detén la reproducción.</p><p class="small">La duración mostrada es la del recorrido grabado. Las esperas de combate pueden alargarla. Esta función está limitada a los recorridos de las raids por tramos. Si no se reconoce el contador al principio, se mantienen los tiempos grabados.</p>'+boss+'<div id="zoneRead" role="status"></div>',(native?btn('testZone','Leer captura PNG','solid','upload'):'')+btn('close','Entendido','primary'),{testZone:()=>post('zonePng')});
 }
 
 ;

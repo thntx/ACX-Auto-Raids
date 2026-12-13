@@ -70,3 +70,36 @@ class Retry(unittest.TestCase):
 
     def test_unknown_does_not_click(self):
         self.simulate(stuck=True,direct=True)
+
+    def test_stage_advance_uses_distinct_points_and_waits_for_new_room(self):
+        from PIL import Image,ImageDraw
+        from labels import advance_button
+        for boss,title in [(False,'nextstage'),(True,'fightboss')]:
+            now=0.
+            frame=Image.new('RGB',(1920,1009),'black')
+            ImageDraw.Draw(frame).rectangle((833,262,1086,307),fill='#10dd10')
+            current=(3,3,0)
+            clicks=[]
+            stop=threading.Event()
+            def wait(t):
+                nonlocal now
+                now+=t
+                self.assertLess(now,12)
+            stop.wait=wait
+            def click(rect,size,pt,verify):
+                nonlocal current
+                self.assertTrue(verify(frame))
+                self.assertFalse(verify(Image.new('RGB',frame.size)))
+                clicks.append(pt)
+                if len(clicks)==3:current=(1,1,1) if boss else (1,3,7)
+                return True
+            player=SimpleNamespace(screen=SimpleNamespace(frame=lambda _:frame,click=click),
+               rect=None,delay=0,stop=stop,paused=threading.Event(),checkpoint=lambda:None,show=lambda *_:None)
+            with patch('labels.matches',return_value=title),patch.multiple(recovery,
+                 time=SimpleNamespace(monotonic=lambda:now),read_hud=lambda _:current):
+                first=advance_button(frame)
+                self.assertEqual(first[1:],(960,285))
+                clicks.append(first[1:])
+                RaidRecovery(player,False).wait_start(boss=boss)
+            self.assertEqual(len(set(clicks)),3)
+            self.assertTrue(all(900<x<1000 and y==285 for x,y in clicks))

@@ -14,6 +14,12 @@ El ejecutable es experimental. La prueba automática comprueba la interfaz, el p
 
 El reproductor vuelve a leer las cartas antes de cada intento. Si la misma elección sigue en pantalla tras el primer clic, los dos reintentos usan movimiento de ratón en todo el escritorio virtual y prueban otras zonas de esa misma carta. Si detecta otra ventana sobre el punto elegido, se detiene. Tras tres clics sin confirmación puedes seleccionar la carta manualmente mientras se muestra el aviso. El registro distingue el envío del clic del cierre de la oferta.
 
+### Si no avanza tras elegir una carta
+
+ACX busca **Next Stage** o **Fight Boss** y pulsa en el centro del botón. Si la sala sigue en 3/3 con cero enemigos y el botón sigue visible, verifica de nuevo la posición y puede probar otros dos puntos interiores. El recorrido necesita dos lecturas de la nueva sala con enemigos para comenzar. Si ves un aviso de que el botón sigue visible, puedes pulsarlo manualmente durante la espera.
+
+En Windows se comprueba que Roblox está bajo el cursor y se envían juntas la posición y la pulsación para los botones de avance. El registro distingue el estado del botón izquierdo en Windows de la confirmación visual de que se ha cargado la sala.
+
 ### Comprobar la captura de Windows
 
 Si el cursor no se mueve durante la primera elección, detén la reproducción con **F9**. Pulsa **Comprobar pantalla** junto a **Mejor buff** y luego **Comprobar**. Vuelve a Roblox en los siguientes 30 segundos, con las cartas visibles. Espera unos segundos y vuelve a la aplicación. La prueba muestra una vista previa del área del juego, el tamaño capturado y los títulos que puede reconocer. No envía controles ni guarda imágenes en disco.
@@ -84,9 +90,17 @@ El informe incluye información técnica del sistema y la aplicación, ajustes d
 
 Se conservan hasta diez archivos de 4 MiB y el contexto del último error. Están en `%LOCALAPPDATA%\acx-auto-raids\logs` o `~/.local/share/acx-auto-raids/logs`. Si el programa se cierra de forma abrupta, los últimos eventos pendientes de escritura podrían faltar. Para investigar un incidente, conviene exportar el informe al terminar.
 
+## Atajos personalizados
+
+En **Atajos** haz clic en la tecla de cada acción, pulsa la nueva combinación y guarda. Puedes combinar una tecla con Ctrl, Alt, Shift y Win o Super. La × quita una asignación. Para intercambiar dos atajos, borra primero una de las asignaciones. Los perfiles anteriores siguen disponibles y se conserva el último perfil personalizado en este equipo.
+
+Por defecto, F8 controla la grabación, F9 la reproducción, F12 la pausa y F3 los puntos de espera. Deshacer y Rehacer solo actúan en el editor. Los ejemplos del manual usan estos valores. Evita las combinaciones reservadas por tu sistema y las teclas que necesites para jugar. Windows trata las dos teclas Enter como una sola.
+
 ## Actualizaciones y datos
 
-Al arrancar se consulta la última publicación estable de GitHub. Si hay una nueva, pulsa **Actualizar** en la barra lateral cuando no haya una sesión activa. Se verifica la firma Ed25519 del paquete antes de instalarlo en una carpeta nueva. Cierra y vuelve a abrir el lanzador para activar la actualización. Si quieres usar la copia original, añade `--bundled` al comando de inicio.
+ACX consulta la última publicación estable de GitHub al arrancar y cada 15 minutos. En **Versiones** puedes elegir 5, 15, 30 o 60 minutos. Descarga el paquete en segundo plano y verifica su firma Ed25519 antes de instalarlo en una carpeta aparte. Si falla, la versión activa se mantiene y la comprobación se repite más tarde.
+
+Cuando la actualización esté instalada, verás un aviso arriba. Pulsa **Reiniciar ACX** al terminar la sesión o vuelve a abrir la aplicación más tarde. El reinicio guarda la biblioteca y solo se permite cuando no hay grabaciones, reproducciones o lecturas de cartas activas. Si quieres usar la copia original, añade `--bundled` al comando de inicio.
 
 La biblioteca y las victorias se guardan en `%LOCALAPPDATA%\acx-auto-raids` o en `~/.local/share/acx-auto-raids`. La detección se hace localmente. La aplicación no solicita contraseñas de Roblox o GitHub ni envía grabaciones o capturas a GitHub.
 

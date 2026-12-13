@@ -51,7 +51,8 @@ class Studio(Gtk.Application):
             self.window.present()
             return
         self.window=Gtk.ApplicationWindow(application=self,title='ACX Auto Raids')
-        self.shortcuts=Shortcuts(self.window,self.shortcut,self.busy)
+        self.shortcuts=Shortcuts(self.window,self.shortcut,self.busy,
+                                 lambda:self.player.held.copy() if self.player else ())
         if os.getenv('RAID_STUDIO_BACKGROUND')=='1':
             self.window.set_focus_on_map(False)
             self.window.iconify()
@@ -85,6 +86,7 @@ class Studio(Gtk.Application):
 
     def shutdown_view(self,*args):
         diag.event("window.close")
+        self.updater.close()
         if self.shortcuts:self.shortcuts.close()
         if self.player:self.player.stop.set()
         if self.card_session:self.card_session.stop.set()
@@ -183,13 +185,12 @@ class Studio(Gtk.Application):
             if diag.command(self,msg):return
             if op=='load':
                 diag.event('library.load',existing=STATE.exists())
-                self.send(kind='load',value=json.loads(STATE.read_text(encoding='utf-8')) if STATE.exists() else None)
-                self.updater.request('check')
+                library=json.loads(STATE.read_text(encoding='utf-8')) if STATE.exists() else None
+                self.send(kind='load',value=library)
+                self.updater.start((library or {}).get('updateMinutes',15))
             elif op=='updates':
-                if self.busy() or (self.card_session and self.card_session.thread.is_alive()):
-                    self.send(kind='message',text='Termina la sesión antes de actualizar.')
-                    return
-                self.updater.request(msg.get('action'))
+                if msg.get('action')=='interval':self.updater.schedule(msg.get('minutes'))
+                else:self.updater.request(msg.get('action'))
             elif op=='save':
                 text=json.dumps(msg['db'],ensure_ascii=False,separators=(',',':'))
                 if len(text)>35000000:raise ValueError()
@@ -197,13 +198,15 @@ class Studio(Gtk.Application):
                 atomic(STATE,text)
                 diag.library(msg['db'])
                 self.send(kind='saved',good=True)
+                if msg.get('restart') is True and self.updater.prepare_restart(self):
+                    self.window.destroy()
             elif op=='resetWindow':
                 self.target=self.shortcuts.target=None
             elif op=='pickWindow' and not self.busy():
                 self.pick_window(msg['id'])
             elif op=='shortcuts':
-                diag.event("shortcut.configure",preset=msg.get("preset") if msg.get("preset") in ("classic","other","off") else "none")
-                if os.getenv('RAID_TEST_ISOLATED')!='1':self.shortcuts.configure(msg.get('preset','classic'))
+                diag.event("shortcut.configure",preset=msg.get("preset") if msg.get("preset") in ("classic","other","off","custom") else "none")
+                if os.getenv('RAID_TEST_ISOLATED')!='1':self.shortcuts.configure(msg.get('preset','classic'),msg.get('bindings'))
             elif op=='forgetAccess':
                 if self.busy() or (self.card_session and self.card_session.thread.is_alive()):
                     self.send(kind='message',text='Detén la reproducción antes de desconectar GNOME.')
@@ -228,6 +231,7 @@ class Studio(Gtk.Application):
                     self.send(kind='record',token=msg['token'],done=True,events=[],reason='Termina primero la otra sesión.')
                     return
                 self.take=Take(msg['token'],self.send,self.target)
+                self.take.bindings=self.shortcuts.bindings
                 self.take.stage=msg.get('stage') is True
                 self.take.shared=msg.get('shared') is True
             elif op=='stop' and self.take and self.take.token==msg['token']:
@@ -316,4 +320,7 @@ class Studio(Gtk.Application):
 
 if __name__=='__main__':
     os.umask(0o077)
-    raise SystemExit(Studio().run(None))
+    studio=Studio()
+    status=studio.run(None)
+    studio.updater.relaunch()
+    raise SystemExit(status)

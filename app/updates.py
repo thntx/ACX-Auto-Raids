@@ -60,34 +60,94 @@ def install(ver):
     finally:
         if work.exists():shutil.rmtree(work)
 
+INTERVALS=(5,15,30,60)
+
 class Updater:
+    """Stage signed releases independently of the active game and its UI."""
     def __init__(self,publish):
         self.publish=publish
         self.lock=threading.Lock()
+        self.timer_lock=threading.Lock()
+        self.timer=None
+        self.minutes=15
+        self.closed=False
         self.available=None
         self.ready=None
+        self.restart=False
+
+    def start(self,minutes=15):
+        self.schedule(minutes)
+        self.request('auto')
+
+    def schedule(self,minutes):
+        with self.timer_lock:
+            if self.closed:return
+            if self.timer:self.timer.cancel()
+            self.minutes=minutes if type(minutes)==int and minutes in INTERVALS else 15
+            self.timer=threading.Timer(self.minutes*60,self.tick)
+            self.timer.daemon=True
+            self.timer.start()
+
+    def tick(self):
+        if self.closed:return
+        self.schedule(self.minutes)
+        self.request('auto')
+
+    def close(self):
+        with self.timer_lock:
+            self.closed=True
+            if self.timer:self.timer.cancel()
+
     def request(self,action):
         import diagnostics as diag
+        if self.closed or action not in ('check','install','auto'):return
         if not self.lock.acquire(False):return
-        diag.event("update.start",install=action=="install")
+        diag.event("update.start",automatic=action=='auto',interval=self.minutes)
         def work():
             msg='Ya tienes la última versión.'
             try:
-                if self.ready:msg='Actualización instalada. Cierra y vuelve a abrir ACX Auto Raids.'
-                elif action=='install' and self.available:
-                    install(self.available)
-                    self.ready=self.available
-                    self.available=None
-                    msg='Versión '+self.ready+' instalada. Cierra y vuelve a abrir ACX Auto Raids.'
-                else:
+                if action!='install':
                     self.available=latest()
-                    if self.available:msg='Ya puedes instalar la versión '+self.available+'.'
+                candidate=self.available
+                if candidate and (not self.ready or number(candidate)>number(self.ready)):
+                    diag.event('update.download',version=candidate)
+                    install(candidate)
+                    self.ready=candidate
+                self.available=None
+                if self.ready:msg='Versión '+self.ready+' instalada. Reinicia ACX para usarla.'
             except Exception:
                 diag.fault('update',level='warning')
-                msg=('No se pudo verificar o instalar la actualización. Se conserva tu versión.'
-                    if action=='install' else 'No se pudo comprobar GitHub. Puedes seguir usando la aplicación.')
+                msg=('No se pudo instalar la actualización. Se volverá a intentar automáticamente.'
+                     if self.available else 'No se pudo comprobar GitHub. Se volverá a intentar automáticamente.')
             finally:
                 self.lock.release()
             diag.event('update.finish',available=self.available,ready=self.ready)
-            self.publish(kind='updates',version=VERSION,available=self.available,ready=self.ready,text=msg)
-        threading.Thread(target=work,daemon=True).start()
+            if not self.closed:
+                self.publish(kind='updates',version=VERSION,available=self.available,ready=self.ready,text=msg)
+        worker=threading.Thread(target=work,daemon=True)
+        worker.start()
+        return worker
+
+    def prepare_restart(self,host):
+        if (host.busy() or (host.card_session and host.card_session.thread.is_alive())
+                or getattr(host,'choosing',False)):
+            host.send(kind='message',text='Termina la sesión antes de reiniciar ACX.')
+            return False
+        if not self.ready or not (STORE/self.ready/'ACX Auto Raids.py').is_file():
+            host.send(kind='message',text='No hay una actualización lista para reiniciar.')
+            return False
+        self.restart=True
+        return True
+
+    def relaunch(self):
+        """Called only after releasing the instance lock and closing the UI."""
+        if not self.restart:return
+        import sys,subprocess
+        env=os.environ.copy()
+        env.pop('RAID_STUDIO_BACKGROUND',None)
+        args=[sys.executable]
+        if getattr(sys,'frozen',False):
+            env['PYINSTALLER_RESET_ENVIRONMENT']='1'
+        else:
+            args.append(str(STORE/self.ready/'ACX Auto Raids.py'))
+        subprocess.Popen(args,env=env,close_fds=True)

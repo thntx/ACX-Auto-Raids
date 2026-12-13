@@ -200,7 +200,7 @@ class Playback(CardSession):
                     self.show('Sala 1/1 · comprobando si el jefe ya está en pantalla…')
                     self.wait_until(time.monotonic()+.2-self.delay)
                     if not self.raid.live_boss(self.screen.frame(self.rect)):
-                        raise Stop('La sala del jefe ha cambiado. Pulsa F9 cuando se vea la sala 1/1.')
+                        raise Stop('La sala del jefe ha cambiado. Reanuda la reproducción cuando se vea la sala 1/1.')
                     self.pending_stage='boss'
                 elif self.count==2 and self.parts[0]['cards']:
                     ready=finished_stage(frame)

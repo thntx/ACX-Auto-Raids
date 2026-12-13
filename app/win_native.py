@@ -103,11 +103,22 @@ def send(code,down):
     if u.SendInput(1,C.byref(data),C.sizeof(data))!=1:raise OSError('Windows no aceptó el control.')
 
 class Controls:
-    def __init__(self):
+    def __init__(self,keys=None):
         from recorder import GAME_KEYS
-        self.vkeys={key:u.MapVirtualKeyW(key,3) for key in GAME_KEYS}
+        from keymap import vkey
+        self.vkeys={key:vkey(key,u) for key in (keys or GAME_KEYS)}
         self.vkeys.update({272:1,273:2,274:4,103:38,105:37,106:39,108:40})
     def down(self):
         if not active_window():return set()
         return {key for key,vk in self.vkeys.items() if vk and u.GetAsyncKeyState(vk)&0x8000}
     def close(self):self.vkeys.clear()
+
+def press_at(dx,dy):
+    """Send a single left-down at the verified absolute desktop position."""
+    flags=0x8000|0x4000|0x0001|0x0002  # absolute, virtual desktop, move, left down
+    data=Input(0,Payload(mouse=Mouse(x=dx,y=dy,flags=flags)))
+    if u.SendInput(1,C.byref(data),C.sizeof(data))!=1:
+        raise OSError('Windows no aceptó el clic en el botón.')
+
+def left_down():
+    return bool(u.GetAsyncKeyState(1)&0x8000)

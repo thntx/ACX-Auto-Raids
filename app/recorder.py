@@ -86,6 +86,7 @@ class Take:
         self.idle = False
         self.events = []
         self.points = []
+        self.bindings = None
         self.stage = False
         self.feedback = 0
         self.done = False
@@ -124,10 +125,14 @@ class Take:
             if w.get('Class','').casefold() in SOBER:
                 self.source_rect = [w[k] for k in ('X','Y','Width','Height')]
             diag.event('record.focus',size=[w.get('Width'),w.get('Height')],stage=self.stage)
-            self.controls = Controls()
+            keys=set(CONTROLS)
+            if self.bindings:keys.update(self.bindings.watch)
+            self.controls = Controls(keys)
         if not focused(w,window) or w['Address'] != self.target:
             return self.finish('Toma detenida al cambiar de ventana.')
         state = self.controls.down()
+        if self.bindings:state=self.bindings.recorded(state)
+        state.intersection_update(CONTROLS)
         if now-self.start >= 600 or len(self.events) >= 30000:
             return self.finish('Se alcanzó el límite de la toma.')
         # Ignore the click used to put the target window in front.

@@ -20,7 +20,7 @@ class WindowsVision(unittest.TestCase):
     def setUp(self):
         self.window=dict(Address=3,X=-1200,Y=22,Width=960,Height=540)
         self.native=SimpleNamespace(u=Mock(),active_window=lambda:self.window,
-            cursor=Mock(),send=Mock(),move_pointer=Mock(),game_under_pointer=Mock(return_value=True),
+            cursor=Mock(),send=Mock(),press_at=Mock(),left_down=Mock(return_value=False),move_pointer=Mock(),game_under_pointer=Mock(return_value=True),
             physical_pixels=Mock(return_value=4),restore_pixels=Mock())
         self.native.u.GetSystemMetrics.side_effect={76:-1920,77:0,78:3840,79:1080}.__getitem__
         spec=importlib.util.spec_from_file_location('test_capture',APP/'win_capture.py')
@@ -104,6 +104,34 @@ class WindowsVision(unittest.TestCase):
             self.assertFalse(self.desktop.click_card(self.rect,self.game.size,(400,230),lambda im:False,1))
         self.native.send.assert_not_called()
         self.assertIsNone(self.desktop.card_attempt)
+
+    def test_windows_verified_advance_and_release(self):
+        point=(480,155)
+        screenpoint=(self.rect[1]+point[0],self.rect[2]+point[1])
+        self.native.cursor.return_value=screenpoint
+        self.desktop.frame=Mock(return_value=self.game)
+        self.native.left_down.side_effect=[False,True,False]
+        with patch('card_session.V',lambda sig,values:values):
+            self.assertTrue(self.desktop.click(self.rect,self.game.size,point,lambda im:True))
+        absolute=self.cap.normalised_point(screenpoint,self.desktop.origin,self.desktop.size)
+        self.native.move_pointer.assert_called_once_with(*absolute)
+        self.native.press_at.assert_called_once_with(*absolute)
+        self.native.send.assert_called_once_with(272,False)
+        self.assertEqual(self.native.left_down.call_count,3)
+        self.assertFalse(self.desktop.pressed)
+        self.assertFalse(self.desktop.verified_click)
+
+    def test_no_button_press_on_overlay_or_already_held_mouse(self):
+        self.native.cursor.return_value=(self.rect[1]+480,self.rect[2]+155)
+        self.desktop.frame=Mock(return_value=self.game)
+        with patch('card_session.V',lambda sig,values:values):
+            for covered in [False,True]:
+                self.native.game_under_pointer.return_value=not covered
+                self.native.left_down.return_value=not covered
+                with self.assertRaises(Stop):
+                    self.desktop.click(self.rect,self.game.size,(480,155),lambda im:True)
+                self.native.press_at.assert_not_called()
+                self.native.send.assert_not_called()
 
     def test_preview_has_no_input(self):
         rows=dict(chosen=1,cards=[dict(name='Second Wind',width=100,x=310,y=268),

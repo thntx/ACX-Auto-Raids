@@ -5,6 +5,7 @@ from pathlib import Path
 from threading import Thread
 from win_native import GLib,active_window,foreground_pid,u,kernel,C,W
 from recorder import Take
+from keymap import Bindings,vkey
 from updates import Updater
 import webview
 
@@ -20,16 +21,16 @@ class Bridge:
 
 class Keys:
     target=None
-    def configure(self,name):
-        self.keys={'classic':(119,120,123,114),'other':(116,117,115,114)}.get(name,())
-        self.before=None
+    def __init__(self,held=lambda:()):
+        self.held=held
+    def configure(self,name,custom=None):
+        self.bindings=Bindings(name,custom)
+        self.watched={k:vkey(k,u) for k in self.bindings.watch}
     def poll(self):
-        down={key for key in self.keys if u.GetAsyncKeyState(key)&0x8000}
-        prev,self.before=self.before,down
-        if prev is None or len(down)!=1 or not down-prev:return
-        if any(u.GetAsyncKeyState(k)&0x8000 for k in (16,17,18,91,92)):return
-        if foreground_pid()[1]!=os.getpid() and not active_window():return
-        return ('record','play','pause','skip')[self.keys.index(next(iter(down)))]
+        if not self.watched:return
+        down={k for k,vk in self.watched.items() if vk and u.GetAsyncKeyState(vk)&0x8000}
+        action=self.bindings.edge(down,self.held())
+        if action and (foreground_pid()[1]==os.getpid() or active_window()):return action
 
 def atomic(path,text):
     path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
@@ -49,7 +50,7 @@ class PlayerWindow:
     def __init__(self,window):
         self.window=window
         self.take=self.card_session=self.target=self.player=self.access=None
-        self.shortcuts=Keys()
+        self.shortcuts=Keys(lambda:self.player.held.copy() if self.player else ())
         self.shortcuts.configure('off')
         self.updater=Updater(self.send)
     def send(self,**msg):
@@ -95,13 +96,12 @@ class PlayerWindow:
             if diag.command(self,msg):return
             if op=='load':
                 diag.event('library.load',existing=STATE.exists())
-                self.send(kind='load',value=json.loads(STATE.read_text(encoding='utf-8')) if STATE.exists() else None)
-                self.updater.request('check')
+                library=json.loads(STATE.read_text(encoding='utf-8')) if STATE.exists() else None
+                self.send(kind='load',value=library)
+                self.updater.start((library or {}).get('updateMinutes',15))
             elif op=='updates':
-                if self.busy() or (self.card_session and self.card_session.thread.is_alive()):
-                    self.send(kind='message',text='Termina la sesión antes de actualizar.')
-                    return
-                self.updater.request(msg.get('action'))
+                if msg.get('action')=='interval':self.updater.schedule(msg.get('minutes'))
+                else:self.updater.request(msg.get('action'))
             elif op=='save':
                 text=json.dumps(msg['db'],ensure_ascii=False,separators=(',',':'))
                 if len(text)>35000000:raise ValueError()
@@ -109,13 +109,15 @@ class PlayerWindow:
                 atomic(STATE,text)
                 diag.library(msg['db'])
                 self.send(kind='saved',good=True)
+                if msg.get('restart') is True and self.updater.prepare_restart(self):
+                    self.window.destroy()
             elif op=='resetWindow':
                 self.target=self.shortcuts.target=None
             elif op=='pickWindow' and not self.busy():
                 self.send(kind='message',text='Esta edición usa Roblox.')
             elif op=='shortcuts':
-                diag.event("shortcut.configure",preset=msg.get("preset") if msg.get("preset") in ("classic","other","off") else "none")
-                if os.getenv('RAID_TEST_ISOLATED')!='1':self.shortcuts.configure(msg.get('preset','classic'))
+                diag.event("shortcut.configure",preset=msg.get("preset") if msg.get("preset") in ("classic","other","off","custom") else "none")
+                if os.getenv('RAID_TEST_ISOLATED')!='1':self.shortcuts.configure(msg.get('preset','classic'),msg.get('bindings'))
             elif op=='forgetAccess':
                 if self.busy() or (self.card_session and self.card_session.thread.is_alive()):
                     self.send(kind='message',text='Detén la reproducción antes de desconectar GNOME.')
@@ -140,6 +142,7 @@ class PlayerWindow:
                     self.send(kind='record',token=msg['token'],done=True,events=[],reason='Termina primero la otra sesión.')
                     return
                 self.take=Take(msg['token'],self.send,self.target)
+                self.take.bindings=self.shortcuts.bindings
                 self.take.stage=msg.get('stage') is True
                 self.take.shared=msg.get('shared') is True
             elif op=='stop' and self.take and self.take.token==msg['token']:
@@ -243,6 +246,7 @@ class PlayerWindow:
                 if action:self.shortcut(action)
                 if self.take and not self.take.done:self.take.tick()
         finally:
+            self.updater.close()
             diag.event("window.close")
             if self.take:self.take.finish('Cerrar',False)
             for worker in (self.card_session,self.player):
@@ -259,6 +263,10 @@ def main():
     window=webview.create_window('ACX Auto Raids',html=html,js_api=Bridge(),width=1160,height=800,min_size=(670,510))
     bridge=PlayerWindow(window)
     window.events.closed+=closing.set
-    webview.start(bridge.serve,gui='edgechromium',private_mode=True)
+    try:webview.start(bridge.serve,gui='edgechromium',private_mode=True)
+    finally:
+        closing.set()
+        kernel.CloseHandle(mutex)
+    bridge.updater.relaunch()
 
 if __name__=='__main__':main()
