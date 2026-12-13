@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BckQ0eSzh0mJQmzdMh7pfyf+PLxOI79X0VCYGI9kldw='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-H+Lqap2Cgyp9FZRaCtafLexSXEeW4s3Mqbt/MMmtI+o='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ACX Auto Raids</title><style>:root{--ink:#1d2338;--sub:#677087;--rule:#e4e6f0;--accent:#5d4ce3;--soft:#efedff;--base:#f6f7fb;--bg:white}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:14px/1.45 "Ubuntu Sans","Noto Sans",system-ui,sans-serif;background:var(--base);display:flex;min-height:100vh;--rail:216px}
@@ -81,6 +81,10 @@ input:not([type=checkbox],[type=range]),select{min-width:0;background:#fff;borde
 input,select{accent-color:var(--accent)}.field input,.field select{width:100%}
 .stack{display:flex;flex-direction:column;gap:14px}.note{font-size:13px;color:#4f5285;background:#f1f1ff;padding:12px 14px;border-radius:10px}
 #err{color:#ad2041;font-size:13px;padding:0 22px 12px}#err:empty{display:none}
+.pulse{background:var(--soft,#eff6ff);border-radius:10px;padding:10px;align-items:flex-end}
+.pulse .field{min-width:80px;flex:1}
+#pulseAdds:empty{display:none}
+#modal:has(#pulseAdds) #err:not(:empty){position:sticky;bottom:70px;z-index:4;background:white;padding-top:10px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,10px);opacity:0;pointer-events:none;background:#232843;color:white;padding:12px 18px;border-radius:10px;transition:.15s;box-shadow:0 4px 16px #30335126;max-width:75vw;z-index:20}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 .option{border:1px solid var(--rule);padding:14px;white-space:normal;justify-content:flex-start;text-align:left;gap:13px;height:auto;line-height:1.4}.option small{display:block;font-weight:420;margin-top:4px}.option:hover{border-color:var(--accent);background:#f8f8ff}
@@ -873,7 +877,7 @@ function updatesDialog(){
   post('updates',{action});
  }
  const interval='<label class="field">Buscar actualizaciones automáticamente<select id="updateMinutes">'+[5,15,30,60].map(m=>'<option value="'+m+'">Cada '+m+' minutos</option>').join('')+'</select></label>';
- dialog('ACX Auto Raids','<div class="stack"><h3>Versión '+esc(q.version||'1.1.11')+'</h3><div id="updateMessage" class="note">'+esc(q.text)+'</div>'+interval+'<p>Las versiones públicas firmadas se descargan e instalan en segundo plano. Tú decides cuándo reiniciar ACX. Se conservan las grabaciones y las victorias.</p></div>',buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
+ dialog('ACX Auto Raids','<div class="stack"><h3>Versión '+esc(q.version||'1.1.12')+'</h3><div id="updateMessage" class="note">'+esc(q.text)+'</div>'+interval+'<p>Las versiones públicas firmadas se descargan e instalan en segundo plano. Tú decides cuándo reiniciar ACX. Se conservan las grabaciones y las victorias.</p></div>',buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
  const picker=$('#updateMinutes');
  picker.value=[5,15,30,60].includes(db.updateMinutes)?db.updateMinutes:15;
  picker.onchange=()=>{db.updateMinutes=Number(picker.value);save();post('updates',{action:'interval',minutes:db.updateMinutes})};
@@ -943,6 +947,28 @@ function timing(){
  dialog('Espera entre vueltas','<div class="stack">'+field('Pausa (s)','tail',p.parts[0].tail)+
   '<p class="small">Se admiten decimales con coma o punto.</p></div>',actions(),{ok:()=>commit(q=>q.parts[0].tail=val('tail'))});
 }
+// Times are relative to the displayed row, even when it is a split hold.
+function insertPulses(seq,presses,offset=0,duration=lengthUs(seq)){
+ const ups=[],downs=[];
+ for(const {start,key,duration:d} of presses){
+  ok(us(start)&&us(d)&&d>0&&start+d<=duration,'Cada pulsación debe empezar y terminar dentro del paso y durar más de cero.');
+  downs.push([offset+start,'KP',key]);ups.push([offset+start+d,'KR',key]);
+ }
+ // Keep the original order at ties. A new press follows existing releases.
+ return validateEvents([...ups,...seq,...downs].sort((a,b)=>a[0]-b[0]));
+}
+function doubleJump(seq){
+ const w=pairs(seq).reverse().find(a=>a.press[1]==='KP'&&a.press[2]===17);
+ ok(w&&w.end-w.start>=230000,'Necesitas una W de al menos 0,23 s para hacer el doble salto.');
+ const jumps=[230000,80000].map(t=>({start:w.end-t,key:57,duration:60000}));
+ ok(!pairs(seq).some(a=>a.press[1]==='KP'&&a.press[2]===57&&a.end>=jumps[0].start&&a.start<=w.end),
+    'Ya hay un Espacio al final de W. Ajusta las pulsaciones manualmente.');
+ return jumps;
+}
+function addToRow(q,index,g,presses){
+ const s=section(q,index);
+ s.moves=insertPulses(s.moves,presses,g.begin,g.duration);
+}
 function editGroup(idx){
  let gs=activeRows(),add=idx===undefined;
  if(add)idx=gs.length;
@@ -961,11 +987,26 @@ function editGroup(idx){
   if(!value)$('#key0').value='17';
   $('[data-act="key"]').classList.toggle('on',!value);$('[data-act="click"]').classList.toggle('on',value);
  }
- dialog(add?'Añadir acción':'Acción '+(idx+1)+' · '+editName(p,part),'<div class="stack">'+opts+'<div class="row">'+(common?'':field('Pausa anterior (s)','gap',g.gap))+pos+'</div><div class="stack" id="detailed">'+(movement?field('Duración del movimiento (s)','move',g.duration):base)+'</div>'+(ps.length>1?'<p class="small">Los inicios se cuentan desde el primer evento de este grupo. Las pulsaciones pueden solaparse.</p>':'')+'</div>',(!add?btn('dup','Duplicar','solid','copy')+'<span class="end"></span>':'')+actions(add?'Añadir':'Guardar'),{
- key:()=>setClick(false),click:()=>setClick(true),
- dup:()=>{gs.splice(idx+1,0,{gap:g.gap,seq:copy(g.seq)});setGroups(gs)},
- ok:()=>{
-  const gap=common?g.gap:val('gap'),pos=+$('#pos').value;
+ const tools='<div class="stack"><div class="row wrap">'+btn('addPulse','Añadir pulsación','solid','plus')+
+  (ps.some(a=>a.press[1]==='KP'&&a.press[2]===17)?btn('jumpPair','Doble salto','solid'):'')+
+  '</div><p class="small">El inicio se mide desde el principio del paso. Puedes mantener varias teclas a la vez.</p><div id="pulseAdds" class="stack"></div></div>';
+ let nextId=0;
+ function appendPulse({start,key,duration}){
+  const n=nextId++;
+  const row=document.createElement('div');
+  row.className='row wrap pulse';row.id='pulse'+n;row.dataset.n=n;
+  row.innerHTML=field('Inicio (s)','at'+n,start)+'<label class="field">Tecla<select id="extra'+n+'">'+choices+'</select></label>'+
+   field('Duración (s)','len'+n,duration)+sq('dropPulse:'+n,'trash','Quitar pulsación añadida');
+  $('#pulseAdds').append(row);$('#extra'+n).value=String(key);
+  $('#err').textContent='';row.scrollIntoView({block:'nearest'});
+ }
+ function pending(){
+  return Array.from($('#pulseAdds').children,row=>{
+   const n=row.dataset.n;
+   return {start:val('at'+n),key:Number($('#extra'+n).value),duration:val('len'+n)};
+  });
+ }
+ function editedSequence(){
   let seq=copy(g.seq);
   if(add&&click)seq=[[0,'P','abs',0,0,'Left'],[140000,'R','abs',0,0,'Left']];
   if(movement){
@@ -985,6 +1026,31 @@ function editGroup(idx){
     first[0]=start;end[0]=start+d;
    });
    seq.sort((a,b)=>a[0]-b[0]);validateEvents(seq);
+  }
+  return seq;
+ }
+ dialog(add?'Añadir acción':'Acción '+(idx+1)+' · '+editName(p,part),'<div class="stack">'+opts+'<div class="row">'+(common?'':field('Pausa anterior (s)','gap',g.gap))+pos+'</div>'+tools+'<div class="stack" id="detailed">'+(movement?field('Duración del movimiento (s)','move',g.duration):base)+'</div>'+'</div>',(!add?btn('dup','Duplicar','solid','copy')+'<span class="end"></span>':'')+actions(add?'Añadir':'Guardar'),{
+ addPulse:()=>{
+  const length=lengthUs(editedSequence());
+  appendPulse({key:57,start:Math.max(0,length-100000),duration:Math.min(length,80000)});
+ },
+ jumpPair:()=>{
+  const seq=editedSequence(),jumps=doubleJump(seq);
+  insertPulses(seq,[...pending(),...jumps]);jumps.forEach(appendPulse);
+ },
+ dropPulse:n=>{$('#pulse'+n).remove();$('#err').textContent=''},
+ key:()=>setClick(false),click:()=>setClick(true),
+ dup:()=>{gs.splice(idx+1,0,{gap:g.gap,seq:copy(g.seq)});setGroups(gs)},
+ ok:()=>{
+  const gap=common?g.gap:val('gap'),pos=+$('#pos').value;
+  let seq=editedSequence();
+  const extra=pending();
+  if(extra.length){
+   // Inserting inside a row leaves all gap markers and split times in place.
+   if(!add&&pos===idx&&gap===g.gap&&JSON.stringify(seq)===JSON.stringify(g.seq)){
+    commit(q=>addToRow(q,part,g,extra));return;
+   }
+   seq=insertPulses(seq,extra);
   }
   let changed=gs.slice();if(!add)changed.splice(idx,1);
   changed.splice(pos,0,{gap,seq,start:g.start,left:g.left,right:g.right});setGroups(changed)
@@ -1025,7 +1091,7 @@ function importText(text){
 function guide(){
  const keys=currentKeys();
  const hot='<h3>Atajos</h3><div class="stack">'+Object.entries(keyTitles).map(([a,t])=>keys[a]?'<div class="row">'+t+'<kbd class="end">'+esc(labelKey(keys[a]))+'</kbd></div>':'').join('')+'</div>';
- dialog('Cómo grabar y reproducir',hot+'<h3>Macros normales</h3><p>En Macros, elige una ventana y graba las acciones. Detén la toma, revísala y pulsa Guardar toma o Sustituir macro. Bucle está activado de inicio. En Esperas puedes cambiar el tiempo entre vueltas.</p><h3>Dividir y fusionar pasos</h3><p>Usa las tijeras de la fila para obtener dos mitades editables. La pausa anterior queda en la primera mitad. Si dos pasos seguidos mantienen la misma tecla, pulsa Fusionar en el segundo para sumar sus duraciones y quitar la pausa. También puedes volver a unir las mitades creadas con las tijeras. Un separador entre los pasos impide fusionarlos. Usa Deshacer para recuperar el estado anterior.</p><h3>Raids por tramos</h3><p>En Recorrido ×3 graba una vez y termina la toma antes de las cartas. Arrastra los dos separadores entre los movimientos. Antes de las cartas se comprueba que la zona esté despejada. En Holiday graba las salas 1–4 y 5–9. Los separadores admiten un máximo de enemigos. Graba el acercamiento al jefe en Jefe. Después de su derrota se gestionan los equipos, los cofres y el reintento automáticamente.</p><h3>Ritmo y puntos de espera</h3><p>Pausa cambia el intervalo de los movimientos de esta raid. Los separadores sustituyen ese intervalo. Usa las banderas para añadir puntos en Holiday y pulsa en el límite para ajustarlo. Al final se comprueba que la sala esté vacía. Puedes cambiar la prioridad de las cartas desde el lápiz del nombre de la raid.</p><h3>Reproducción</h3><p>Pon la ventana del juego en primer plano. Cambiar de ventana detiene la reproducción. En Macros, Vista previa simula la secuencia dentro del editor.</p><p class="small">No grabes datos privados. Usa las automatizaciones solo donde estén permitidas. Roblox prohíbe los programas que juegan por el usuario.</p>',btn('close','Entendido','primary'));
+ dialog('Cómo grabar y reproducir',hot+'<h3>Macros normales</h3><p>En Macros, elige una ventana y graba las acciones. Detén la toma, revísala y pulsa Guardar toma o Sustituir macro. Bucle está activado de inicio. En Esperas puedes cambiar el tiempo entre vueltas.</p><h3>Añadir pulsaciones</h3><p>Abre el paso y pulsa Añadir pulsación para elegir tecla, inicio y duración. Doble salto añade dos Espacios al final de la última W, antes de soltarla. Revisa los tiempos y pulsa Guardar.</p><h3>Dividir y fusionar pasos</h3><p>Usa las tijeras de la fila para obtener dos mitades editables. La pausa anterior queda en la primera mitad. Si dos pasos seguidos mantienen la misma tecla, pulsa Fusionar en el segundo para sumar sus duraciones y quitar la pausa. También puedes volver a unir las mitades creadas con las tijeras. Un separador entre los pasos impide fusionarlos. Usa Deshacer para recuperar el estado anterior.</p><h3>Raids por tramos</h3><p>En Recorrido ×3 graba una vez y termina la toma antes de las cartas. Arrastra los dos separadores entre los movimientos. Antes de las cartas se comprueba que la zona esté despejada. En Holiday graba las salas 1–4 y 5–9. Los separadores admiten un máximo de enemigos. Graba el acercamiento al jefe en Jefe. Después de su derrota se gestionan los equipos, los cofres y el reintento automáticamente.</p><h3>Ritmo y puntos de espera</h3><p>Pausa cambia el intervalo de los movimientos de esta raid. Los separadores sustituyen ese intervalo. Usa las banderas para añadir puntos en Holiday y pulsa en el límite para ajustarlo. Al final se comprueba que la sala esté vacía. Puedes cambiar la prioridad de las cartas desde el lápiz del nombre de la raid.</p><h3>Reproducción</h3><p>Pon la ventana del juego en primer plano. Al iniciar una raid se comprueban la etapa y la sala para retomar desde el primer movimiento compatible. Usa la pausa para volver al instante exacto. Cambiar de ventana detiene la reproducción. En Macros, Vista previa simula la secuencia dentro del editor.</p><p class="small">No grabes datos privados. Usa las automatizaciones solo donde estén permitidas. Roblox prohíbe los programas que juegan por el usuario.</p>',btn('close','Entendido','primary'));
 }
 
 ;

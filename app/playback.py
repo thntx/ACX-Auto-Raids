@@ -6,7 +6,7 @@ from card_session import GLib
 from recorder import GAME_KEYS, BUTTONS
 from geometry import is_game, valid_rect, project
 from recovery import RaidRecovery, TimedOut
-from labels import finished_stage, team_panel, confirm_retry
+from labels import finished_stage, stage_number, team_panel, confirm_retry
 from zones import watch, PointGate, ClearGate, CheckpointHUD, read_hud
 from buffs import UNKNOWN, bounds, inspect_cards, offer_header, transition
 from card_session import Desktop, CardSession, Stop, V, RD
@@ -104,32 +104,52 @@ def timeline(events,marks):
     for t in marks[pos:]:yield (t,'ZONE')
 
 
+def route_suffix(part,cut):
+    """Use a private first-lap timeline. A key crossing a stop resumes for its remainder."""
+    held={}
+    stream=timeline(part['events'],[cut])
+    for _,op,*args in stream:
+        if op=='ZONE':break
+        if op=='KP':held[args[0]]=None
+        if op=='KR':del held[args[0]]
+        # validate() excludes markers in mouse drags.
+    events=[[0,'KP',key] for key in held]
+    events.extend([t-cut,*action] for t,*action in stream)
+    if not events:raise Stop('No hay movimientos después del separador. Revisa el final del tramo.')
+    points=part['points']
+    marks=[t-cut for t in points if t>cut]
+    result=dict(part,events=events,duration=part['duration']-cut,points=marks or None,zones=bool(marks))
+    if part.get('stageStops'):
+        result['zoneOffset']=points.index(cut)+1
+    if 'pointRules' in part:
+        rules=result.pop('pointRules')
+        if marks:result['pointRules']={str(t):rules.get(str(t+cut),[0,0]) for t in marks}
+    diag.event('route.resume',offset_us=cut,remaining=len(events),held=len(held),markers=marks)
+    return result
+
+
 def holiday_part(part,room):
-    """Build a one-lap suffix from an explicit room boundary, never from elapsed time."""
+    """Keep the first possible movement in the live room, including partial waits."""
     if not part['events']:
         raise Stop('Holiday · falta grabar el recorrido de la sala %d.'%room)
-    if room in (1,5):return part
+    first,last=(1,4) if room<=4 else (5,9)
+    if room==first:return part
+    # Assign unnamed full stops backwards. A final separator with no movement
+    # after it can belong to the last room. A partial wait does not end a room.
     rules=part.get('pointRules',{})
-    cuts=[t for t in part.get('points') or [] if rules.get(str(t))==[room-1,0]]
-    if len(cuts)!=1:
-        raise Stop('Holiday · para retomar la sala %d, marca una sola espera de la sala %d con 0 enemigos.'%(room,room-1))
-    cut=cuts[0]
-    stream=timeline(part['events'],[cut])
-    held=0
-    for _,op,*_args in stream:
-        if op=='ZONE':break
-        if op in ('KP','P'):held+=1
-        elif op in ('KR','R'):held-=1
-    if held:
-        raise Stop('Holiday · coloca la espera de la sala %d entre dos movimientos.'%(room-1))
-    events=[[t-cut,*action] for t,*action in stream]
-    if not events:raise Stop('Holiday · no hay movimientos después de la sala %d.'%(room-1))
-    marks=[t-cut for t in part['points'] if t>cut]
-    result=dict(part,events=events,duration=part['duration']-cut,points=marks or None,zones=bool(marks))
-    result.pop('pointRules')
-    if marks:
-        result['pointRules']={str(int(t)-cut):v for t,v in rules.items() if int(t)>cut}
-    return result
+    following=last+1
+    cut=None
+    for t in reversed(part.get('points') or []):
+        target,limit=rules.get(str(t),[0,0])
+        latest=min(last,following if limit else following-1)
+        if not limit and not target and t<part['events'][-1][0]:latest=min(last-1,latest)
+        target=target or latest
+        if not first<=target<=latest:
+            raise Stop('Holiday · revisa el orden de los separadores de las salas %d–%d.'%(first,last))
+        following=target
+        if target<room and cut is None and t<part['events'][-1][0]:
+            cut=t
+    return route_suffix(part,cut) if cut is not None else part
 
 
 def chest_span(events):
@@ -252,10 +272,13 @@ class Playback(CardSession):
                     if not self.raid.live_boss(self.screen.frame(self.rect)):
                         raise Stop('La sala del jefe ha cambiado. Reanuda la reproducción cuando se vea la sala 1/1.')
                     self.pending_stage='boss'
+                elif self.count==2 and self.parts[0].get('stageStops') and self.parts[0]['cards']:
+                    if result:raise Stop('La raid ya terminó. Activa Bucle para reintentar.')
+                    self.pending_stage='standard'
                 elif self.count==2 and self.parts[0]['cards']:
                     ready=finished_stage(frame)
                     if ready and self.parts[ready[0]-1]['cards']:self.pending_stage=ready[0]
-                    elif not ready and self.offer_on_screen(frame):
+                    elif not ready and self.offer_on_screen(frame,read_hud(frame,allow_partial=True)):
                         self.pending_offer=True
                 elif self.count==3 and any(p['cards'] for p in self.parts[:self.routes]):
                     # Resolve Holiday inside play() so a timeout during the
@@ -421,8 +444,7 @@ class Playback(CardSession):
             previous=status
             self.stop.wait(.17)
 
-    def offer_on_screen(self,frame):
-        reading=read_hud(frame,allow_partial=True)
+    def offer_on_screen(self,frame,reading):
         if reading and (reading[:2]!=(3,3) or reading[2] not in (0,None)):
             if not offer_header(frame):return False
         # A possible offer is enough to withhold movement. Actual clicks
@@ -441,6 +463,50 @@ class Playback(CardSession):
             found=finished_stage(im)
             if found:return (found[0],*found[1][1:])
         return self.raid.find(stage,'la etapa completada después de las cartas',12)[0]
+
+    def resume_standard(self):
+        """Use a stable location, never elapsed recording time or an isolated digit."""
+        self.show('Comprobando la etapa y la zona de la raid…')
+        shared=all(p['events']==self.parts[0]['events'] and p.get('points')==self.parts[0].get('points')
+                   for p in self.parts[1:self.routes])
+        def locate(frame):
+            hud=read_hud(frame,allow_partial=True)
+            if not hud or hud[:2]==(3,3):
+                ready=finished_stage(frame)
+                if ready:return (('finished',ready[0]),0,0)
+            if self.offer_on_screen(frame,hud):return (('cards',0),0,0)
+            if not hud:return None
+            room,total,n=hud
+            if total==1 and self.raid.live_boss(frame):return (('boss',0),0,0)
+            if total!=3 or not 1<=room<=3 or n is None:return None
+            if n==0:
+                if room==3:return None
+                room+=1
+            stage=stage_number(frame)
+            if not stage and not shared:return None
+            # The first field of a vision match is compared exactly. Never
+            # compare stage/room as pixel coordinates with a click tolerance.
+            return (('route',stage,room),0,0)
+        target=self.raid.find(locate,'la etapa, la zona o las cartas',35,stable=.32)[0]
+        diag.event('standard.resume',target=target)
+        if target[0]=='boss':return self.routes,None
+        if target[0] in ('cards','finished'):
+            stage=self.resume_offer() if target[0]=='cards' else target[1]
+            self.index=stage-1
+            self.raid.resume_stage(stage)
+            return stage,None
+        _,stage,room=target
+        index=(stage or 1)-1
+        part=self.parts[index]
+        if not part.get('stageStops') or not part.get('events'):
+            raise Stop('Revisa el recorrido y los dos separadores de la etapa detectada.')
+        if room>1:part=route_suffix(part,part['points'][room-2])
+        if not stage:
+            # The three paths are identical. Resolve the real stage after
+            # the cards, before deciding between Next Stage and Fight Boss.
+            part=dict(part,checkStage=True)
+        self.show(('Etapa %d'%stage if stage else 'Recorrido compartido')+' · retomando en la zona %d.'%room)
+        return index,part
 
     def resume_holiday(self):
         """The first offer loads room five directly. Only the last leads to Fight Boss."""
@@ -473,7 +539,7 @@ class Playback(CardSession):
             return True
         while True:
             target=self.raid.find(locate,'la sala, las cartas o Fight Boss de Holiday',35,
-                                  press=lambda hit:hit[0]=='Fight Boss',stable=.1)[0]
+                                  press=lambda hit:hit[0]=='Fight Boss',stable=.32)[0]
             diag.event('holiday.resume',target=target,after_cards=chosen)
             if target=='cards':
                 chosen=True
@@ -712,6 +778,8 @@ class Playback(CardSession):
                 start=self.routes+1
             elif self.lap==1 and self.pending_stage=='boss':
                 start=self.routes
+            elif self.lap==1 and self.pending_stage=='standard':
+                start,resumed=self.resume_standard()
             elif self.lap==1 and self.pending_stage=='holiday':
                 start,resumed=self.resume_holiday()
             elif self.lap==1 and self.pending_stage:
@@ -720,7 +788,11 @@ class Playback(CardSession):
                 self.raid.resume_stage(start)
             lap_start=time.monotonic()-self.delay
             base=lap_start
-            for self.index,part in enumerate(self.parts[start:],start):
+            next_index=start
+            while next_index<len(self.parts):
+                self.index=next_index
+                next_index+=1
+                part=self.parts[self.index]
                 if self.index==start and resumed is not None:part=resumed
                 diag.stage(self.lap,self.index)
                 events=part['events']
@@ -748,7 +820,7 @@ class Playback(CardSession):
                 self.show('Jefe · ejecutando el recorrido grabado.' if self.index==self.routes and self.raid else 'Reproduciendo…')
                 rules=part.get('pointRules')
                 separate=part.get('stageStops')
-                zone=0
+                zone=part.get('zoneOffset',0) if part is resumed else 0
                 early_cards=False
                 if part.get('zones') is True and not separate and not rules:self.start_zones(marked=bool(marks))
                 for step,e in enumerate(sequence):
@@ -801,7 +873,12 @@ class Playback(CardSession):
                     def in_window():
                         self.checkpoint()
                         return bool(self.raid and final) or time.monotonic()<end+self.delay
-                    if in_window():
+                    if part is resumed and part.get('checkStage'):
+                        next_index=self.resume_offer()
+                        self.index=next_index-1
+                        self.raid.resume_stage(next_index)
+                        end=time.monotonic()-self.delay
+                    elif in_window():
                         boss=self.index==self.routes-1
                         target=('Fight Boss' if boss else 'Next Stage') if self.raid else None
                         self.monitor(self.screen,self.rect,during=in_window,

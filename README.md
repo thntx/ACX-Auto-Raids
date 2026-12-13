@@ -62,6 +62,12 @@ Abre la aplicación con el lanzador de Python. El archivo HTML permite editar en
 3. En las plantillas vacías, graba los tramos con **F8** para iniciar y terminar. Revisa los movimientos antes de guardar. En las raids estándar, las tres etapas comparten el recorrido. Usa **F3** para marcar las dos esperas entre zonas. Holiday tiene dos recorridos, para las salas 1–4 y 5–9, y ofrece tres cartas.
 4. Pulsa **F9** para iniciar o detener. **F12** pausa o reanuda. En Linux, acepta el permiso de pantalla si aparece y vuelve al juego.
 
+### Añadir pulsaciones dentro de un paso
+
+Abre el lápiz del paso y elige **Añadir pulsación**. Indica la tecla, el inicio en segundos desde el principio de ese paso y la duración. Puedes añadir varias pulsaciones y mantener otras teclas a la vez. Cada pulsación debe caber dentro del paso y debes soltar la tecla antes de pulsarla de nuevo.
+
+En un paso con **W**, **Doble salto** propone dos pulsaciones de Espacio de 60 ms. Empiezan 230 ms y 80 ms antes de soltar la última W. Puedes ajustar los tiempos antes de guardar. La duración del paso y los separadores se conservan.
+
 ### Fusionar dos pasos
 
 En las raids y en las macros normales, **Fusionar** aparece junto a la tecla del segundo paso cuando los dos mantienen la misma tecla principal. La unión suma las dos duraciones y elimina la pausa entre ellas. Por ejemplo, dos pulsaciones de W de 2 s y 3 s producen una W continua de 5 s. Se conservan los saltos y las demás acciones simultáneas. Los puntos de espera posteriores se desplazan con sus movimientos.
@@ -82,13 +88,14 @@ Con el panel **Raid Completed** abierto, la aplicación hace un clic en una zona
 
 El lector amplía el recorte de las letras cuando el tamaño de la ventana dificulta la lectura. Comprueba el título de la pantalla de resultados y la etiqueta **Retry** antes de volver al equipo RAID. El registro incluye el tamaño y la posición del botón y qué textos se han reconocido en el banner superior.
 
-### Retomar Holiday con F9
+### Retomar una raid con F9
 
-Puedes pulsar **F9** con las tres cartas abiertas, al entrar en la sala 5 o delante de **Fight Boss**. El reproductor comprueba dos veces la pantalla antes de avanzar. Si ya no quedan enemigos en la sala 4 o 9, espera la elección de cartas o el cambio de pantalla. Después de pulsar **Fight Boss**, espera a ver al jefe vivo en **1/1** antes de iniciar su recorrido.
+ACX lee varias veces la pantalla antes de moverse. Empieza por el primer movimiento compatible con la etapa y la sala detectadas. Si siguen quedando enemigos, empieza al principio de la sala, aunque ya se cumpla algún límite intermedio. Un contador a cero confirmado permite pasar al siguiente tramo. Al terminar la etapa espera las cartas o el botón de avance. Si no puede confirmar la ubicación ni reconocer una pantalla de transición, detiene la reproducción.
 
-Para retomar desde otra sala intermedia, pulsa el límite de un separador y asigna al final de la sala anterior un único punto con su número y **0 enemigos**, entre dos movimientos. Por ejemplo, para empezar en la sala 6 marca el final de la 5. Las paradas con enemigos restantes sirven para esperar dentro de la sala. Si falta una referencia clara, se detiene y te indica qué punto revisar. El contador identifica la sala, pero no la posición del personaje dentro de ella.
+- En **Recorrido ×3**, si ya estás en la zona 2 o 3, F9 empieza después del primer o segundo separador. Si una tecla cruza ese punto, la mantiene solo durante el tiempo que le quedaba. Cuando el título de la etapa es ilegible y las rutas coinciden, usa la ruta común y verifica la etapa al cerrar las cartas.
+- En **Holiday**, puedes usar la numeración continua de nueve salas o los contadores de cuatro y cinco salas. Para mayor precisión, asigna cada separador a su sala. Puedes poner varios límites parciales antes de la espera de **0 enemigos**. ACX estima a qué salas pertenecen los puntos de «Sala actual» desde el final del tramo. Si faltan referencias, conserva el inicio más temprano compatible, incluso el principio del tramo. Si los números se contradicen, revisa el orden de los separadores.
 
-La reanudación solo afecta a la primera vuelta. Después de **Retry** se usa el recorrido completo.
+El contador no indica la posición exacta dentro de la sala. Usa **F12** para pausar y volver al mismo instante de la reproducción. F9 solo recorta la primera vuelta. Después de **Retry** se usa el recorrido completo.
 
 ### Ritmo y separadores
 

@@ -154,11 +154,12 @@ class HolidayResume(unittest.TestCase):
             actions,reason=self.simulate(hud)
             self.assertEqual(actions,[])
             self.assertIn('No se pudo verificar',reason)
-        actions,reason=self.simulate((6,9,3))
-        self.assertEqual(actions,[])
-        self.assertIn('sala 5',reason)
 
-    def test_only_complete_room_boundaries_can_cut_a_route(self):
+    def test_confirmed_room_without_markers_uses_start_of_its_segment(self):
+        for hud in ((6,9,3),(2,5,3)):
+            self.assertEqual(self.simulate(hud)[0],[('move',1,30,hud)])
+
+    def test_numbered_boundary_keeps_the_rest_of_the_route(self):
         from copy import deepcopy
         part=dict(events=[[0,'KP',17],[20,'KR',17],[20,'KP',32],[45,'KR',32],
                           [45,'KP',30],[60,'KR',30]],duration=65,cards=True,finalClear=True,
@@ -173,5 +174,19 @@ class HolidayResume(unittest.TestCase):
         self.assertEqual(last['duration'],20)
         self.assertEqual(part,before)
         self.assertIs(playback.holiday_part(part,5),part)
-        for rules in ({'10':[5,0]},{'10':[5,2]},{'20':[5,0],'45':[5,0]}):
-            with self.assertRaises(playback.Stop):playback.holiday_part(dict(part,pointRules=rules),6)
+        with self.assertRaises(playback.Stop):
+            playback.holiday_part(dict(part,pointRules={'20':[5,0],'45':[5,0]}),6)
+
+    def test_live_room_keeps_partial_waits_and_unnumbered_stops(self):
+        part=dict(events=[[0,'KP',17],[100,'KR',17]],duration=100,cards=True,finalClear=True,
+                  points=[10,20,45,75,90],zones=True,
+                  pointRules={'10':[1,0],'20':[2,4],'45':[2,0],'75':[3,0],'90':[4,2]})
+        rest=playback.holiday_part(part,2)
+        self.assertEqual(rest['events'],[[0,'KP',17],[90,'KR',17]])
+        self.assertEqual(rest['pointRules']['10'],[2,4])
+        self.assertEqual(playback.holiday_part(part,3)['duration'],55)
+        self.assertEqual(playback.holiday_part(part,4)['duration'],25)
+        for points in ([10,20,45,75],[10,20,45,75,100]):
+            auto=dict(part,points=points,pointRules={str(t):[0,0] for t in points})
+            for room,duration in enumerate([100,90,80,55,25],5):
+                self.assertEqual(playback.holiday_part(auto,room)['duration'],duration)

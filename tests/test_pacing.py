@@ -145,5 +145,35 @@ class Checkpoints(unittest.TestCase):
         assert.throws(()=>mergeStep(different,1));
         """)
 
+    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the embedded raid editor')
+    def test_pulses_fit_inside_original_row_and_keep_checkpoints(self):
+        self.editor("""
+        const assert=require('node:assert/strict');
+        const q=prepareProject(newRaid('holiday')), s=q.parts[1];
+        s.moves=[[0,'KP',30],[300000,'KR',30],[600000,'KP',17],[850000,'KP',32],
+                 [1200000,'KR',17],[1550000,'KR',32]];
+        s.zonePoints=[400000];s.pointRules={'400000':[5,0]};
+        const before=playbackPlan(q)[1],row=groups(s.moves)[1];
+        addToRow(q,1,row,doubleJump(row.seq));
+        assert.deepEqual(s.moves.filter(e=>e[2]===57),[[970000,'KP',57],[1030000,'KR',57],
+          [1120000,'KP',57],[1180000,'KR',57]]);
+        assert.throws(()=>doubleJump(groups(s.moves)[1].seq));
+        assert.deepEqual(s.zonePoints,[400000]);
+        const after=playbackPlan(q)[1];
+        assert.deepEqual({...after,events:after.events.filter(e=>e[2]!==57)},before);
+        for(const [key,start,duration] of [[17,1,1],[57,-1,1],[57,1,0],[57,900000,60000],[999,1,2]]){
+          assert.throws(()=>addToRow(q,1,row,[{key,start,duration}]));
+        }
+        assert.throws(()=>doubleJump([[0,'KP',17],[100000,'KR',17]]));
+        assert.throws(()=>doubleJump([[0,'KP',30],[500000,'KR',30]]));
+        const cut=1050000;
+        s.cuts=[cut];
+        const tail=stepRows(s.moves,s.cuts).at(-1);
+        addToRow(q,1,tail,[{key:30,start:0,duration:20000}]);
+        assert.deepEqual(s.cuts,[cut]);
+        assert.deepEqual(s.moves.filter(e=>e[2]===30).slice(-2),[[cut,'KP',30],[cut+20000,'KR',30]]);
+        assert.equal(groups(s.moves).length,2);
+        """)
+
 
 if __name__=='__main__':unittest.main()

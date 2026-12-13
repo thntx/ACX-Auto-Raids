@@ -353,6 +353,17 @@ def _stage_title(size,pixels):
         if found:return int(found[1])
     return None
 
+def stage_number(frame):
+    """Read the English standard-stage heading independently of the buttons."""
+    w,h=frame.size
+    bar=title_height(frame)
+    unit=min(w,(h-bar)*16/9)
+    box=(round(w/2-unit*.05),bar+round(unit*.013),round(w/2+unit*.05),bar+round(unit*.035))
+    r,g,b=frame.crop(box).split()
+    gray=ImageChops.darker(r,ImageChops.darker(g,b))
+    return _stage_title(gray.size,gray.tobytes())
+
+
 def finished_stage(frame):
     """Only resume a standard raid with a clear last room and matching action."""
     from zones import read_hud
@@ -360,13 +371,7 @@ def finished_stage(frame):
     if read_hud(frame)!=(3,3,0):return None
     button=transition(frame)
     if not button:return None
-    w,h=frame.size
-    bar=title_height(frame)
-    unit=min(w,(h-bar)*16/9)
-    box=(round(w/2-unit*.05),bar+round(unit*.013),round(w/2+unit*.05),bar+round(unit*.035))
-    r,g,b=frame.crop(box).split()
-    gray=ImageChops.darker(r,ImageChops.darker(g,b))
-    n=_stage_title(gray.size,gray.tobytes())
+    n=stage_number(frame)
     if not n or button[0]!=('Fight Boss' if n==3 else 'Next Stage'):
         return None
     return n,button
