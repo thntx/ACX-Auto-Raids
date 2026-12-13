@@ -1,0 +1,61 @@
+name: Verify Windows installer
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to test
+        type: string
+        required: true
+      sha256:
+        description: Expected SHA-256 of the Windows x64 setup file
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    env:
+      TAG: ${{ inputs.tag }}
+      HASH: ${{ inputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Fetch and verify the exact installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ($env:TAG -notmatch '^v\d+\.\d+\.\d+$' -or $env:HASH -notmatch '^[0-9a-f]{64}$') { throw 'Invalid release or digest' }
+          $asset = "ACX-Auto-Raids-$env:TAG-Setup-Windows-x64.exe"
+          gh release download $env:TAG --pattern $asset --output "$env:RUNNER_TEMP\setup.exe"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $actual = (Get-FileHash "$env:RUNNER_TEMP\setup.exe" -Algorithm SHA256).Hash
+          if ($actual -ne $env:HASH) { throw 'Unexpected installer digest' }
+          Write-Host "Verified $actual"
+      - name: Install for the runner user and check the Windows shortcut
+        run: |
+          $p = Start-Process -FilePath "$env:RUNNER_TEMP\setup.exe" -ArgumentList '/S' -Wait -PassThru
+          if ($p.ExitCode) { throw "Setup failed $($p.ExitCode)" }
+          $root = "$env:LOCALAPPDATA\Programs\ACX Auto Raids"
+          $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'ACX Auto Raids.lnk'
+          if (!(Test-Path $lnk)) { throw 'Missing shortcut' }
+          $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
+          if ($shortcut.TargetPath -ne "$root\runtime\pythonw.exe" -or $shortcut.Arguments -ne ('"' + $root + '\ACX Auto Raids.py"')) { throw 'Wrong shortcut target or arguments' }
+          if (!(Test-Path "$root\ACX Auto Raids.py")) { throw 'Missing launch script' }
+          if (!(Test-Path "$root\Uninstall.exe")) { throw 'Missing uninstaller' }
+      - name: Test packaged Python, screen capture import, OCR and Curse UI
+        run: |
+          $root = "$env:LOCALAPPDATA\Programs\ACX Auto Raids"
+          New-Item -ItemType Directory -Force "$root\packaging\windows" | Out-Null
+          Copy-Item packaging/windows/standalone.py "$root\packaging\windows\standalone.py"
+          Set-Location $env:RUNNER_TEMP
+          $env:PATH = "$env:WINDIR\system32;$env:WINDIR"
+          & "$root\runtime\python.exe" "$root\packaging\windows\standalone.py" --self-test
+          $code = $LASTEXITCODE
+          $result = Get-Content acx-test-report.json -Raw | ConvertFrom-Json
+          $result | Format-List
+          if ($code -or $result.status -ne 'ok' -or $result.project -ne 'Curse' -or !$result.ocr -or !$result.ui -or "v$($result.version)" -ne $env:TAG) { throw 'Windows self-test failed' }
