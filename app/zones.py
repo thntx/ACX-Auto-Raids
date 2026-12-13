@@ -55,7 +55,7 @@ def group_boxes(mask,minh,maxh):
     return [(x,y,r,b) for x,y,r,b,k in groups if minh<=b-y<=maxh and
             1.55*(b-y)<=r-x<=5.4*(b-y) and k>.31*(r-x)*(b-y)]
 
-def bars(rgb):
+def bars(rgb,*,with_clock=False):
     w,h=rgb.size
     r,g,b=rgb.split()
     low,high,sub=ImageChops.darker,ImageChops.lighter,ImageChops.subtract
@@ -93,10 +93,10 @@ def bars(rgb):
             if abs(b[1]-a[1])+abs(b[3]-a[3])>.63*height:continue
             if abs(c[1]-a[1])+abs(c[3]-a[3])>.49*height:continue
             seen=True
-            yield a,c
+            yield (a,b,c) if with_clock else (a,c)
         if seen:return
 
-def read_box(bw,box,right):
+def read_box(bw,box,right,*,check_icon=False):
     x,y,r,b=box;h=b-y
     patch=bw.crop((x+1,y+round(h*.15),r-1,b-round(h*.15)))
     glyphs=[]
@@ -118,17 +118,24 @@ def read_box(bw,box,right):
         glyph=Image.new('L',(width,height))
         for u,v in stroke:glyph.putpixel((u-left,v-top),255)
         strokes.append((left,glyph))
-    glyphs=[im for _,im in sorted(strokes,key=lambda pair:pair[0])]
+    strokes.sort(key=lambda pair:pair[0])
+    glyphs=[im for _,im in strokes]
     # First symbol is an icon. Never reinterpret the last digit of 10 as zero.
     if right:
         if len(glyphs)!=4:return None
         a,b=digit(glyphs[1]),digit(glyphs[3])
         if not a or not b or not 1<=a<=b:return None
         return a,b
-    if len(glyphs)==1 and box[2]-box[0]<2.55*h and strokes[0][0]>.30*patch.width:
+    if not check_icon and len(glyphs)==1 and box[2]-box[0]<2.55*h and strokes[0][0]>.30*patch.width:
         # The Roblox menu can occlude the skull on a narrow window.
         return digit(glyphs[0])
     if not 2<=len(glyphs)<=4:return None
+    if check_icon:
+        # Without the skull, two digits can masquerade as an icon and a
+        # single digit. Do not silently drop the tens place.
+        if strokes[0][0]>.33*patch.width:return None
+        if strokes[1][0]<.30*patch.width:return None
+        if len(strokes)==2 and strokes[1][0]<.40*patch.width and box[2]-box[0]>=2.55*h:return None
     values=[digit(im) for im in glyphs[1:]]
     if any(v is None for v in values):return None
     if len(values)>1 and not values[0]:return None
@@ -170,13 +177,58 @@ def match_reading(gray,box,right):
     if loss<(.117 if right else .152) and (len(ranked)<2 or ranked[1][0]-loss>.023):return n
     return None
 
-def read_hud(image,*,allow_partial=False):
-    found=_read_hud(image,allow_partial=allow_partial)
+class CheckpointHUD:
+    """Check the three capsules as a unit, relative to the game window."""
+    def __init__(self,totals):
+        self.totals=totals
+        self.anchor=None
+        self.candidate=None
+        self.limit=0
+
+    def aligned(self,size,left,clock,right):
+        w,h=size
+        x,y,r,b=clock
+        height=b-y
+        cx,cy=(x+r)/2,(y+b)/2
+        if abs(cx-w/2)>max(height*.85,w*.017):return False
+        if not .02*h<cy<.205*h:return False
+        if not .03*w<r-x<.17*w:return False
+        if abs((x-left[2])-(right[0]-r))>height*.7:return False
+        if abs((right[3]+right[1])/2-cy)>height*.28:return False
+        if abs((left[3]+left[1])/2-cy)>height*.28:return False
+        if self.anchor and self.anchor[0]==size:
+            # The left capsule can grow for double digits. The clock stays put.
+            ref=self.anchor[1]
+            if max(abs(u-v) for u,v in zip(ref,clock))>max(3,height*.45):return False
+            if abs(self.anchor[2][2]-left[2])>max(3,height*.55):return False
+        return True
+
+    def confirm(self):
+        if self.candidate:self.anchor=self.candidate
+
+
+def checked_count(pale,left,white,tiny):
+    """For a partial stop, compare independent contrast levels inside the enemy capsule."""
+    votes=[read_box(mask,left,False,check_icon=True) for mask in (white,tiny)]
+    x,y,r,b=left
+    # A third vote on the small crop avoids treating a fading digit as a match.
+    crop=pale.crop(left)
+    bright=crop.point([255 if v>=180 else 0 for v in range(256)])
+    votes.append(read_box(bright,(0,0,r-x,b-y),False,check_icon=True))
+    values={v for v in votes if v is not None}
+    if len(values)!=1:return None,votes
+    n=values.pop()
+    if votes.count(n)<2 and match_reading(pale,left,False)!=n:return None,votes
+    return n,votes
+
+
+def read_hud(image,*,allow_partial=False,guard=None):
+    found=_read_hud(image,allow_partial=allow_partial,guard=guard)
     diag.image_event(image,'hud.read',partial=allow_partial,room=found[0] if found else None,
                      rooms=found[1] if found else None,enemies=found[2] if found else None)
     return found
 
-def _read_hud(image,*,allow_partial=False):
+def _read_hud(image,*,allow_partial=False,guard=None):
     """A numbered separator can identify its room even if the enemy count is blurry."""
     w,h=image.size
     band=image.crop((round(w*.12),0,round(w*.88),round(h*.24)))
@@ -186,24 +238,50 @@ def _read_hud(image,*,allow_partial=False):
     tiny=pale.point([255 if v>=117 else 0 for v in range(256)])
     rooms=set()
     answers=set()
-    for left,right in bars(band):
+    positions=set()
+    if guard:guard.candidate=None
+    for left,clock,right in bars(band,with_clock=True):
+        if guard:
+            dx=round(w*.12)
+            enemy=(left[0]+dx,left[1],left[2]+dx,left[3])
+            timer=(clock[0]+dx,clock[1],clock[2]+dx,clock[3])
+            location=(right[0]+dx,right[1],right[2]+dx,right[3])
+            aligned=guard.aligned(image.size,enemy,timer,location)
+            if guard.limit and not aligned:
+                diag.image_event(image,'hud.checkpoint',enemy_box=enemy,timer_box=timer,reason='alignment')
+                continue
         # Tiny text suffers from aliasing. Cross-check the fraction against
         # normalized digit shapes and read the two fields independently.
         mask=tiny if right[3]-right[1]<18 else white
         room=read_box(mask,right,True)
-        count=read_box(mask,left,False)
         if right[3]-right[1]<14 or not room:
             alternate=match_reading(pale,right,True)
             if alternate is not None:room=alternate
         if room is None:
             room=read_box(tiny if mask is white else white,right,True)
         if not room:continue
+        if guard and guard.limit and room[1] not in guard.totals:
+            diag.image_event(image,'hud.checkpoint',enemy_box=enemy,timer_box=timer,room=room,reason='room')
+            continue
         rooms.add(room)
-        if count is None:
-            count=match_reading(pale,left,False)
-        if count is None:
-            count=read_box(tiny if mask is white else white,left,False)
+        votes=None
+        if guard and guard.limit:
+            count,votes=checked_count(pale,left,white,tiny)
+        else:
+            count=read_box(mask,left,False)
+            if count is None:count=match_reading(pale,left,False)
+            if count is None:count=read_box(tiny if mask is white else white,left,False)
+        if guard:
+            if aligned and room[1] in guard.totals:positions.add((timer,enemy))
+            diag.image_event(image,'hud.checkpoint',enemy_box=enemy,timer_box=timer,room=room,
+                             votes=votes,count=count,reason='read' if count is not None else 'uncertain')
         if count is not None:answers.add((*room,count))
+    if guard:
+        if len(positions)==1 and len(rooms)==1:
+            guard.candidate=(image.size,*positions.pop())
+        elif guard.limit:
+            diag.image_event(image,'hud.checkpoint',candidates=len(positions),reason='ambiguous' if positions else 'missing')
+            return None
     if allow_partial:
         if len(rooms)!=1:return None
         if len(answers)!=1:return (*next(iter(rooms)),None)
@@ -313,6 +391,9 @@ class ClearGate:
     def __init__(self,kind,*,holiday_first=False,point=None):
         self.point=point
         self.current_room=None
+        self.above=set()
+        self.previous_count=None
+        self.required=2
         self.kind=kind
         self.holiday_first=holiday_first
         self.last=None
@@ -325,6 +406,7 @@ class ClearGate:
 
     def observe(self,reading,offer=None):
         evidence=None
+        self.required=3 if self.kind=='boss' else 2
         if self.kind=='boss':
             if reading==(1,1,0):evidence=reading
         elif reading and reading[1]>1:
@@ -342,8 +424,18 @@ class ClearGate:
                     target=self.current_room
                 if actual>target:
                     evidence=('passed',room,total)
-                elif actual==target and n is not None and n<=limit:
-                    evidence=('threshold',room,total)
+                elif actual==target and n is not None:
+                    if n>limit:
+                        self.above.add((room,total))
+                    else:
+                        evidence=('threshold',room,total)
+                        # Entering a room can briefly show a low count before
+                        # its enemies load. An initial low needs a longer run
+                        # of consistent samples than an observed crossing.
+                        if limit:
+                            if (room,total) not in self.above:self.required=6
+                            if self.last==evidence and n>self.previous_count:self.streak=0
+                            self.previous_count=n
             elif self.kind=='final':
                 # Holiday can show the full 9-room counter across both routes.
                 end=room==total or (self.holiday_first and (room,total)==(4,9))
@@ -356,4 +448,4 @@ class ClearGate:
             evidence=offer
         self.streak=(self.streak+1 if evidence==self.last else 1) if evidence else 0
         self.last=evidence
-        return self.streak>=(3 if self.kind=='boss' else 2)
+        return self.streak>=self.required

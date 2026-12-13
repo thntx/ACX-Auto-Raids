@@ -7,7 +7,7 @@ from recorder import GAME_KEYS, BUTTONS
 from geometry import is_game, valid_rect, project
 from recovery import RaidRecovery, TimedOut
 from labels import finished_stage, team_panel, confirm_retry
-from zones import watch, PointGate, ClearGate, read_hud
+from zones import watch, PointGate, ClearGate, CheckpointHUD, read_hud
 from buffs import UNKNOWN, bounds, inspect_cards, offer_header, transition
 from card_session import Desktop, CardSession, Stop, V, RD
 
@@ -496,6 +496,13 @@ class Playback(CardSession):
         gate=ClearGate(kind,holiday_first=self.count==3 and self.index==0,point=point)
         self.skip_zone.clear()
         numbered=kind in (1,2)
+        guard=None
+        if point is not None or numbered:
+            totals=(3,) if numbered else ((4,9) if self.index==0 else (5,9))
+            guard=getattr(self,'checkpoint_hud',None)
+            if not guard or guard.totals!=totals:
+                guard=self.checkpoint_hud=CheckpointHUD(totals)
+            guard.limit=point[1] if point else 0
         diag.event("zone.wait",gate=kind,point=point)
         first=None
         if numbered:
@@ -509,6 +516,8 @@ class Playback(CardSession):
             if not gate.applies(first):
                 diag.event('zone.skipped',gate=kind,hud=first)
                 return
+            # This first sample only decides whether the stop applies.
+            if guard.limit:first=None
         before=time.monotonic()
         old_delay=self.delay
         held=self.held.copy()
@@ -529,7 +538,7 @@ class Playback(CardSession):
                 reading,first=first,None
             else:
                 frame=self.screen.frame(self.rect)
-                reading=read_hud(frame,allow_partial=numbered)
+                reading=read_hud(frame,allow_partial=numbered,guard=guard)
             offer=None
             # A dimmed HUD can retain a plausible but stale room or enemy
             # count. Only override it with the English heading and a verified
@@ -552,7 +561,13 @@ class Playback(CardSession):
                 self.show('Cartas confirmadas. Final del recorrido.')
                 return True
             last_offer=offer
-            if gate.observe(reading,offer):break
+            cleared=gate.observe(reading,offer)
+            if guard and guard.limit:
+                diag.image_event(frame,'zone.confirm',point=point,hud=reading,consecutive=gate.streak,
+                                 required=gate.required,accepted=cleared)
+            if cleared:
+                if guard:guard.confirm()
+                break
             if kind=='final' and not offer and time.monotonic()-before>4:
                 retry=getattr(self.screen,'retry_capture',None)
                 if retry:retry()
@@ -561,6 +576,8 @@ class Playback(CardSession):
                 state+=' · Quedan %d'%reading[2] if reading[2] is not None else ' · Leyendo enemigos'
             else:
                 state='Comprobando los indicadores'
+            if guard and guard.limit and gate.streak:
+                state+=' · Confirmando %d/%d'%(gate.streak,gate.required)
             status=title+' · '+state+'. Usa el atajo de espera para omitir.'
             if status!=previous:self.show(status)
             previous=status
@@ -710,6 +727,7 @@ class Playback(CardSession):
                 diag.event('stage.begin',duration_us=part['duration'],actions=len(events),
                            zones=bool(part.get('zones')),markers=part.get('points'),cards=part['cards'],
                            boss=bool(part.get('bossClear')),automatic_ending=bool(part.get('visualEnding')))
+                self.checkpoint_hud=None
                 marks=part.get('points') or []
                 sequence=list(timeline(events,marks)) if marks else events
                 first_use=last_use=None
