@@ -1,6 +1,7 @@
 """Small English labels read from colour-located game buttons, at native scale."""
 from functools import lru_cache
 import re
+import diagnostics as diag
 from PIL import Image,ImageChops,ImageOps
 
 def masks(rgb,colour):
@@ -80,12 +81,100 @@ def recognise(mask,labels):
     if score<.18 and scores[1][0]-score>.065 and name in labels:return name
     return None
 
+@lru_cache(maxsize=7)
+def _letter_shapes(height):
+    # Keep antialiased edges when comparing very small words. Hard thresholding
+    # a six-pixel-high label can remove the crossbar or fuse adjacent letters.
+    items=[]
+    for variant,(aspect,bits) in bank().items():
+        mask=Image.frombytes('L',(60,14),bytes(255*int(bit) for bit in f'{bits:0840b}'))
+        if height<10:
+            mask=mask.resize((round(height*aspect),height),Image.Resampling.BICUBIC)
+        items.append((variant.split('_')[0],aspect,_unit_ink(mask)))
+    return items
+
+
+def _unit_ink(image):
+    small=image.resize((40,10),Image.Resampling.BILINEAR).tobytes()
+    mean=sum(small)/len(small)
+    weights=[x-mean for x in small]
+    norm=sum(a*a for a in weights)**.5
+    return tuple(a/max(1,norm) for a in weights)
+
+
+@lru_cache(maxsize=512)
+def _small_word(pixels,size,names):
+    """Match one white label at a time, never the surrounding icon or border."""
+    gray=Image.frombytes('L',size,pixels)
+    w,h=size
+    if w<8 or h<4 or gray.getextrema()[1]<105:return None
+    seen=set()
+    for level in (150,110,190,75):
+        ink=gray.point([255 if x>level else 0 for x in range(256)])
+        # Keep the text baseline. A bright speck on a nearby HUD row must
+        # not change the height of the whole word.
+        rows=ink.tobytes()
+        ys=[y for y in range(h) if rows.count(255,y*w,(y+1)*w)>=max(1,w//15)]
+        if len(ys)<4:continue
+        y,b=ys[0],ys[-1]+1
+        xs=ink.crop((0,y,w,b)).getprojection()[0]
+        columns=[i for i,v in enumerate(xs) if v]
+        if len(columns)<6:continue
+        # After scaling, a circular icon can enter the right side of the crop.
+        # Compare the complete label and a version without a detached edge.
+        spans=[(columns[0],columns[-1]+1)]
+        for a,z in zip(columns,columns[1:]):
+            if z-a<=max(1,(b-y)*.25):continue
+            if a<w*.2:spans.append((z,columns[-1]+1))
+            if z>w*.76:spans.append((columns[0],a+1))
+        for x,r in spans:
+            box=(x,y,r,b)
+            if box in seen or r-x<max(7,w*.48):continue
+            seen.add(box)
+            aspect=(r-x)/(b-y)
+            targets=[(name,ratio,ref) for name,ratio,ref in _letter_shapes(min(b-y,10)) if abs(aspect/ratio-1)<.27]
+            if not any(name in names for name,_,_ in targets):continue
+            sample=_unit_ink(gray.crop(box))
+            scores={}
+            for name,ratio,ref in targets:
+                score=sum(u*v for u,v in zip(sample,ref))-.16*abs(aspect/ratio-1)
+                scores[name]=max(score,scores.get(name,-1))
+            best=max(scores,key=scores.get)
+            if best not in names or scores[best]<.64:continue
+            if any(score>scores[best]-.075 for name,score in scores.items() if name not in names):continue
+            return best
+    return None
+
+
+def small_label(frame,box,names,*,ocr=False):
+    """Enlarge only a measured text region. Points always stay in game pixels."""
+    crop=frame.crop(tuple(round(a) for a in box))
+    if crop.width<7 or crop.height<4:return None
+    r,g,b=crop.split()
+    gray=ImageChops.darker(r,ImageChops.darker(g,b))
+    hit=_small_word(gray.tobytes(),gray.size,tuple(sorted(names)))
+    if hit or not ocr:return hit
+    # Interpolate before binarizing. The ordinary OCR path does the opposite.
+    scale=min(6,84/gray.height)
+    bigger=gray.resize((round(gray.width*scale),round(gray.height*scale)),Image.Resampling.BICUBIC)
+    for level in (145,110):
+        ink=bigger.point([255 if x>level else 0 for x in range(256)])
+        hit=recognise(ink,names)
+        if hit:return hit
+        name,confidence=_text(ink.tobytes(),ink.size)
+        if name in names and confidence>=55:return name
+    return None
+
+
 def matches(frame,box,labels,levels=(125,165,208),confidence=49):
     r,g,b=frame.crop(tuple(round(a) for a in box)).split()
     gray=ImageChops.darker(r,ImageChops.darker(g,b))
     for level in (155,125,190,110):
         found=recognise(gray.point([255 if x>level else 0 for x in range(256)]),labels)
         if found:return found
+    if gray.height<=28 and gray.width<=250:
+        hit=_small_word(gray.tobytes(),gray.size,tuple(sorted(labels)))
+        if hit:return hit
     for level in levels:
         mask=gray.point([255 if x>level else 0 for x in range(256)])
         name,score=_text(mask.tobytes(),mask.size)
@@ -128,13 +217,35 @@ def confirm_retry(frame):
 
 LOSS_LABELS={'outoftime','defeat','defeated','raidfailed','timesup','timeup'}
 
+def _compact_banner(frame,x,y,r,b,victory,heading,label):
+    """Keep title and button verification separate when the button is zoomed."""
+    d=r-x
+    cx,cy=(x+r)/2,(y+b)/2
+    titles={'raidcompleted'} if victory else LOSS_LABELS
+    scale=d/(104 if victory else 173)
+    # The button is measured in the current frame. The heading can stay at
+    # its original scale while hovering or while the panel animates.
+    if not heading:
+        for factor in (1,.90,1.08):
+            u=scale*factor
+            box=(frame.width/2-91*u,cy-57*u,frame.width/2+91*u,cy-34*u)
+            heading=small_label(frame,box,titles,ocr=factor==1)
+            if heading:break
+    if heading and not label:
+        for a,z in ((-25,6),(-22,5),(-28,8)):
+            box=(cx+a*scale,y+.12*(b-y),cx+z*scale,b-.08*(b-y))
+            label=small_label(frame,box,{'retry'},ocr=a==-25)
+            if label:break
+    return heading,label
+
+
 def banner_choice(frame,reason):
     """The victory and failure banners have different layouts. Avoid Next Tier."""
     w,h=frame.size
     victory=reason=='completed'
     # Keep both ends of a centred Retry bar when scaling the title crop.
     area=(.25,.04,.63,.44) if victory else (.50,.04,.82,.44)
-    for x,y,r,b in bars(frame,'yellow',area,.055,.27):
+    for x,y,r,b in bars(frame,'yellow',area,.045 if victory else .055,.27):
         d=r-x
         if not 4.1<d/(b-y)<14:continue
         if victory:
@@ -144,9 +255,14 @@ def banner_choice(frame,reason):
             if not 0.008*d<=x-.50*w<.15*d:continue
             u=d/173
         titles={'raidcompleted'} if victory else LOSS_LABELS
-        if not matches(frame,(w/2-90*u,y-49*u,w/2+90*u,y-25*u),titles):continue
+        heading=matches(frame,(w/2-90*u,y-49*u,w/2+90*u,y-25*u),titles)
         cx=(x+r)/2-7*u
-        if matches(frame,(cx-18*u,y+u,cx+13*u,b),{'retry'}):
+        label=matches(frame,(cx-18*u,y+u,cx+13*u,b),{'retry'}) if heading else None
+        if not label and u<=1.55:
+            heading,label=_compact_banner(frame,x,y,r,b,victory,heading,label)
+        diag.image_event(frame,'vision.retry_banner',box=(x,y,r,b),reason=reason,
+                         heading=bool(heading),retry=bool(label))
+        if heading and label:
             return ('Retry',round(x+(.83 if victory else .50)*d),(y+b)//2)
     return None
 

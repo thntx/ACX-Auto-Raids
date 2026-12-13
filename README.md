@@ -62,6 +62,12 @@ Abre la aplicación con el lanzador de Python. El archivo HTML permite editar en
 3. En las plantillas vacías, graba los tramos con **F8** para iniciar y terminar. Revisa los movimientos antes de guardar. En las raids estándar, las tres etapas comparten el recorrido. Usa **F3** para marcar las dos esperas entre zonas. Holiday tiene dos recorridos, para las salas 1–4 y 5–9, y ofrece tres cartas.
 4. Pulsa **F9** para iniciar o detener. **F12** pausa o reanuda. En Linux, acepta el permiso de pantalla si aparece y vuelve al juego.
 
+### Fusionar dos pasos
+
+En las raids y en las macros normales, **Fusionar** aparece junto a la tecla del segundo paso cuando los dos mantienen la misma tecla principal. La unión suma las dos duraciones y elimina la pausa entre ellas. Por ejemplo, dos pulsaciones de W de 2 s y 3 s producen una W continua de 5 s. Se conservan los saltos y las demás acciones simultáneas. Los puntos de espera posteriores se desplazan con sus movimientos.
+
+Las tijeras permiten dividir un paso. Para volver a unir las mitades usa **Fusionar** en la segunda. La unión recupera los eventos originales, incluso en un arrastre del ratón. Si hay un separador entre los pasos, puedes moverlo antes de unirlos. **Deshacer** recupera las dos filas y la pausa original.
+
 ### Cofres
 
 En **Jefe**, graba solo el acercamiento. Todas las raids usan la apertura de cofres y el final de Curse. Cuando se despeja la sala del jefe, el reproductor equipa CHEST y pulsa **E** aunque el aviso esté tapado. Si el cofre está fuera de alcance, espera su apertura automática y cierra la recompensa con un clic en una zona libre. Para volver a RAID exige un resultado con **Retry**. Si no puede verificarlo, se detiene y conserva CHEST. Comprueba el equipo antes de reiniciar manualmente.
@@ -71,6 +77,10 @@ En **Jefe**, graba solo el acercamiento. Todas las raids usan la apertura de cof
 Tras la primera E y el cierre de la recompensa, el reproductor pulsa **H** y busca **Raid Key** en la cuadrícula visible de **Inventory**. No escribe en el buscador ni desplaza la lista. Si no ve la llave, omite el segundo cofre. Si la reconoce, cierra el inventario con H, mantiene **A** durante 0,25 segundos y pulsa **E** una sola vez aunque el aviso esté tapado. Si ya está abierto el panel final o si la primera recompensa tarda más de 15 segundos en aparecer, se omite el intento de gastar la llave.
 
 Con el panel **Raid Completed** abierto, la aplicación hace un clic en una zona libre, abre **Champions** con **C**, vuelve al equipo RAID y cierra el menú. Comprueba de nuevo el panel y elige **Retry** entre **Return** y **Next Tier**. También puedes pulsar F9 desde ese panel después de abrir los cofres a mano.
+
+### Retry en ventanas pequeñas
+
+El lector amplía el recorte de las letras cuando el tamaño de la ventana dificulta la lectura. Comprueba el título de la pantalla de resultados y la etiqueta **Retry** antes de volver al equipo RAID. El registro incluye el tamaño y la posición del botón y qué textos se han reconocido en el banner superior.
 
 ### Retomar Holiday con F9
 

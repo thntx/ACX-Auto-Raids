@@ -37,14 +37,18 @@ class Checkpoints(unittest.TestCase):
         with self.assertRaises(ValueError):
             playback.validate([dict(route,stageStops=False,zoneLimits=[0,1])])
 
-    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the embedded raid editor')
-    def test_project_to_playback(self):
+    def editor(self,tests):
         js=(APP/'Curse.html').read_text(encoding='utf-8').split('<script>')[1].split('</script>')[0]
         stub="""const stub={addEventListener(){},querySelector(){return stub},
                     documentElement:{dataset:{host:'windows'}}};
                 const document=stub,window=stub;
         """
-        tests="""
+        result=subprocess.run(['node','-'],input=(stub+js+tests).encode(),capture_output=True,timeout=20)
+        self.assertEqual(result.returncode,0,result.stderr[-1400:].decode(errors='replace'))
+
+    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the embedded raid editor')
+    def test_project_to_playback(self):
+        self.editor("""
         const assert=require('node:assert/strict');
         const q=prepareProject(newRaid('holiday'));
         assert.deepEqual(editorParts(q),[0,1,2]);
@@ -87,9 +91,59 @@ class Checkpoints(unittest.TestCase):
         m.parts=[onePart(s.moves,1234)];
         assert.deepEqual(playbackPlan(m)[0].events,s.moves);
         assert.equal(playbackPlan(m)[0].duration,10001234);
-        """
-        result=subprocess.run(['node','-'],input=(stub+js+tests).encode(),capture_output=True,timeout=20)
-        self.assertEqual(result.returncode,0,result.stderr[-1400:].decode(errors='replace'))
+        """)
+
+    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the embedded raid editor')
+    def test_merge_keeps_other_inputs_and_moves_checkpoints(self):
+        self.editor("""
+        const assert=require('node:assert/strict');
+        const q=newRaid('holiday'),s=q.parts[1];
+        s.moves=[[100,'KP',17],[150,'KP',57],[175,'KR',57],[200,'KR',17],
+                 [280,'KP',17],[285,'KP',32],[305,'KR',32],[330,'KR',17],
+                 [440,'KP',30],[540,'KR',30]];
+        s.zonePoints=[120,360];
+        s.pointRules={'120':[5,4],'360':[6,2]};
+        s.cuts=[500];
+        q.stepGap=300000;
+        const before=playbackPlan(q)[1];
+        mergeStep(s,1);
+        assert.deepEqual(s.moves,[[100,'KP',17],[150,'KP',57],[175,'KR',57],
+          [205,'KP',32],[225,'KR',32],[250,'KR',17],[360,'KP',30],[460,'KR',30]]);
+        assert.deepEqual(s.zonePoints,[120,280]);
+        assert.deepEqual(s.pointRules,{'120':[5,4],'280':[6,2]});
+        assert.deepEqual(s.cuts,[420]);
+        assert.equal(before.duration-playbackPlan(q)[1].duration,300000);
+        assert.equal(playbackPlan(q)[1].points[1],150);
+        assert.equal(playbackPlan(q)[1].points[0],20);
+        const snapshot=JSON.stringify(s);
+        assert.throws(()=>mergeStep(s,1));
+        assert.equal(JSON.stringify(s),snapshot);
+        const joinedMacro=onePart([[20,'KP',32],[25,'KR',32],[25,'KP',32],[55,'KR',32]],50);
+        mergeStep(joinedMacro,1);
+        assert.deepEqual(joinedMacro.moves,[[20,'KP',32],[55,'KR',32]]);
+        assert.equal(joinedMacro.tail,50);
+        """)
+
+    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the embedded raid editor')
+    def test_rejoin_scissor_cuts_and_protect_separators(self):
+        self.editor("""
+        const assert=require('node:assert/strict');
+        const keys=onePart([[0,'KP',17],[10,'KR',17],[18,'KP',17],[45,'KR',17]],0);
+        for(const t of [10,14,18]){
+          keys.zonePoints=[t];
+          assert.throws(()=>mergeStep(keys,1));
+        }
+        const drag=onePart([[0,'P','abs',5,9,'Left'],[20,'M','abs',6,10],
+          [90,'R','abs',8,14,'Left']],11);
+        const original=copy(drag);
+        drag.cuts=[25,60];
+        mergeStep(drag,2);
+        assert.deepEqual(drag.cuts,[25]);
+        mergeStep(drag,1);
+        assert.deepEqual(drag,original);
+        const different=onePart([[0,'KP',17],[20,'KR',17],[35,'KP',32],[70,'KR',32]],0);
+        assert.throws(()=>mergeStep(different,1));
+        """)
 
 
 if __name__=='__main__':unittest.main()

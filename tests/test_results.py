@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from PIL import Image,ImageDraw
+from PIL import Image,ImageDraw,ImageFilter
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 import labels
@@ -66,6 +66,32 @@ class Results(unittest.TestCase):
         self.assertIsNone(labels.result_choice(im,'completed'))
         self.assertIsNone(labels.timeout_choice(im))
 
+    def test_small_retry_banner_requires_both_labels(self):
+        def banner(width,heading='raidcompleted',button='retry_banner0'):
+            frame=Image.new('RGB',(945,637),'#112233')
+            draw=ImageDraw.Draw(frame)
+            x,y=472,172
+            u=width/104
+            h=round(19*u)
+            draw.rectangle((x-width//2,y-h//2,x+width//2,y+(h-1)//2),fill='#ffc200')
+            if heading:word(frame,heading,x,round(y-46*u),round(12*u))
+            if button:word(frame,button,round(x-7.5*u),y,round(8.7*u))
+            # Neighbouring bright HUD text can contaminate the original title box.
+            draw.rectangle((x+round(80*u),round(y-37*u),x+round(84*u),round(y-31*u)),fill='#cbd7d1')
+            return frame.filter(ImageFilter.GaussianBlur(.35))
+        with patch.object(labels,'_text',return_value=('',0)):
+            for width in (50,62,70,80,96):
+                im=banner(width)
+                hit=labels.retry_button(im,'completed')
+                self.assertIsNotNone(hit,width)
+                self.assertLess(abs(hit[1]-472),width/2)
+                self.assertAlmostEqual(hit[2],172,delta=1)
+                self.assertIsNone(labels.timeout_choice(im))
+            for bad in [banner(70,None),banner(70,button=None),banner(70,'outoftime'),
+                        banner(70,button='teams'),banner(70,button='nextstage')]:
+                self.assertIsNone(labels.retry_button(bad,'completed'))
+            self.resume(banner(70),small=True)
+
     def test_result_panel_offset_in_window(self):
         # The left control can be a few percent nearer the window centre.
         # The heading must still be found relative to the measured bar.
@@ -99,7 +125,7 @@ class Results(unittest.TestCase):
     def test_resume_victory_over_champions(self):
         self.resume(panel())
 
-    def resume(self,image):
+    def resume(self,image,small=False):
         now=0.
         state='results'
         slot=4
@@ -124,7 +150,7 @@ class Results(unittest.TestCase):
                 actions.append('reward')
             elif state=='results':
                 self.assertEqual(slot,1)
-                self.assertEqual(pt,labels.victory_panel(image)[1:])
+                self.assertEqual(pt,labels.retry_button(image,'completed')[1:])
                 actions.append('Retry')
                 state='confirm'
             elif state=='champions':
@@ -146,7 +172,7 @@ class Results(unittest.TestCase):
                 if n=='close':return ('Close',30,20)
                 return ('Equipped' if n==slot else 'Equip',22,20)
         def result(im,reason):
-            if im is image:return labels.result_choice(im,reason)
+            if im is image:return labels.retry_button(im,reason)
         stop=threading.Event()
         stop.wait=wait
         p=SimpleNamespace(loop=True,stop=stop,delay=0,paused=threading.Event(),rect=None,
@@ -157,13 +183,18 @@ class Results(unittest.TestCase):
         with patch.multiple(recovery,time=SimpleNamespace(monotonic=lambda:now),
                 team_tab=lambda im:('Teams',20,32) if state=='champions' else None,
                 team_panel=lambda im:state=='picker',team_control=row,
-                retry_button=result,result_choice=result,timeout_choice=lambda im:None,
+                retry_button=result,result_choice=(lambda im,why:None) if small else result,
+                reward_prompt=lambda im:False,timeout_choice=lambda im:None,
                 confirm_retry=lambda im:('Confirm',18,18) if state=='confirm' else None,
                 read_hud=lambda im,**kw:(1,3,7) if state=='loaded' else None):
             self.assertEqual(raid.result_at(image)[0],'completed')
-            raid.restart('completed',initial=True)
-        self.assertEqual(actions,['reward','C','Teams','equip','close picker','C','Retry','Retry Raid'])
+            if small:
+                # The reward has already been dismissed on the compact banner.
+                raid.slot=4
+                raid.restore_pending=True
+            raid.restart('completed',initial=not small)
+        self.assertEqual(actions,([] if small else ['reward'])+['C','Teams','equip','close picker','C','Retry','Retry Raid'])
         self.assertEqual(state,'loaded')
         self.assertEqual(raid.slot,1)
         self.assertFalse(raid.restore_pending)
-        self.assertEqual(raid.victories.status()[0],0)  # manual victory, not a new win
+        self.assertEqual(raid.victories.status()[0],1 if small else 0)
