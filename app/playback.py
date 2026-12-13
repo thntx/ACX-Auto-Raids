@@ -20,7 +20,7 @@ def validate(parts):
         raise ValueError('Número de tramos no válido.')
     total=0
     keyboard=pointer=video=False
-    for part in parts:
+    for index,part in enumerate(parts):
         events=part['events']
         if part.get('sourceRect') is not None and not valid_rect(part['sourceRect']):
             raise ValueError('Referencia de ventana no válida.')
@@ -72,6 +72,17 @@ def validate(parts):
                 if item[1]=='P':mouse.add(item[5])
                 elif item[1]=='R':mouse.discard(item[5])
                 elif item[1]=='ZONE' and mouse:raise ValueError('Hay un punto dentro de un clic.')
+        if 'pointRules' in part:
+            rules=part['pointRules']
+            if (not isinstance(rules,dict) or index>1 or len(parts)!=5 or not marks
+                    or not part.get('finalClear') or part.get('stageStops')):
+                raise ValueError('Los límites necesitan puntos de espera de Holiday.')
+            keys={str(t) for t in marks}
+            for t,rule in rules.items():
+                if (t not in keys or type(rule)!=list or len(rule)!=2
+                    or any(type(n)!=int for n in rule) or not 0<=rule[1]<=99
+                    or rule[0] not in (range(1,5) if index==0 else range(5,10))):
+                    raise ValueError('Revisa la sala y los enemigos del punto de espera.')
     if not (keyboard or pointer) or total>LIMIT:raise ValueError('No hay acciones válidas.')
     return keyboard,pointer or video,video
 
@@ -387,12 +398,12 @@ class Playback(CardSession):
             if found:return (found[0],*found[1][1:])
         return self.raid.find(stage,'la etapa completada después de las cartas',12)[0]
 
-    def wait_clear(self,kind):
-        """Own the video stream here. No timer expiry releases a combat gate."""
-        gate=ClearGate(kind,holiday_first=self.count==3 and self.index==0)
+    def wait_clear(self,kind,point=None):
+        """Only optional mid-room pauses may expire. Final clearance always needs evidence."""
+        gate=ClearGate(kind,holiday_first=self.count==3 and self.index==0,point=point)
         self.skip_zone.clear()
         numbered=kind in (1,2)
-        diag.event("zone.wait",gate=kind)
+        diag.event("zone.wait",gate=kind,point=point)
         first=None
         if numbered:
             # Decide before releasing a held key or extending the movement clock.
@@ -410,8 +421,15 @@ class Playback(CardSession):
         held=self.held.copy()
         self.release()
         if self.held:raise Stop('No se pudieron soltar todos los controles.')
-        title=('Final de etapa · esperando a que se despeje la sala' if kind=='final' else
-               'Zona %d · esperando a que se despeje la sala'%kind)
+        if point is not None:
+            room,limit=point
+            title=('Sala '+str(room) if room else 'Sala actual')+' · objetivo ≤ '+str(limit)
+            low=1000
+            progress=before
+            missing=None
+        else:
+            title=('Final de etapa · esperando a que se despeje la sala' if kind=='final' else
+                   'Zona %d · esperando a que se despeje la sala'%kind)
         previous=None
         last_offer=None
         while True:
@@ -427,24 +445,37 @@ class Playback(CardSession):
             # count. Only override it with the English heading and a verified
             # row on two consecutive frames. The monitor verifies again.
             overlay=reading is not None and offer_header(frame)
-            if (reading is None or overlay) and (kind=='final' or numbered):
+            if reading is None or overlay:
                 # The offer can replace the HUD before the second zero frame.
                 # This is read-only. Only monitor() can click after clearance.
                 row=inspect_cards(frame,self.count,self.order,recover=bool(self.raid and time.monotonic()-before>2))
                 if row and ((not overlay and row.get('partial')) or any(c['name']!=UNKNOWN for c in row['cards'])):
                     offer=tuple(c['name'] for c in row['cards'])
             if self.paused.is_set():
-                gate=ClearGate(kind,holiday_first=self.count==3 and self.index==0)
+                gate=ClearGate(kind,holiday_first=self.count==3 and self.index==0,point=point)
                 previous=last_offer=None
                 continue
             diag.image_event(frame,'zone.sample',gate=kind,hud=reading,overlay=bool(overlay),
                              offer=offer,streak=gate.streak,elapsed_ms=round((time.monotonic()-before)*1000))
-            if (numbered or overlay) and offer and offer==last_offer:
+            if (numbered or point is not None or overlay) and offer and offer==last_offer:
                 self.delay=old_delay+time.monotonic()-before
                 self.show('Cartas confirmadas. Final del recorrido.')
                 return True
             last_offer=offer
             if gate.observe(reading,offer):break
+            if point is not None and point[1]>0:
+                # Partial fights can require moving to reach the next group.
+                # Never consume this budget while paused.
+                now=time.monotonic()-(self.delay-old_delay)
+                if reading and reading[1]>1 and reading[2] is not None:
+                    missing=None
+                    if reading[2]<low:
+                        low=reading[2]
+                        progress=now
+                elif missing is None:missing=now
+                if ((missing is not None and now-missing>=4) or now-progress>=12 or now-before>=60):
+                    diag.event('zone.partial_expired',point=point,hud=reading,level='warning')
+                    break
             if kind=='final' and not offer and time.monotonic()-before>4:
                 retry=getattr(self.screen,'retry_capture',None)
                 if retry:retry()
@@ -453,7 +484,7 @@ class Playback(CardSession):
                 state+=' · Quedan %d'%reading[2] if reading[2] is not None else ' · Leyendo enemigos'
             else:
                 state='Comprobando los indicadores'
-            status=title+' · '+state+'. F3 para omitir.'
+            status=title+' · '+state+'. Usa el atajo de espera para omitir.'
             if status!=previous:self.show(status)
             previous=status
             self.stop.wait(.15)
@@ -484,7 +515,7 @@ class Playback(CardSession):
             state=(self.paused.is_set(),zone)
             if state!=previous:
                 if state[0]:self.show('En pausa. Los controles están sueltos.')
-                elif zone:self.show('Sala %d/%d · esperando a que no queden enemigos. F3 para omitir.'%zone)
+                elif zone:self.show('Sala %d/%d · esperando a que no queden enemigos. Usa el atajo de espera para omitir.'%zone)
                 previous=state
             if self.zone_error:raise self.zone_error
             self.stop.wait(.04)
@@ -614,10 +645,11 @@ class Playback(CardSession):
                         self.raid.restart(reason,tail=tail if reason=='completed' else 0)
                         continue
                 self.show('Jefe · ejecutando el recorrido grabado.' if self.index==self.routes and self.raid else 'Reproduciendo…')
+                rules=part.get('pointRules')
                 separate=part.get('stageStops')
                 zone=0
                 early_cards=False
-                if part.get('zones') is True and not separate:self.start_zones(marked=bool(marks))
+                if part.get('zones') is True and not separate and not rules:self.start_zones(marked=bool(marks))
                 for step,e in enumerate(sequence):
                     self.wait_until(base+e[0]/1e6)
                     if e[1]!='M' or step%40==0:
@@ -627,8 +659,9 @@ class Playback(CardSession):
                     if step==first_use:self.chest_step(opening=True)
                     if e[1]=='ZONE':
                         zone+=1
-                        if separate:
-                            early_cards=self.wait_clear(zone)
+                        if separate or rules:
+                            early_cards=(self.wait_clear(zone) if separate else
+                                         self.wait_clear('point',rules.get(str(e[0]),[0,0])))
                             if early_cards:break
                         else:self.marked_wait(e[0])
                     else:self.event(e)

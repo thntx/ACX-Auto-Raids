@@ -72,6 +72,12 @@ Tras la primera E y el cierre de la recompensa, el reproductor pulsa **H** y bus
 
 Con el panel **Raid Completed** abierto, la aplicación hace un clic en una zona libre, abre **Champions** con **C**, vuelve al equipo RAID y cierra el menú. En bucle, comprueba de nuevo el panel y elige **Retry** entre **Return** y **Next Tier**. También puedes pulsar F9 desde ese panel después de abrir los cofres a mano.
 
+### Puntos de espera en Holiday
+
+En **Puntos de espera → Solo en puntos** puedes elegir la sala de cada parada y el número máximo de enemigos para seguir. El valor 0 espera a que se vacíe la sala. Los valores positivos sirven para una parada intermedia antes de avanzar hacia otro grupo. Se necesitan dos lecturas seguidas dentro del límite o dos lecturas de una sala posterior. En el segundo tramo se reconoce tanto el contador continuo de nueve salas como la numeración local de cinco salas.
+
+Una parada con un límite positivo se reanuda si pasan 4 segundos sin poder leer el contador, 12 segundos sin progreso o 60 segundos en total. Estos tiempos no se aplican al final del recorrido ni a la comprobación del jefe. Los proyectos sin ajustes de sala conservan sus esperas anteriores.
+
 ### Reintentos y límites
 
 Deja **Ending** vacío para que se gestione el reintento al grabar la E del cofre. En bucle, se reconocen **Out of Time** y **Raid Completed**. Tras pulsar **Retry**, se confirma el diálogo si aparece. Si el juego entra directamente en la sala inicial, se verifican dos veces los contadores antes de moverse. Si la partida quedó en **Retry Raid**, F9 puede reanudar desde el diálogo.

@@ -382,6 +382,7 @@ class RaidRecovery:
         p.show('Esperando dos lecturas del jefe vivo en la sala 1/1…' if boss else 'Esperando a que se cargue el recorrido…')
         streak=0
         start=time.monotonic()-p.delay
+        finished=((9,9,0),(5,5,0)) if holiday and boss else (() if holiday else ((3,3,0),))
         next_try=start+2.5
         repeated=0
         previous=None
@@ -417,7 +418,7 @@ class RaidRecovery:
                     next_try=time.monotonic()-p.delay+2.5
                     current=None
                 previous=current
-            elif not retry and not holiday and reading==(3,3,0) and repeated<2 and now>=next_try:
+            elif not retry and reading in finished and repeated<2 and now>=next_try:
                 # The game can also miss the click after the card closes.
                 target='Fight Boss' if boss else 'Next Stage'
                 def locate(im):
@@ -428,7 +429,7 @@ class RaidRecovery:
                 if same_button(previous,current):
                     def verify(im):
                         return (not p.paused.is_set() and not p.stop.is_set()
-                                and read_hud(im)==(3,3,0)
+                                and read_hud(im)==reading
                                 and same_button(current,locate(im)))
                     if p.screen.click(p.rect,frame.size,current[1:],verify):
                         repeated+=1
@@ -436,7 +437,7 @@ class RaidRecovery:
                     next_try=time.monotonic()-p.delay+2.5
                     current=None
                 previous=current
-            elif not retry and not holiday and repeated==2 and now>=next_try and reading==(3,3,0):
+            elif not retry and repeated==2 and now>=next_try and reading in finished:
                 target='Fight Boss' if boss else 'Next Stage'
                 if advance_button(frame,target):
                     diag.image_event(frame,'stage.unconfirmed',expected=target,attempts=3,level='warning')
