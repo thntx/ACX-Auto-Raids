@@ -7,7 +7,10 @@ from victories import Victories
 from inventory import read_inventory, panel as inventory_panel
 from labels import (team_control,team_tab,team_panel,timeout_choice,retry_button,confirm_retry,
                     dismiss_results,key_results_close,result_choice,finished_stage,advance_button,
-                    reward_space,reward_prompt,open_chest)
+                    reward_space,reward_prompt)
+
+# Late rewards are eligible for Retry but not for spending a Raid Key.
+KEY_REWARD_WINDOW_S=15
 
 class TimedOut(Exception):
     """Interrupt the current route, including a combat or card wait."""
@@ -35,7 +38,7 @@ class RaidRecovery:
         self.begin_loot()
 
     def begin_loot(self):
-        self.first_opened=False
+        self.first_attempt_at=None
         self.key_checked=False
         self.key_attempted=False
 
@@ -134,7 +137,9 @@ class RaidRecovery:
         tab=team_tab(frame)
         if tab:return tab
         if slot==self.raid_slot:
-            if result_choice(frame,'completed') or result_choice(frame,'timeout'):return None
+            # C opens Champions over a victory panel. Closing Champions
+            # returns to that same panel, which is ready for Retry.
+            if result_choice(frame,'timeout'):return None
             if retry_button(frame,'completed') or timeout_choice(frame):return ('Game',0,0)
         if read_hud(frame,allow_partial=True)==(1,1,0):return ('Game',0,0)
         return None
@@ -218,21 +223,6 @@ class RaidRecovery:
         self.find(back,'la vuelta al juego después de '+label,10,stable=.45)
         p.show('Teams · posición '+str(slot)+' equipada.')
 
-    def chest_ready(self):
-        """Freeze only the recording clock, and leave the chest to auto-open if out of reach."""
-        p=self.player
-        if self.slot!=self.chest_slot or p.held:return False
-        p.show('Equipo CHEST · buscando Open Chest antes de pulsar E…')
-        def read(im):
-            if retry_button(im,'completed'):return ('Done',0,0)
-            if open_chest(im):return ('Open Chest',0,0)
-        state=self.find(read,'Open Chest',5,optional=True)
-        if state and state[0]=='Open Chest':
-            p.checkpoint()
-            return True
-        p.show('No se confirmó Open Chest · se omite E y se mantiene el equipo CHEST.')
-        return False
-
     def tap(self,key,seconds=.09):
         """One short key hold, safe even if F9 cancels during the press."""
         p=self.player
@@ -243,22 +233,28 @@ class RaidRecovery:
         finally:p.button(key,False)
         p.checkpoint()
 
+    def clear_reward(self):
+        """Dismiss the reward in an empty area, keeping the results open."""
+        p=self.player
+        p.show('Equipo CHEST · cerrando la recompensa…')
+        self.find(reward_space,'una zona libre para cerrar la recompensa',5,True)
+        p.wait_until(time.monotonic()-p.delay+.5)
+
     def try_key_chest(self):
         """Offer one paid interaction per clear, only after seeing the key."""
         p=self.player
-        if not self.key_chest or not self.first_opened or self.key_attempted:return
+        if not self.key_chest or self.first_attempt_at is None or self.key_attempted:return
         if self.slot!=self.chest_slot or p.held:raise Stop('Key Chest · equipo o controles sin verificar.')
         def outside(im):
-            if (inventory_panel(im) or team_panel(im) or team_tab(im) or
-                result_choice(im,'completed') or confirm_retry(im) or reward_prompt(im)):return None
-            if retry_button(im,'completed') or read_hud(im,allow_partial=True)==(1,1,0) or open_chest(im,second=True):
-                return ('Game',0,0)
-        # A completed modal can cover the world. Close only its verified X.
-        current=p.screen.frame(p.rect)
-        if result_choice(current,'completed'):
-            self.find(lambda im:dismiss_results(im,'completed'),'la X del resultado antes de mirar las llaves',5,True)
-        if not self.find(outside,'el cierre de la recompensa',5,stable=.15,optional=True):
-            p.show('Key Chest · pantalla sin confirmar. Se omite la llave.')
+            if inventory_panel(im) or team_panel(im) or team_tab(im) or confirm_retry(im):return None
+            if result_choice(im,'completed'):return ('Results',0,0)
+            if reward_prompt(im):return None
+            # The boss room and first reward were already confirmed. The
+            # HUD may still be covered while we check Inventory with H.
+            return ('Game',0,0)
+        state=self.find(outside,'el cierre de la recompensa',5,stable=.15,optional=True)
+        if not state or state[0]!='Game':
+            p.show('Key Chest · partida terminada o pantalla sin confirmar. Se omite la llave.')
             return
         p.show('Key Chest · buscando Raid Key en el inventario…')
         self.tap(35)  # H
@@ -268,22 +264,25 @@ class RaidRecovery:
             if found is not None:return ('Key' if found else 'Empty',0,0)
         item=self.find(items,'el inventario de objetos',8,stable=.55,optional=True)
         im=p.screen.frame(p.rect)
-        visible=inventory_panel(im)
-        if not visible:
+        if not inventory_panel(im):
             p.show('No se pudo confirmar el inventario. Se omite Key Chest.')
             return
         ready=bool(item and item[0]=='Key' and read_inventory(im) is True)
         self.tap(35)
-        self.find(outside,'la vuelta al juego tras cerrar Inventory',10,stable=.2)
+        state=self.find(outside,'la vuelta al juego tras cerrar Inventory',10,stable=.2)
+        if state[0]=='Results':return
         if not ready:
             p.show('No se ha visto Raid Key. Continuando sin gastar una llave.')
             return
         p.show('Raid Key confirmada · acercándose al segundo cofre…')
         self.tap(30,.25)  # A
-        def prompt(im):
-            if not inventory_panel(im) and open_chest(im,second=True):return ('Open Chest',0,0)
-        if not self.find(prompt,'Open Chest junto al segundo cofre',4,stable=.12,optional=True):
-            p.show('Segundo cofre sin confirmar. Se omite la segunda E.')
+        p.wait_until(time.monotonic()-p.delay+.12)
+        # A terminal panel may have appeared while moving. Never issue
+        # another paid interaction over it or a freshly opened inventory.
+        im=p.screen.frame(p.rect)
+        if (result_choice(im,'completed') or inventory_panel(im) or team_panel(im)
+                or team_tab(im) or confirm_retry(im) or reward_prompt(im)):
+            diag.event('key.skip',reason='overlay')
             return
         self.key_attempted=True
         diag.event("key.open_attempt",team=self.slot,confirmed=ready)
@@ -296,12 +295,12 @@ class RaidRecovery:
             if key_results_close(im):return ('Key results',0,0)
             if retry_button(im,'completed'):return ('Retry',0,0)
         state=self.find(after,'la recompensa o el resultado del segundo cofre',15,stable=.3,optional=True)
-        if state and state[0]=='Reward':
-            self.find(lambda im:reward_space(im) if reward_prompt(im) else None,
-                      'el cierre de la segunda recompensa',5,True)
-        elif state and state[0]=='Key results':
+        diag.event('key.outcome',result=state[0] if state else 'pending')
+        if state and state[0]=='Key results':
+            # Legacy two-button popup without a recognised victory title.
             self.find(key_results_close,'la X del resultado del segundo cofre',5,True)
-        # restore_combat requires Retry and closes a result modal before C.
+        elif state:
+            self.clear_reward()
 
     def loot_result(self,final):
         """Never restore the combat slot on a timer, an empty room or a reward alone."""
@@ -314,37 +313,46 @@ class RaidRecovery:
             if reward_prompt(im):return ('Reward',0,0)
         result=self.find(outcome,'la recompensa o Retry',420 if final else 1.15,optional=not final)
         if not result:return False
-        diag.event('loot.outcome',result=result[0],slot=self.slot,key_enabled=self.key_chest)
+        elapsed=None if self.first_attempt_at is None else time.monotonic()-self.first_attempt_at
+        diag.event('loot.outcome',result=result[0],slot=self.slot,key_enabled=self.key_chest,elapsed_s=elapsed)
         if result[0]=='Retry':self.victories.win()
         p.wait_until(time.monotonic()-p.delay+.85)
         p.checkpoint()
         frame=p.screen.frame(p.rect)
-        # Some rewards have no caption. Only dismiss a verified reward
-        # or a completed raid, never click away an unrecognised screen.
-        if not (result_choice(frame,'completed') or team_panel(frame) or team_tab(frame)):
-            p.show('Equipo CHEST · cerrando la recompensa…')
-            self.find(reward_space,'una zona libre para cerrar la recompensa',5,True)
-            p.wait_until(time.monotonic()-p.delay+.5)
-        if self.key_chest and self.first_opened and not self.key_checked:
+        finished=bool(result_choice(frame,'completed'))
+        if not (team_panel(frame) or team_tab(frame)):
+            self.clear_reward()
+        if self.key_chest and elapsed is not None and not self.key_checked:
             self.key_checked=True
-            self.try_key_chest()
+            # A late reward can be the game's automatic timeout opening.
+            # Do not spend a key for it or after manual completion.
+            if finished or elapsed>KEY_REWARD_WINDOW_S:
+                diag.event('key.skip',reason='results' if finished else 'late_reward')
+            else:
+                self.try_key_chest()
             return True
         if not final and result[0]!='Retry':
             return bool(self.find(lambda im:retry_button(im,'completed'),
                                   'la victoria',1.2,optional=True))
         return True
 
-    def restore_combat(self,reason='completed'):
+    def restore_combat(self,reason='completed',*,initial=False):
         # A timeout before the chest must never open the inventory.
         if not self.teams or not self.restore_pending:return
         p=self.player
         p.show('Equipo CHEST · esperando Retry para volver al equipo RAID…')
         def ready(im):
             button=retry_button(im,reason)
-            if button and (result_choice(im,reason) or not reward_prompt(im)):return button
-        self.find(ready,'Retry antes del cambio de equipo',420,stable=.12)
-        if reason=='completed':self.victories.win()
-        if result_choice(p.screen.frame(p.rect),reason):
+            if button and result_choice(im,reason):return button
+            if reason=='completed' and reward_prompt(im):return ('Reward',0,0)
+            return button
+        state=self.find(ready,'Retry antes del cambio de equipo',420,stable=.12)
+        if state[0]=='Reward':
+            self.clear_reward()
+            self.find(lambda im:retry_button(im,reason) if not reward_prompt(im) else None,
+                      'Retry tras cerrar la recompensa',420,stable=.12)
+        if reason=='completed' and not initial:self.victories.win()
+        if reason=='timeout' and result_choice(p.screen.frame(p.rect),reason):
             self.find(lambda im:dismiss_results(im,reason),'el cierre de Results',5,True)
         if self.chest_slot!=self.raid_slot:
             self.equip(self.raid_slot)
@@ -475,7 +483,7 @@ class RaidRecovery:
             self.next_scan=0
 
     def restart(self,reason,tail=0,*,initial=False):
-        """Dismiss a modal only to restore the team. Never use a Next Tier button."""
+        """Restore RAID over a completed panel, then verify Retry again."""
         p=self.player
         self.busy=True
         diag.event('retry.begin',reason=reason,initial=initial,loop=p.loop,tail_s=tail)
@@ -484,7 +492,12 @@ class RaidRecovery:
             p.show(('Tiempo agotado' if reason=='timeout' else 'Raid completada')+' · comprobando Retry…')
             self.find(choose,'el resultado y Retry',12)
             if reason=='completed' and not initial:self.victories.win()
-            self.restore_combat(reason)
+            if initial and reason=='completed' and self.teams:
+                # F9 after a manual opening: the user may still have CHEST
+                # equipped. Keep the panel, and never replay the chest E.
+                self.clear_reward()
+                self.restore_pending=True
+            self.restore_combat(reason,initial=initial)
             if p.loop or self.victories.holiday:self.wait_limit()
             if p.loop:
                 self.find(choose,'Retry en el resultado',9,True)

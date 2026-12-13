@@ -128,7 +128,8 @@ def banner_choice(frame,reason):
     """The victory and failure banners have different layouts. Avoid Next Tier."""
     w,h=frame.size
     victory=reason=='completed'
-    area=(.25,.04,.55,.44) if victory else (.50,.04,.82,.44)
+    # Keep both ends of a centred Retry bar when scaling the title crop.
+    area=(.25,.04,.63,.44) if victory else (.50,.04,.82,.44)
     for x,y,r,b in bars(frame,'yellow',area,.055,.27):
         d=r-x
         if not 4.1<d/(b-y)<14:continue
@@ -145,8 +146,35 @@ def banner_choice(frame,reason):
             return ('Retry',round(x+.83*d),(y+b)//2)
     return None
 
+def victory_panel(frame):
+    """Three choices: Return, Retry, Next Tier. Anchor on the red Return bar.
+
+    The yellow and lime buttons can merge in the yellow mask. Relative to
+    Return, the centre of Retry stays fixed even when it grows on hover.
+    """
+    w=frame.width
+    for x,y,r,b in bars(frame,'red',(.035,.52,.45,.98),.06,.31):
+        cx,cy=(x+r)/2,(y+b)/2
+        # Reference distances from Return to the centre line and to Retry.
+        scale=(w/2-cx)/848
+        if not (510*scale<r-x<675*scale and 75*scale<b-y<130*scale):continue
+        def box(left,top,right,bottom):
+            return (round(cx+left*scale),round(cy+top*scale),
+                    round(cx+right*scale),round(cy+bottom*scale))
+        def filled(left,colour):
+            patch=frame.crop(box(left,-18,left+70,18))
+            return masks(patch,colour).histogram()[255]>.72*patch.width*patch.height
+        if not (filled(405,'yellow') and filled(810,'yellow') and filled(1090,'green')):continue
+        if not matches(frame,box(-289,-1320,238,-1220),{'raidcompleted'}):continue
+        if not matches(frame,box(503,-37,676,45),{'retry'}):continue
+        return ('Retry',round(cx+640*scale),round(cy))
+    return None
+
 def result_choice(frame,reason):
     """Only accept Retry with its corresponding results heading."""
+    if reason=='completed':
+        choice=victory_panel(frame)
+        if choice:return choice
     w,h=frame.size
     for x,y,r,b in bars(frame,'yellow',(.5,.23,.98,.98),.095,.43):
         d=r-x;hi=b-y
@@ -337,7 +365,7 @@ def team_control(frame,slot):
 
 def dismiss_results(frame,reason):
     choice=result_choice(frame,reason)
-    if not choice:return None
+    if not choice or choice[1]<=frame.width*.5:return None
     d=(choice[1]-frame.width*.5)/.79
     return red_cross(frame,(round(choice[1]+.245*d),round(choice[2]-1.13*d)),max(5,round(.055*d)))
 
@@ -380,7 +408,12 @@ def reward_space(frame):
     # Reject button-coloured patches and never click through a visible menu.
     from zones import read_hud
     if (team_panel(frame) or team_tab(frame) or timeout_choice(frame)
-        or confirm_retry(frame) or result_choice(frame,'completed')):return None
+        or confirm_retry(frame)):return None
+    choice=result_choice(frame,'completed')
+    if choice:
+        # A reward may overlay the final scoreboard. Its centre has no
+        # controls. Leave the scoreboard open for C and the two Retry steps.
+        return 'Reward',frame.width//2,frame.height//2
     room=read_hud(frame,allow_partial=True)
     if room is not None and room!=(1,1,0):return None
     w,h=frame.size
@@ -392,22 +425,3 @@ def reward_space(frame):
         if all(masks(patch,c).histogram()[255]<radius**2 for c in ('green','yellow','red','blue')):
             return 'Reward',x,y
     return None
-
-def open_chest(frame,*,second=False):
-    """Match the English interaction prompt in the playfield, never a generic E."""
-    from buffs import read_words, code, white
-    w,h=frame.size
-    if team_panel(frame) or team_tab(frame) or confirm_retry(frame):return False
-    if timeout_choice(frame) or result_choice(frame,'completed'):return False
-    if not second and retry_button(frame,'completed'):return False
-    left,top=round(w*.115),round(h*.15)
-    crop=frame.crop((left,top,w-left,round(.865*h)))
-    scale=min(3,1280/crop.width)
-    size=tuple(max(1,round(n*scale)) for n in crop.size)
-    for ink in (white(crop),ImageOps.grayscale(crop)):
-        mask=ImageOps.invert(ink.resize(size,Image.Resampling.BICUBIC))
-        for line,confidence,_ in read_words(mask,11):
-            prompt=r'open(?:key)?chest' if second else r'openchest'
-            if confidence>=48 and re.fullmatch(r'(?:e|presse|holde)?'+prompt+r'(?:e)?',code(line)):
-                return True
-    return False

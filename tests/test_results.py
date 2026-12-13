@@ -1,0 +1,133 @@
+"""Offline victory panel, team selection and retry regression tests."""
+import sys
+import threading
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from PIL import Image,ImageDraw
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+import labels
+import recovery
+from recovery import RaidRecovery
+
+
+def word(im,name,cx,cy,height):
+    ratio,signature=labels.bank()[name]
+    mask=Image.frombytes('L',(60,14),bytes(255*int(bit) for bit in f'{signature:0840b}'))
+    mask=mask.resize((round(height*ratio),height))
+    im.paste('white',(cx-mask.width//2,cy-height//2,cx-mask.width//2+mask.width,
+                      cy-height//2+height),mask)
+
+
+def panel():
+    """Only the relevant controls, drawn from the English label signatures."""
+    im=Image.new('RGB',(1720,910),'#152034')
+    draw=ImageDraw.Draw(im)
+    draw.rectangle((289,710,583,757),fill='#fd1229')
+    draw.rectangle((610,710,902,757),fill='#fed61f')
+    draw.rectangle((930,710,1400,757),fill='#53ff20')
+    word(im,'raidcompleted_panel0',415,101,32)
+    word(im,'retry_panel0',737,736,24)
+    return im
+
+
+class Results(unittest.TestCase):
+    def test_top_banner_not_clipped(self):
+        im=Image.new('RGB',(927,1048),'#132433')
+        ImageDraw.Draw(im).rectangle((412,152,515,170),fill='#ffc200')
+        word(im,'raidcompleted',464,115,13)
+        word(im,'retry_banner0',456,161,9)
+        self.assertEqual(labels.retry_button(im,'completed'),('Retry',498,161))
+        self.assertIsNone(labels.result_choice(im,'completed'))
+        self.assertIsNone(labels.timeout_choice(im))
+
+    def test_only_middle_button(self):
+        image=panel()
+        for size in [(1720,910),(860,455)]:
+            im=image.resize(size)
+            name,x,y=labels.retry_button(im,'completed')
+            self.assertEqual(name,'Retry')
+            self.assertTrue(.36*im.width<x<.52*im.width and .78*im.height<y<.83*im.height)
+            self.assertIsNone(labels.timeout_choice(im))
+            self.assertIsNone(labels.dismiss_results(im,'completed'))
+            self.assertIsNone(labels.key_results_close(im))
+            self.assertEqual(labels.reward_space(im),('Reward',im.width//2,im.height//2))
+        for box in [(270,69,559,130),(680,716,801,753),(926,700,1404,761)]:
+            missing=image.copy()
+            missing.paste('black',box)
+            self.assertIsNone(labels.retry_button(missing,'completed'))
+
+    def test_resume_victory_over_champions(self):
+        self.resume(panel())
+
+    def resume(self,image):
+        now=0.
+        state='results'
+        slot=4
+        actions=[]
+        def wait(seconds):
+            nonlocal now
+            now+=seconds
+            self.assertLess(now,25)
+        def frame(rect):
+            if state=='results':return image
+            return SimpleNamespace(kind=state,size=image.size)
+        def button(key,down):
+            nonlocal state
+            self.assertEqual(key,46)
+            if down:
+                actions.append('C')
+                state={'results':'champions','champions':'results'}[state]
+        def click(rect,size,pt,verify):
+            nonlocal state,slot
+            self.assertTrue(verify(frame(rect)))
+            if state=='results' and pt==(image.width//2,image.height//2):
+                actions.append('reward')
+            elif state=='results':
+                self.assertEqual(slot,1)
+                self.assertEqual(pt,labels.victory_panel(image)[1:])
+                actions.append('Retry')
+                state='confirm'
+            elif state=='champions':
+                actions.append('Teams')
+                state='picker'
+            elif state=='picker' and slot==4:
+                actions.append('equip')
+                slot=1
+            elif state=='picker':
+                actions.append('close picker')
+                state='champions'
+            elif state=='confirm':
+                actions.append('Retry Raid')
+                state='loaded'
+            else:self.fail(state)
+            return True
+        def row(im,n):
+            if state=='picker':
+                if n=='close':return ('Close',30,20)
+                return ('Equipped' if n==slot else 'Equip',22,20)
+        def result(im,reason):
+            if im is image:return labels.result_choice(im,reason)
+        stop=threading.Event()
+        stop.wait=wait
+        p=SimpleNamespace(loop=True,stop=stop,delay=0,paused=threading.Event(),rect=None,
+            held=[],button=button,show=lambda *_:None,checkpoint=lambda:None,
+            wait_until=lambda until:wait(until-now),screen=SimpleNamespace(frame=frame,click=click))
+        raid=RaidRecovery(p,True)
+        raid.configure(1,4,True)
+        with patch.multiple(recovery,time=SimpleNamespace(monotonic=lambda:now),
+                team_tab=lambda im:('Teams',20,32) if state=='champions' else None,
+                team_panel=lambda im:state=='picker',team_control=row,
+                retry_button=result,result_choice=result,timeout_choice=lambda im:None,
+                confirm_retry=lambda im:('Confirm',18,18) if state=='confirm' else None,
+                read_hud=lambda im,**kw:(1,3,7) if state=='loaded' else None):
+            self.assertEqual(raid.result_at(image)[0],'completed')
+            raid.restart('completed',initial=True)
+        self.assertEqual(actions,['reward','C','Teams','equip','close picker','C','Retry','Retry Raid'])
+        self.assertEqual(state,'loaded')
+        self.assertEqual(raid.slot,1)
+        self.assertFalse(raid.restore_pending)
+        self.assertEqual(raid.victories.status()[0],0)  # manual victory, not a new win

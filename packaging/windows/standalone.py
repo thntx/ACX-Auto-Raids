@@ -22,9 +22,9 @@ def self_test():
     Ed25519PublicKey.from_public_bytes(bytes.fromhex(updates.KEY))
     test_image = Image.new('RGB', (930, 720), '#253248')
     font = ImageFont.truetype(str(Path(os.environ['WINDIR']) / 'Fonts' / 'arialbd.ttf'), 36)
-    ImageDraw.Draw(test_image).text((465, 350), 'Open Chest', anchor='mm', fill='white', font=font)
-    if not labels.open_chest(test_image):
-        raise RuntimeError('Packaged OCR did not read the chest prompt.')
+    ImageDraw.Draw(test_image).text((465, 350), 'Raid Completed', anchor='mm', fill='white', font=font)
+    if not labels.matches(test_image, (255, 305, 675, 395), {"raidcompleted"}):
+        raise RuntimeError('Packaged OCR did not read the victory heading.')
     win_host.Keys.poll = lambda self: None
     win_host.STATE = Path.cwd() / 'test-projects.json'
     updates.latest = lambda: None

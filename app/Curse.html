@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pDt8hQtBC9SDhQY5DW05NAafGKSLqoi+Bcz367KlRCw='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IitIqf9Tq9Kza0kK84NLWVIBQci6SFAadlWru3K0PnU='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ACX Auto Raids</title><style>:root{--ink:#1d2338;--sub:#677087;--rule:#e4e6f0;--accent:#5d4ce3;--soft:#efedff;--base:#f6f7fb;--bg:white}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:14px/1.45 "Ubuntu Sans","Noto Sans",system-ui,sans-serif;background:var(--base);display:flex;min-height:100vh;--rail:216px}
@@ -748,7 +748,7 @@ function updatesDialog(){
   $('#updateMessage').textContent=action==='install'?'Descargando y verificando la firma…':'Consultando GitHub…';
   post('updates',{action});
  }
- dialog('ACX Auto Raids','<div class="stack"><h3>Versión '+esc(q.version||'1.1.2')+'</h3><div id="updateMessage" class="note">'+esc(q.text)+'</div><p>Solo se instalan versiones públicas firmadas. Tus grabaciones y victorias se conservan. La actualización se activa cuando vuelvas a abrir la aplicación.</p></div>',buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install')});
+ dialog('ACX Auto Raids','<div class="stack"><h3>Versión '+esc(q.version||'1.1.3')+'</h3><div id="updateMessage" class="note">'+esc(q.text)+'</div><p>Solo se instalan versiones públicas firmadas. Tus grabaciones y victorias se conservan. La actualización se activa cuando vuelvas a abrir la aplicación.</p></div>',buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install')});
  updateDialogOpen=true;
  closeHook=()=>{updateDialogOpen=false};
 }

@@ -508,17 +508,18 @@ class Playback(CardSession):
     def event(self,e):
         op=e[1]
         if op in ('KP','KR'):
-            if (e[2]==18 and self.raid and self.raid.teams
-                    and self.index==self.routes+1):
-                if op=='KP':
-                    before=time.monotonic()-self.delay
-                    ready=self.raid.chest_ready()
-                    self.delay=time.monotonic()-before
-                    if not ready:return
-                    self.screen.check_focus(self.rect)
-                    self.raid.first_opened=True
-                elif 18 not in self.held:return
+            opening=(op=='KP' and e[2]==18 and self.raid and self.raid.teams
+                     and self.index==self.routes+1)
+            if opening:
+                if self.raid.slot!=self.raid.chest_slot:
+                    raise Stop('Cofres · no se confirmó el equipo CHEST.')
+                self.screen.check_focus(self.rect)
             self.button(e[2],op=='KP')
+            if opening:
+                # The prompt can be hidden behind effects. Play the recorded
+                # press and release on time, then wait for the real outcome.
+                self.raid.first_attempt_at=time.monotonic()
+                diag.event('loot.open_attempt',team=self.raid.slot)
         else:
             self.last_point=e[3:5]
             previous=tuple(self.rect)

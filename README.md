@@ -8,7 +8,7 @@
 
 En la [página de versiones](https://github.com/thntx/ACX-Auto-Raids/releases/latest), descarga el archivo que termina en `Windows-x64.exe`. Incluye Python, las dependencias de la aplicación y el modelo de lectura en inglés. Necesita [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-El ejecutable es experimental. La prueba automática comprueba la interfaz, el proyecto Curse y la lectura de «Open Chest». La partida real en Windows aún está pendiente de prueba.
+El ejecutable es experimental. La prueba automática comprueba la interfaz, el proyecto Curse y la lectura de «Raid Completed». La partida real en Windows aún está pendiente de prueba.
 
 ### Comprobar la captura de Windows
 
@@ -54,11 +54,13 @@ Abre la aplicación con el lanzador de Python. El archivo HTML solo permite edit
 
 ### Cofres
 
-Graba la **E** del primer cofre en **Cofres**. El reproductor espera a que se despeje la sala del jefe y equipa CHEST. Pulsa E solo si lee **Open Chest** dos veces. Si el cofre está fuera de alcance, espera su apertura automática. Para volver a RAID exige un resultado con **Retry**. Si no puede verificarlo, se detiene y conserva CHEST. Comprueba el equipo antes de reiniciar manualmente.
+Graba la **E** del primer cofre en **Cofres**. El reproductor espera a que se despeje la sala del jefe y equipa CHEST. Reproduce la **E** grabada aunque el aviso esté tapado. Si el cofre está fuera de alcance, espera su apertura automática y cierra la recompensa con un clic en una zona libre. Para volver a RAID exige un resultado con **Retry**. Si no puede verificarlo, se detiene y conserva CHEST. Comprueba el equipo antes de reiniciar manualmente.
 
 **Key Chest** se activa por separado para cada raid y empieza desactivado. Cada apertura consume **una Raid Key**. Deja que el programa gestione el segundo cofre sin grabar sus teclas.
 
-Tras la primera E y el cierre de la recompensa, el reproductor pulsa **H** y busca **Raid Key** en la cuadrícula visible de **Inventory**. No escribe en el buscador ni desplaza la lista. Si no ve la llave, omite el segundo cofre. Si la reconoce, cierra el inventario con H, mantiene **A** durante 0,25 segundos y comprueba el aviso de apertura. Solo entonces pulsa **E** una vez. No repite esa pulsación si el resultado tarda en aparecer.
+Tras la primera E y el cierre de la recompensa, el reproductor pulsa **H** y busca **Raid Key** en la cuadrícula visible de **Inventory**. No escribe en el buscador ni desplaza la lista. Si no ve la llave, omite el segundo cofre. Si la reconoce, cierra el inventario con H, mantiene **A** durante 0,25 segundos y pulsa **E** una sola vez aunque el aviso esté tapado. Si ya está abierto el panel final o si la primera recompensa tarda más de 15 segundos en aparecer, se omite el intento de gastar la llave.
+
+Con el panel **Raid Completed** abierto, la aplicación hace un clic en una zona libre, abre **Champions** con **C**, vuelve al equipo RAID y cierra el menú. En bucle, comprueba de nuevo el panel y elige **Retry** entre **Return** y **Next Tier**. También puedes pulsar F9 desde ese panel después de abrir los cofres a mano.
 
 ### Reintentos y límites
 

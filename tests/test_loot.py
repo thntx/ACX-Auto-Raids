@@ -11,6 +11,7 @@ from PIL import Image, ImageDraw
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 import labels
 import recovery
+from playback import Playback
 from recovery import RaidRecovery, Stop
 from victories import Victories
 from zones import ClearGate
@@ -55,10 +56,26 @@ class Teams(unittest.TestCase):
 
 
 class Loot(unittest.TestCase):
-    def simulate(self,*,enabled=True,key=True,opened=True,prompt=True,modal=False,
+    def test_first_e_needs_no_frame(self):
+        for slot in (1,4):
+            sent=[]
+            p=SimpleNamespace(index=4,routes=3,rect=None,held=[],button=lambda k,d:sent.append((k,d)),
+                              screen=SimpleNamespace(check_focus=lambda rect:None))
+            p.raid=RaidRecovery(p,True)
+            p.raid.slot=slot
+            if slot==1:
+                with self.assertRaises(Stop):Playback.event(p,[0,'KP',18])
+                self.assertFalse(sent)
+            else:
+                Playback.event(p,[0,'KP',18])
+                Playback.event(p,[104915,'KR',18])
+                self.assertEqual(sent,[(18,True),(18,False)])
+                self.assertIsNotNone(p.raid.first_attempt_at)
+
+    def simulate(self,*,enabled=True,key=True,attempt=True,late=False,manual=False,modal=False,
                  same=False,ambiguous=False,cancel=False):
         now=0.
-        state='reward'
+        state='result' if manual else 'reward'
         log=[]
         held=[]
         def wait(seconds):
@@ -76,7 +93,10 @@ class Loot(unittest.TestCase):
             self.assertFalse(held)
             log.append(state)
             self.assertIn(state,('reward','result','second','extra'))
-            state='world'
+            if state=='result':
+                self.assertEqual(pt,(10,10))  # never close the panel via X
+            else:
+                state='world'
             return True
         def button(k,down):
             nonlocal state
@@ -89,7 +109,7 @@ class Loot(unittest.TestCase):
             if k==35:state='items' if state=='world' else 'world'
             if k==30:
                 self.assertEqual(state,'world')
-                state='near'
+                state='result' if modal=='during_move' else 'near'
             if k==18:
                 self.assertEqual(state,'near')
                 state='extra' if modal=='extra' else 'result' if modal else 'second'
@@ -102,9 +122,9 @@ class Loot(unittest.TestCase):
         r.configure(5 if same else 2,5,enabled)
         r.slot=5
         r.restore_pending=True
-        r.first_opened=opened
+        r.first_attempt_at=(-60 if late else 0) if attempt else None
         def equip(slot):
-            self.assertIn(state,('world','near'))
+            self.assertIn(state,('world','near','result'))
             log.append(('team',slot))
             r.slot=slot
             r.restore_pending=False
@@ -117,13 +137,12 @@ class Loot(unittest.TestCase):
             if not ambiguous and panel(im):return key
         with patch.multiple(recovery,time=SimpleNamespace(monotonic=lambda:now),
                 read_inventory=items,inventory_panel=panel,reward_prompt=rewards,
-                reward_space=lambda im:('Reward',10,10) if rewards(im) else None,
+                reward_space=lambda im:('Reward',10,10) if rewards(im) or im.kind=='result' else None,
                 retry_button=win,confirm_retry=lambda im:None,team_panel=lambda im:False,
                 team_tab=lambda im:False,read_hud=lambda im,**kw:None,
                 result_choice=lambda im,reason:win(im,reason) if im.kind=='result' else None,
                 key_results_close=lambda im:('Close',99,15) if im.kind=='extra' else None,
-                dismiss_results=lambda im,reason:('Close',99,15) if im.kind=='result' else None,
-                open_chest=lambda im,second=False:second and prompt and im.kind=='near'):
+                dismiss_results=lambda im,reason:('Close',99,15) if im.kind=='result' else None):
             if cancel:
                 with self.assertRaises(Stop):r.loot_result(True)
                 self.assertFalse(held)
@@ -133,12 +152,13 @@ class Loot(unittest.TestCase):
             if r.key_attempted:r.try_key_chest()
             r.restore_combat()
             r.restore_combat()
-        expected=['reward']
-        if enabled and opened:
+        expected=['result' if manual else 'reward']
+        if enabled and attempt and not (manual or late):
             expected.extend([35,35])
             if key and not ambiguous:
                 expected.append(30)
-                if prompt:expected.extend([18,'extra' if modal=='extra' else 'result' if modal else 'second'])
+                if modal!='during_move':
+                    expected.extend([18,'extra' if modal=='extra' else 'result' if modal else 'second'])
         if not same:expected.append(('team',2))
         self.assertEqual(log,expected)
         self.assertEqual(r.victories.status()[0],1)
@@ -153,8 +173,10 @@ class Loot(unittest.TestCase):
     def test_skip(self):
         self.simulate(key=False)
         self.simulate(enabled=False)
-        self.simulate(opened=False)
-        self.simulate(prompt=False)
+        self.simulate(attempt=False)
+        self.simulate(late=True)
+        self.simulate(manual=True)
+        self.simulate(modal='during_move')
         self.simulate(ambiguous=True)
     def test_stop_releases_a(self):
         self.simulate(cancel=True)
