@@ -288,12 +288,16 @@ class RaidRecovery:
         diag.event("key.open_attempt",team=self.slot,confirmed=ready)
         self.tap(18)  # E, never repeat a paid action
         p.show('Key Chest · comprobando el resultado antes de volver a RAID…')
+        # The first chest's small Retry banner can persist during the
+        # second opening animation. Prefer a new reward or the final panel.
+        banner_after=time.monotonic()-p.delay+5
         p.wait_until(time.monotonic()-p.delay+.85)
         def after(im):
             if result_choice(im,'completed'):return ('Results',0,0)
             if reward_prompt(im):return ('Reward',0,0)
             if key_results_close(im):return ('Key results',0,0)
-            if retry_button(im,'completed'):return ('Retry',0,0)
+            if time.monotonic()-p.delay>=banner_after and retry_button(im,'completed'):
+                return ('Retry',0,0)
         state=self.find(after,'la recompensa o el resultado del segundo cofre',15,stable=.3,optional=True)
         diag.event('key.outcome',result=state[0] if state else 'pending')
         if state and state[0]=='Key results':

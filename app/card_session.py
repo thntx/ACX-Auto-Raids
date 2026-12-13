@@ -343,6 +343,7 @@ class CardSession:
         mode='scan';prev=None;missing=0;rearm=0
         pending=None
         attempts=0
+        notified=False
         integrated=bool(during and getattr(self,'raid',None))
         def clock():return time.monotonic()-getattr(self,'delay',0)
         phase_start=clock()
@@ -394,7 +395,10 @@ class CardSession:
                     if attempts>=3 or now-since>12:
                         if now-clicked_at<4:continue
                         if getattr(self,'raid',None) and self.loop:
-                            self.show('La oferta sigue abierta. Elige la carta en Roblox para continuar.')
+                            if not notified:
+                                diag.image_event(frame,'cards.unconfirmed',attempts=attempts,level='warning')
+                                self.show('La oferta sigue abierta. Elige la carta en Roblox para continuar.')
+                                notified=True
                             continue
                         raise Stop('La oferta sigue abierta. No se confirmó la elección en Roblox.')
                     again=inspect_cards(frame,self.count,self.order,boxes,recover=integrated)
@@ -405,8 +409,13 @@ class CardSession:
                         prev=again
                         continue
                     pt=card_point(again,boxes,attempts)
+                    if attempts==2 and hasattr(screen,'click_card'):
+                        # The centre and description did not respond. Try
+                        # the artwork inside the same verified card.
+                        l,r,b=boxes[again['chosen']]
+                        pt=((l+r)//2,round(b-.94*(r-l)))
                     self.show('La carta sigue visible. Reintentando · '+again['cards'][again['chosen']]['name'])
-                    if self.press_card(screen,rect,frame,again,pt,during):
+                    if self.press_card(screen,rect,frame,again,pt,during,attempts):
                         attempts+=1
                         clicked_at=clock()
                         rearm=clicked_at+3
@@ -464,11 +473,14 @@ class CardSession:
                 self.show('Clic enviado · '+card['name']+' · esperando el cierre de la oferta.',result=result)
                 pending=result
                 attempts=1
+                notified=False
                 mode='chosen';since=clicked_at=phase_start=clock();missing=0
                 rearm=clicked_at+3
             prev=None
 
-    def press_card(self,screen,rect,frame,result,pt,during):
+        if self.stop.is_set():raise Stop('Reproducción detenida.')
+
+    def press_card(self,screen,rect,frame,result,pt,during,attempt=0):
         def confirm(new):
             if new.size!=frame.size:return False
             current=inspect_cards(new,self.count,self.order,recover=bool(during and getattr(self,'raid',None)))
@@ -485,6 +497,9 @@ class CardSession:
                     abs(card['width']/result['cards'][i]['width']-1)>.15):return False
             return not during or during()
         diag.image_event(frame,'cards.decision',point=pt,index=result['chosen'],selected=result['cards'][result['chosen']]['name'])
-        clicked=screen.click(rect,frame.size,pt,confirm)
+        if hasattr(screen,'click_card'):
+            clicked=screen.click_card(rect,frame.size,pt,confirm,attempt)
+        else:
+            clicked=screen.click(rect,frame.size,pt,confirm)
         diag.event('cards.click',sent=clicked)
         return clicked

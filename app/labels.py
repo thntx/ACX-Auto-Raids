@@ -152,22 +152,29 @@ def victory_panel(frame):
     The yellow and lime buttons can merge in the yellow mask. Relative to
     Return, the centre of Retry stays fixed even when it grows on hover.
     """
-    w=frame.width
-    for x,y,r,b in bars(frame,'red',(.035,.52,.45,.98),.06,.31):
-        cx,cy=(x+r)/2,(y+b)/2
-        # Reference distances from Return to the centre line and to Retry.
-        scale=(w/2-cx)/848
-        if not (510*scale<r-x<675*scale and 75*scale<b-y<130*scale):continue
+    def match(cx,cy,scale):
         def box(left,top,right,bottom):
             return (round(cx+left*scale),round(cy+top*scale),
                     round(cx+right*scale),round(cy+bottom*scale))
         def filled(left,colour):
             patch=frame.crop(box(left,-18,left+70,18))
             return masks(patch,colour).histogram()[255]>.72*patch.width*patch.height
-        if not (filled(405,'yellow') and filled(810,'yellow') and filled(1090,'green')):continue
-        if not matches(frame,box(-289,-1320,238,-1220),{'raidcompleted'}):continue
-        if not matches(frame,box(503,-37,676,45),{'retry'}):continue
+        if not (filled(405,'yellow') and filled(810,'yellow') and filled(1090,'green')):return None
+        if not matches(frame,box(-289,-1320,238,-1220),{'raidcompleted'}):return None
+        if not matches(frame,box(503,-37,676,45),{'retry'}):return None
         return ('Retry',round(cx+640*scale),round(cy))
+
+    for x,y,r,b in bars(frame,'red',(.035,.52,.45,.98),.06,.31):
+        cx,cy=(x+r)/2,(y+b)/2
+        # The panel may be offset within the client. Measure Return itself
+        # first. Keep the centre-based estimate for a zoomed Return button.
+        measured=(r-x)/590
+        centred=(frame.width/2-cx)/848
+        if not (4.4<(r-x)/(b-y)<8.1 and .78<measured/centred<1.28):continue
+        choice=match(cx,cy,measured)
+        if not choice and abs(measured-centred)*1320>=1:
+            choice=match(cx,cy,centred)
+        if choice:return choice
     return None
 
 def result_choice(frame,reason):

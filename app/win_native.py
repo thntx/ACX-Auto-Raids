@@ -78,6 +78,20 @@ class Payload(C.Union):
 class Input(C.Structure):
     _fields_=[('kind',W.DWORD),('payload',Payload)]
 
+u.WindowFromPoint.argtypes=[W.POINT]
+u.WindowFromPoint.restype=W.HWND
+u.IsChild.argtypes=[W.HWND,W.HWND]
+
+def game_under_pointer(hwnd,point):
+    target=u.WindowFromPoint(W.POINT(*point))
+    return bool(target and (target==hwnd or u.IsChild(hwnd,target)))
+
+def move_pointer(dx,dy):
+    """Normalised absolute mouse motion over the entire Windows desktop."""
+    data=Input(0,Payload(mouse=Mouse(x=dx,y=dy,flags=0x8000|0x4000|0x0001)))
+    if u.SendInput(1,C.byref(data),C.sizeof(data))!=1:
+        raise OSError('Windows no aceptó el movimiento del cursor.')
+
 arrows={103:72,105:75,106:77,108:80}
 buttons={272:2,273:8,274:32}
 def send(code,down):

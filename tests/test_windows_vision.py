@@ -20,7 +20,8 @@ class WindowsVision(unittest.TestCase):
     def setUp(self):
         self.window=dict(Address=3,X=-1200,Y=22,Width=960,Height=540)
         self.native=SimpleNamespace(u=Mock(),active_window=lambda:self.window,
-            cursor=Mock(),send=Mock(),physical_pixels=Mock(return_value=4),restore_pixels=Mock())
+            cursor=Mock(),send=Mock(),move_pointer=Mock(),game_under_pointer=Mock(return_value=True),
+            physical_pixels=Mock(return_value=4),restore_pixels=Mock())
         self.native.u.GetSystemMetrics.side_effect={76:-1920,77:0,78:3840,79:1080}.__getitem__
         spec=importlib.util.spec_from_file_location('test_capture',APP/'win_capture.py')
         self.cap=importlib.util.module_from_spec(spec)
@@ -64,6 +65,45 @@ class WindowsVision(unittest.TestCase):
         with patch.object(self.cap.ImageGrab,'grab',side_effect=changed):
             with self.assertRaises(Stop):self.desktop.frame(self.rect)
         self.native.send.assert_not_called()
+
+    def test_motion_spans_all_displays(self):
+        for origin in [(-1920,0),(0,0),(0,-1080)]:
+            for x,y in [(0,0),(3839,1079),(1163,504),(3136,685)]:
+                pt=(x+origin[0],y+origin[1])
+                a,b=self.cap.normalised_point(pt,origin,(3840,1080))
+                self.assertEqual((a*3840//65536,b*1080//65536),(x,y))
+        with self.assertRaises(Stop):
+            self.cap.normalised_point((-1921,0),(-1920,0),(3840,1080))
+
+    def test_card_retries_and_target_check(self):
+        point=(410,250)
+        screenpoint=(self.rect[1]+point[0],self.rect[2]+point[1])
+        self.native.cursor.return_value=screenpoint
+        self.desktop.frame=Mock(return_value=self.game)
+        def click(attempt):
+            return self.desktop.click_card(self.rect,self.game.size,point,lambda im:True,attempt)
+        with patch('card_session.V',lambda sig,values:values):
+            self.assertTrue(click(0))
+            self.native.u.SetCursorPos.assert_called_once_with(*screenpoint)
+            self.native.move_pointer.assert_not_called()
+            self.assertTrue(click(1))
+            self.native.move_pointer.assert_called_once_with(
+                *self.cap.normalised_point(screenpoint,self.desktop.origin,self.desktop.size))
+            self.native.game_under_pointer.assert_called_with(self.rect[0],screenpoint)
+            self.assertEqual([c.args for c in self.native.send.call_args_list],[(272,True),(272,False)]*2)
+            self.native.send.reset_mock()
+            self.native.game_under_pointer.return_value=False
+            with self.assertRaisesRegex(Stop,'cubre la carta'):click(2)
+            self.assertIsNone(self.desktop.card_attempt)
+            self.native.send.assert_not_called()
+            self.assertFalse(self.desktop.pressed)
+
+    def test_changed_offer_cancels_retry(self):
+        self.desktop.frame=Mock(return_value=self.game)
+        with patch('card_session.V',lambda sig,values:values):
+            self.assertFalse(self.desktop.click_card(self.rect,self.game.size,(400,230),lambda im:False,1))
+        self.native.send.assert_not_called()
+        self.assertIsNone(self.desktop.card_attempt)
 
     def test_preview_has_no_input(self):
         rows=dict(chosen=1,cards=[dict(name='Second Wind',width=100,x=310,y=268),

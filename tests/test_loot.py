@@ -76,6 +76,7 @@ class Loot(unittest.TestCase):
                  same=False,ambiguous=False,cancel=False):
         now=0.
         state='result' if manual else 'reward'
+        second_at=None
         log=[]
         held=[]
         def wait(seconds):
@@ -86,6 +87,8 @@ class Loot(unittest.TestCase):
         stop=threading.Event()
         stop.wait=wait
         def frame(rect):
+            nonlocal state
+            if state=='stale' and now-second_at>=3.2:state='result'
             return SimpleNamespace(kind=state,size=(927,1048))
         def click(rect,size,pt,verify):
             nonlocal state
@@ -99,7 +102,7 @@ class Loot(unittest.TestCase):
                 state='world'
             return True
         def button(k,down):
-            nonlocal state
+            nonlocal state,second_at
             if not down:
                 held.remove(k)
                 return
@@ -112,7 +115,9 @@ class Loot(unittest.TestCase):
                 state='result' if modal=='during_move' else 'near'
             if k==18:
                 self.assertEqual(state,'near')
+                second_at=now
                 state='extra' if modal=='extra' else 'result' if modal else 'second'
+                if modal=='stale':state='stale'
         def checkpoint():
             if stop.is_set():raise Stop('Cancelled')
         p=SimpleNamespace(loop=True,stop=stop,delay=0,paused=threading.Event(),rect=None,
@@ -131,7 +136,7 @@ class Loot(unittest.TestCase):
         r.equip=equip
         def rewards(im):return im.kind in ('reward','second')
         def win(im,reason):
-            if reason=='completed' and im.kind in ('world','near','result'):return ('Retry',25,24)
+            if reason=='completed' and im.kind in ('world','near','result','stale'):return ('Retry',25,24)
         def panel(im):return (1,1,512) if im.kind=='items' else None
         def items(im):
             if not ambiguous and panel(im):return key
@@ -168,6 +173,7 @@ class Loot(unittest.TestCase):
     def test_only_one_paid_action(self):
         self.simulate()
         self.simulate(modal=True)
+        self.simulate(modal='stale')
         self.simulate(modal='extra')
         self.simulate(same=True)
     def test_skip(self):

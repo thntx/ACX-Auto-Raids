@@ -10,6 +10,10 @@ En la [página de versiones](https://github.com/thntx/ACX-Auto-Raids/releases/la
 
 El ejecutable es experimental. La prueba automática comprueba la interfaz, el proyecto Curse y la lectura de «Raid Completed». La partida real en Windows aún está pendiente de prueba.
 
+### Si las cartas siguen abiertas en Windows
+
+El reproductor vuelve a leer las cartas antes de cada intento. Si la misma elección sigue en pantalla tras el primer clic, los dos reintentos usan movimiento de ratón en todo el escritorio virtual y prueban otras zonas de esa misma carta. Si detecta otra ventana sobre el punto elegido, se detiene. Tras tres clics sin confirmación puedes seleccionar la carta manualmente mientras se muestra el aviso. El registro distingue el envío del clic del cierre de la oferta.
+
 ### Comprobar la captura de Windows
 
 Si el cursor no se mueve durante la primera elección, detén la reproducción con **F9**. Pulsa **Comprobar pantalla** junto a **Mejor buff** y luego **Comprobar**. Vuelve a Roblox en los siguientes 30 segundos, con las cartas visibles. Espera unos segundos y vuelve a la aplicación. La prueba muestra una vista previa del área del juego, el tamaño capturado y los títulos que puede reconocer. No envía controles ni guarda imágenes en disco.

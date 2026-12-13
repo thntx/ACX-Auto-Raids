@@ -44,6 +44,20 @@ class Results(unittest.TestCase):
         self.assertIsNone(labels.result_choice(im,'completed'))
         self.assertIsNone(labels.timeout_choice(im))
 
+    def test_result_panel_offset_in_window(self):
+        # The left control can be a few percent nearer the window centre.
+        # The heading must still be found relative to the measured bar.
+        for shift in (-28,16,30):
+            image=Image.new('RGB',(1853,1048),'#102033')
+            image.paste(panel(),(67+shift,86))
+            hit=labels.retry_button(image,'completed')
+            self.assertIsNotNone(hit)
+            self.assertAlmostEqual(hit[1],67+shift+756,delta=2)
+            self.assertAlmostEqual(hit[2],820,delta=2)
+            self.assertIsNone(labels.timeout_choice(image))
+            self.assertIsNone(labels.dismiss_results(image,'completed'))
+            self.resume(image)
+
     def test_only_middle_button(self):
         image=panel()
         for size in [(1720,910),(860,455)]:

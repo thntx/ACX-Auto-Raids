@@ -5,7 +5,19 @@ import io
 import time
 from PIL import Image,ImageGrab
 from card_session import CardSession,Desktop,Stop,same_row
-from win_native import u,active_window,cursor,send,physical_pixels,restore_pixels
+from win_native import (u,active_window,cursor,send,physical_pixels,restore_pixels,
+                        move_pointer,game_under_pointer)
+
+
+def normalised_point(point,origin,size):
+    """Map a physical screen pixel to the centre of its virtual desktop interval."""
+    result=[]
+    for value,offset,span in zip(point,origin,size):
+        local=value-offset
+        if not 0<=local<span:raise Stop('El punto queda fuera del escritorio.')
+        result.append(((2*local+1)*32768)//span)
+    return tuple(result)
+
 
 class WindowsDesktop(Desktop):
     def __init__(self,stop):
@@ -18,6 +30,7 @@ class WindowsDesktop(Desktop):
         self.previous_dpi=None
         self.layered=True
         self.next_retry=0
+        self.card_attempt=None
     def open(self,**kwargs):
         self.previous_dpi=physical_pixels()
         diag.event("capture.open",platform="windows",physical=bool(self.previous_dpi))
@@ -72,6 +85,15 @@ class WindowsDesktop(Desktop):
             self.stop.wait(.12)
             self.check()
 
+    def click_card(self,rect,frame_size,pt,verify,attempt):
+        # Only the two retries of an unchanged offer use absolute motion.
+        # Other actions and the first attempt retain their usual delivery.
+        self.card_attempt=attempt
+        try:
+            return self.click(rect,frame_size,pt,verify)
+        finally:
+            self.card_attempt=None
+
     def track(self,method):
         if method=='GetPosition':return cursor()
         raise ValueError(method)
@@ -83,13 +105,23 @@ class WindowsDesktop(Desktop):
             if not current:raise Stop('Roblox perdió el foco.')
             _,l,t,w,h=current
             if not (l<=x<l+w and t<=y<t+h):raise Stop('Punto fuera de Roblox.')
-            if not u.SetCursorPos(x,y):raise Stop('No se pudo mover el puntero.')
+            if self.card_attempt:
+                move_pointer(*normalised_point((x,y),self.origin,self.size))
+            elif not u.SetCursorPos(x,y):raise Stop('No se pudo mover el puntero.')
             return
         if method not in ('NotifyKeyboardKeycode','NotifyPointerButton'):raise ValueError(method)
         code,down=params[-2:]
         if down:
             self.check()
-            if not self.active():raise Stop('Roblox perdió el foco.')
+            active=self.active()
+            if not active:raise Stop('Roblox perdió el foco.')
+            if code==272 and self.card_attempt is not None:
+                point=cursor()
+                target=game_under_pointer(active[0],point)
+                diag.event('cards.pointer',attempt=self.card_attempt+1,on_game=target,
+                           motion='absolute' if self.card_attempt else 'position')
+                if not target:
+                    raise Stop('Otra ventana cubre la carta. Despeja Roblox y pulsa F9 para reanudar.')
             send(code,True)
             self.pressed.add(code)
         elif code in self.pressed:
