@@ -339,7 +339,7 @@ class CardSession:
             diag.end(cancelled=self.stop.is_set())
             self.show(reason,done=True)
 
-    def monitor(self,screen,rect,*,during=None,advance=True,expected=None):
+    def monitor(self,screen,rect,*,during=None,advance=True,expected=None,passed=None):
         mode='scan';prev=None;missing=0;rearm=0
         pending=None
         attempts=0
@@ -371,10 +371,12 @@ class CardSession:
                 elif saw_cards:issue='Se ven las cartas pero no se leen los títulos'
                 else:issue='No se localizan las cartas'
                 raise Stop(f'{issue} en 35 s · {frame.width} × {frame.height}.')
-            if integrated and not advance and self.count==2 and mode=='scan' and not boxes:
+            if integrated and not advance and mode=='scan' and not boxes:
                 # The user may already have picked the card while resuming.
-                from labels import finished_stage
-                if finished_stage(frame):return
+                if passed and passed(frame):return
+                if self.count==2:
+                    from labels import finished_stage
+                    if finished_stage(frame):return
             # A manual selection or a missed animation can leave the advance
             # button on screen without ever passing through "chosen".
             if integrated and advance and expected and mode=='scan' and not boxes:

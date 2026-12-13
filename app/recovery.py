@@ -394,7 +394,7 @@ class RaidRecovery:
             if reading and reading[2]>0:
                 room,total,_=reading
                 if boss:good=(room,total)==(1,1)
-                elif holiday and not retry:good=total>1 and room in (1,5)
+                elif holiday and not retry:good=(room,total) in ((5,9),(1,5))
                 else:good=room==1 and total>1
             if good and retry:
                 good=not (timeout_choice(frame) or confirm_retry(frame) or retry_button(frame,'completed'))

@@ -63,3 +63,115 @@ class Holiday(unittest.TestCase):
                 playback.Playback.wait_clear(player,'point',[2,limit])
             self.assertAlmostEqual(clock[0],12 if limit else 16.15,delta=.2)
             self.assertAlmostEqual(player.delay,clock[0])
+
+
+class HolidayResume(unittest.TestCase):
+    def simulate(self,hud,*,offer=False,button=False,delay=0,miss=False,manual=False):
+        """Drive F9 through the first attempted movement, with a fake screen and clock."""
+        import card_session,recovery
+        from buffs import NAMES
+        def part(key,cards):
+            return dict(events=[[0,'KP',key],[1000,'KR',key]],duration=1000,cards=cards)
+        empty=dict(events=[],duration=0,cards=False)
+        msg=dict(mode='holiday',theme='holiday',order=NAMES,token='test',structured=True,
+                 parts=[part(17,True),part(30,True),part(32,False),empty,empty])
+        p=playback.Playback(msg,Mock())
+        now=0.
+        def wait(t):
+            nonlocal now
+            now+=t
+            if now>50:raise AssertionError('No timeout')
+        p.stop.wait=wait
+        clock=SimpleNamespace(monotonic=lambda:now)
+        actions=[]
+        def frame():
+            return SimpleNamespace(hud=hud,offer=offer,button=button and now>=delay,size=(960,640))
+        def click(rect,size,point,verify):
+            nonlocal hud
+            self.assertTrue(verify(frame()))
+            self.assertFalse(verify(SimpleNamespace(hud=None,offer=False,button=False)))
+            actions.append('click')
+            if not miss or actions.count('click')>1:hud=(1,1,1)
+            return True
+        def choose(*args,**kwargs):
+            nonlocal hud,offer,button
+            self.assertTrue(offer and not kwargs['advance'])
+            actions.append('manual' if manual else 'card')
+            offer=False
+            if hud and hud[:2] in ((4,9),(4,4)):hud=(5,9,10)
+            else:button=True
+            if manual:playback.CardSession.monitor(p,*args,**kwargs)
+        def move(e):
+            actions.append(('move',p.index,e[2],hud))
+            raise playback.Stop('test complete')
+        screen=Mock(size=(960,640),origin=(0,0),frame=lambda _:frame(),click=click)
+        screen.active.return_value=('test',0,0,960,640)
+        p.acquire_screen=Mock(return_value=screen)
+        p.show=Mock()
+        p.monitor=choose
+        p.event=move
+        p.raid.result_at=Mock(return_value=None)
+        read=lambda im,**kwargs:im.hud
+        def advance(im,expected,attempt=0):
+            if im.button and expected=='Fight Boss':return ('Fight Boss',480,100)
+        boxes=lambda im,n:im.offer
+        with patch.multiple(playback,time=clock,read_hud=read,transition=advance,bounds=boxes),\
+                patch.multiple(card_session,time=clock,bounds=boxes),patch.multiple(recovery,
+                            time=clock,read_hud=read,advance_button=advance,timeout_choice=lambda _:None,
+                            confirm_retry=lambda _:None,retry_button=lambda *_:None):
+            p.run()
+        return actions,p.show.call_args.args[0]
+
+    def test_before_boss_never_replays_previous_movements(self):
+        for hud in ((9,9,0),(5,5,0),None):
+            with self.subTest(hud=hud):
+                actions,_=self.simulate(hud,button=True,delay=2)
+                self.assertEqual(actions,['click',('move',2,32,(1,1,1))])
+        actions,_=self.simulate((9,9,0),button=True,miss=True)
+        self.assertEqual(actions,['click','click',('move',2,32,(1,1,1))])
+
+    def test_start_with_either_offer(self):
+        for hud in ((4,4,0),(4,9,0)):
+            actions,_=self.simulate(hud,offer=True)
+            self.assertEqual(actions,['card',('move',1,30,(5,9,10))])
+        for hud in ((9,9,0),(5,5,0),None):
+            actions,_=self.simulate(hud,offer=True)
+            self.assertEqual(actions,['card','click',('move',2,32,(1,1,1))])
+
+    def test_live_room_and_boss(self):
+        for hud,i,key in [((1,9,8),0,17),((1,4,8),0,17),((1,5,8),1,30),
+                          ((5,9,8),1,30),((1,1,1),2,32)]:
+            self.assertEqual(self.simulate(hud)[0],[('move',i,key,hud)])
+
+    def test_manual_choice_between_detection_and_selection(self):
+        actions,_=self.simulate((4,9,0),offer=True,manual=True)
+        self.assertEqual(actions,['manual',('move',1,30,(5,9,10))])
+        actions,_=self.simulate((9,9,0),offer=True,manual=True)
+        self.assertEqual(actions,['manual','click',('move',2,32,(1,1,1))])
+
+    def test_no_blind_walk_or_click(self):
+        for hud in (None,(9,9,0),(4,9,0),(1,3,7)):
+            actions,reason=self.simulate(hud)
+            self.assertEqual(actions,[])
+            self.assertIn('No se pudo verificar',reason)
+        actions,reason=self.simulate((6,9,3))
+        self.assertEqual(actions,[])
+        self.assertIn('sala 5',reason)
+
+    def test_only_complete_room_boundaries_can_cut_a_route(self):
+        from copy import deepcopy
+        part=dict(events=[[0,'KP',17],[20,'KR',17],[20,'KP',32],[45,'KR',32],
+                          [45,'KP',30],[60,'KR',30]],duration=65,cards=True,finalClear=True,
+                  points=[10,20,45],zones=True,pointRules={'10':[5,2],'20':[5,0],'45':[6,0]})
+        before=deepcopy(part)
+        rest=playback.holiday_part(part,6)
+        self.assertEqual(rest['events'],[[0,'KP',32],[25,'KR',32],[25,'KP',30],[40,'KR',30]])
+        self.assertEqual((rest['points'],rest['duration'],rest['pointRules']),([25],45,{'25':[6,0]}))
+        last=playback.holiday_part(part,7)
+        self.assertTrue(last['finalClear'])
+        self.assertFalse(last['zones'])
+        self.assertEqual(last['duration'],20)
+        self.assertEqual(part,before)
+        self.assertIs(playback.holiday_part(part,5),part)
+        for rules in ({'10':[5,0]},{'10':[5,2]},{'20':[5,0],'45':[5,0]}):
+            with self.assertRaises(playback.Stop):playback.holiday_part(dict(part,pointRules=rules),6)

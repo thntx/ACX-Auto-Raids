@@ -72,6 +72,14 @@ Tras la primera E y el cierre de la recompensa, el reproductor pulsa **H** y bus
 
 Con el panel **Raid Completed** abierto, la aplicación hace un clic en una zona libre, abre **Champions** con **C**, vuelve al equipo RAID y cierra el menú. En bucle, comprueba de nuevo el panel y elige **Retry** entre **Return** y **Next Tier**. También puedes pulsar F9 desde ese panel después de abrir los cofres a mano.
 
+### Retomar Holiday con F9
+
+Con **Mejor buff** activo, puedes pulsar **F9** con las tres cartas abiertas, al entrar en la sala 5 o delante de **Fight Boss**. El reproductor comprueba dos veces la pantalla antes de avanzar. Si ya no quedan enemigos en la sala 4 o 9, espera la elección de cartas o el cambio de pantalla. Después de pulsar **Fight Boss**, espera a ver al jefe vivo en **1/1** antes de iniciar su recorrido.
+
+Para retomar desde otra sala intermedia, en **Puntos de espera** asigna al final de la sala anterior un único punto con su número y **0 enemigos**, entre dos movimientos. Por ejemplo, para empezar en la sala 6 marca el final de la 5. Las paradas con enemigos restantes sirven para esperar dentro de la sala. Si falta una referencia clara, se detiene y te indica qué punto revisar. El contador identifica la sala, pero no la posición del personaje dentro de ella.
+
+La reanudación solo afecta a la primera vuelta. Después de **Retry** se usa el recorrido completo.
+
 ### Puntos de espera en Holiday
 
 En **Puntos de espera → Solo en puntos** puedes elegir la sala de cada parada y el número máximo de enemigos para seguir. El valor 0 espera a que se vacíe la sala. Los valores positivos sirven para una parada intermedia antes de avanzar hacia otro grupo. Se necesitan dos lecturas seguidas dentro del límite o dos lecturas de una sala posterior. En el segundo tramo se reconoce tanto el contador continuo de nueve salas como la numeración local de cinco salas.

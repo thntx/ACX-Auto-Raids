@@ -8,7 +8,7 @@ from geometry import is_game, valid_rect, project
 from recovery import RaidRecovery, TimedOut
 from labels import finished_stage, team_panel, confirm_retry
 from zones import watch, PointGate, ClearGate, read_hud
-from buffs import UNKNOWN, bounds, inspect_cards, offer_header
+from buffs import UNKNOWN, bounds, inspect_cards, offer_header, transition
 from card_session import Desktop, CardSession, Stop, V, RD
 
 MOUSE={name:code for code,name in BUTTONS.items()}
@@ -97,6 +97,34 @@ def timeline(events,marks):
             pos+=1
         yield event
     for t in marks[pos:]:yield (t,'ZONE')
+
+
+def holiday_part(part,room):
+    """Build a one-lap suffix from an explicit room boundary, never from elapsed time."""
+    if not part['events']:
+        raise Stop('Holiday · falta grabar el recorrido de la sala %d.'%room)
+    if room in (1,5):return part
+    rules=part.get('pointRules',{})
+    cuts=[t for t in part.get('points') or [] if rules.get(str(t))==[room-1,0]]
+    if len(cuts)!=1:
+        raise Stop('Holiday · para retomar la sala %d, marca una sola espera de la sala %d con 0 enemigos.'%(room,room-1))
+    cut=cuts[0]
+    stream=timeline(part['events'],[cut])
+    held=0
+    for _,op,*_args in stream:
+        if op=='ZONE':break
+        if op in ('KP','P'):held+=1
+        elif op in ('KR','R'):held-=1
+    if held:
+        raise Stop('Holiday · coloca la espera de la sala %d entre dos movimientos.'%(room-1))
+    events=[[t-cut,*action] for t,*action in stream]
+    if not events:raise Stop('Holiday · no hay movimientos después de la sala %d.'%(room-1))
+    marks=[t-cut for t in part['points'] if t>cut]
+    result=dict(part,events=events,duration=part['duration']-cut,points=marks or None,zones=bool(marks))
+    result.pop('pointRules')
+    if marks:
+        result['pointRules']={str(int(t)-cut):v for t,v in rules.items() if int(t)>cut}
+    return result
 
 
 def chest_span(events):
@@ -218,6 +246,11 @@ class Playback(CardSession):
                     if ready and self.parts[ready[0]-1]['cards']:self.pending_stage=ready[0]
                     elif not ready and self.offer_on_screen(frame):
                         self.pending_offer=True
+                elif self.count==3 and any(p['cards'] for p in self.parts[:self.routes]):
+                    # Resolve Holiday inside play() so a timeout during the
+                    # initial card or boss check uses normal retry handling.
+                    if result:raise Stop('La raid ya terminó. Activa Bucle para reintentar.')
+                    self.pending_stage='holiday'
                 if not result:
                     self.raid.victories.new_raid()
             if self.raid and self.loop:self.screen.observer=self.raid.observe
@@ -397,6 +430,55 @@ class Playback(CardSession):
             found=finished_stage(im)
             if found:return (found[0],*found[1][1:])
         return self.raid.find(stage,'la etapa completada después de las cartas',12)[0]
+
+    def resume_holiday(self):
+        """The first offer loads room five directly. Only the last leads to Fight Boss."""
+        self.show('Holiday · comprobando sala, cartas y acceso al jefe…')
+        chosen=False
+        def locate(frame):
+            hud=read_hud(frame,allow_partial=True)
+            if bounds(frame,3):
+                if chosen:return None
+                return ('cards',0,0)
+            if not hud or hud[:2] in ((9,9),(5,5)):
+                button=transition(frame,'Fight Boss')
+                if button:return button
+            if not hud:return None
+            room,total,n=hud
+            if total==1:
+                if self.raid.live_boss(frame):return ('boss',0,0)
+                return None
+            if total not in (4,5,9) or not 1<=room<=total or n is None:return None
+            if total==5:room+=4
+            if chosen and (room!=5 or n==0):return None
+            if n==0:
+                # The overlay may lag behind the last enemy. Never take a
+                # cleared 4/9 or 9/9 as permission to start walking again.
+                if room in (4,9):return None
+                room+=1
+            return (room,0,0)
+        def active():
+            self.checkpoint()
+            return True
+        while True:
+            target=self.raid.find(locate,'la sala, las cartas o Fight Boss de Holiday',35,
+                                  press=lambda hit:hit[0]=='Fight Boss',stable=.1)[0]
+            diag.event('holiday.resume',target=target,after_cards=chosen)
+            if target=='cards':
+                chosen=True
+                # If a manual choice wins the race, locate can recognise
+                # the next screen. find still verifies it before any action.
+                self.monitor(self.screen,self.rect,during=active,advance=False,passed=locate)
+                self.show('Holiday · esperando la sala 5 o Fight Boss…')
+                continue
+            if target=='Fight Boss':
+                self.raid.wait_start(boss=True,holiday=True)
+                return self.routes,None
+            if target=='boss':return self.routes,None
+            index=int(target>=5)
+            part=holiday_part(self.parts[index],target)
+            self.show('Holiday · retomando desde la sala %d.'%target)
+            return index,part
 
     def wait_clear(self,kind,point=None):
         """Only optional mid-room pauses may expire. Final clearance always needs evidence."""
@@ -607,6 +689,7 @@ class Playback(CardSession):
             diag.event('lap.begin',pending_stage=self.pending_stage,offer=self.pending_offer)
             self.delay=0
             start=0
+            resumed=None
             if self.lap==1 and self.pending_offer:
                 self.pending_stage=self.resume_offer()
             if self.lap==1 and self.pending_stage=='chest':
@@ -615,6 +698,8 @@ class Playback(CardSession):
                 start=self.routes+1
             elif self.lap==1 and self.pending_stage=='boss':
                 start=self.routes
+            elif self.lap==1 and self.pending_stage=='holiday':
+                start,resumed=self.resume_holiday()
             elif self.lap==1 and self.pending_stage:
                 start=self.pending_stage
                 self.index=start-1
@@ -622,6 +707,7 @@ class Playback(CardSession):
             lap_start=time.monotonic()-self.delay
             base=lap_start
             for self.index,part in enumerate(self.parts[start:],start):
+                if self.index==start and resumed is not None:part=resumed
                 diag.stage(self.lap,self.index)
                 events=part['events']
                 diag.event('stage.begin',duration_us=part['duration'],actions=len(events),
