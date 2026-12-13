@@ -125,7 +125,22 @@ class Results(unittest.TestCase):
     def test_resume_victory_over_champions(self):
         self.resume(panel())
 
-    def resume(self,image,small=False):
+    def test_retry_teams_if_tab_still_visible(self):
+        self.resume(panel(),miss_first=True)
+
+    def test_team_row_must_have_all_five_positions(self):
+        image=Image.new('RGB',(440,440),'black')
+        positions=[92,150,210,270,330]
+        for y in positions:
+            ImageDraw.Draw(image).rectangle((48,y-5,52,y+5),fill=(65,116,132))
+        self.assertEqual(labels._team_rows(image,(220,220,200)),positions)
+        ImageDraw.Draw(image).rectangle((48,260,52,280),fill='black')
+        self.assertIsNone(labels._team_rows(image,(220,220,200)))
+
+    def test_obscured_picker_never_toggles_teams_again(self):
+        self.resume(panel(),unreadable=True)
+
+    def resume(self,image,small=False,miss_first=False,unreadable=False):
         now=0.
         state='results'
         slot=4
@@ -155,7 +170,7 @@ class Results(unittest.TestCase):
                 state='confirm'
             elif state=='champions':
                 actions.append('Teams')
-                state='picker'
+                if not miss_first or actions.count('Teams')>1:state='picker'
             elif state=='picker' and slot==4:
                 actions.append('equip')
                 slot=1
@@ -169,6 +184,7 @@ class Results(unittest.TestCase):
             return True
         def row(im,n):
             if state=='picker':
+                if unreadable:return None
                 if n=='close':return ('Close',30,20)
                 return ('Equipped' if n==slot else 'Equip',22,20)
         def result(im,reason):
@@ -181,7 +197,7 @@ class Results(unittest.TestCase):
         raid=RaidRecovery(p,True)
         raid.configure(1,4,True)
         with patch.multiple(recovery,time=SimpleNamespace(monotonic=lambda:now),
-                team_tab=lambda im:('Teams',20,32) if state=='champions' else None,
+                team_tab=lambda im:('Teams',20,32) if state=='champions' or (unreadable and state=='picker') else None,
                 team_panel=lambda im:state=='picker',team_control=row,
                 retry_button=result,result_choice=(lambda im,why:None) if small else result,
                 reward_prompt=lambda im:False,timeout_choice=lambda im:None,
@@ -192,8 +208,12 @@ class Results(unittest.TestCase):
                 # The reward has already been dismissed on the compact banner.
                 raid.slot=4
                 raid.restore_pending=True
+            if unreadable:
+                with self.assertRaises(recovery.Stop):raid.restart('completed',initial=True)
+                self.assertEqual(actions,['reward','C','Teams'])
+                return
             raid.restart('completed',initial=not small)
-        self.assertEqual(actions,([] if small else ['reward'])+['C','Teams','equip','close picker','C','Retry','Retry Raid'])
+        self.assertEqual(actions,([] if small else ['reward'])+['C']+['Teams']*(1+int(miss_first))+['equip','close picker','C','Retry','Retry Raid'])
         self.assertEqual(state,'loaded')
         self.assertEqual(raid.slot,1)
         self.assertFalse(raid.restore_pending)

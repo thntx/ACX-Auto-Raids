@@ -475,10 +475,24 @@ def _team_rows(frame,measured):
             if red>=82 and green>=125 and blue>=148 and blue-red>28 and blue>=green>red:
                 lines.append(y)
                 break
-    groups=spans(lines,max(1,round(.012*radius)))
-    rows=[(a+b-1)//2 for a,b in groups if .022*radius<=b-a<=.095*radius]
-    if len(rows)!=5 or any(b-a<.14*radius for a,b in zip(rows,rows[1:])):return None
-    return rows
+    def positions(lines):
+        groups=spans(lines,max(1,round(.012*radius)))
+        rows=[(a+b-1)//2 for a,b in groups if .022*radius<=b-a<=.095*radius]
+        if len(rows)==5 and all(b-a>=.14*radius for a,b in zip(rows,rows[1:])):
+            return rows
+    rows=positions(lines)
+    if rows:return rows
+    # In a small window a thin digit can lose its brightest pixels. Check
+    # the number column at two contrasts and require all five rows to agree.
+    alternatives=[]
+    for level in (92,110):
+        found=positions([y for y in range(top,bottom) if any(
+            blue>green>red>=48 and green>=level and blue-red>24 and blue>=121
+            for red,green,blue in (pix[i,y] for i in range(l,r)))])
+        if not found or any(b-a>.52*radius for a,b in zip(found,found[1:])):return None
+        alternatives.append(found)
+    if all(abs(a-b)<=max(1,.018*radius) for a,b in zip(*alternatives)):
+        return alternatives[-1]
 
 def team_control(frame,slot):
     picker=_team_picker(frame)

@@ -1,6 +1,10 @@
 # ACX Auto Raids
 
-**Curse** incluye un recorrido editable. **Marine, Ninja, Holiday y Ants** se añaden con las grabaciones vacías. Al actualizar, se conservan las grabaciones existentes. Puedes crear otra copia desde **Añadir raid**. Las macros normales van en una sección aparte.
+**Curse** incluye un recorrido editable y **Holiday** empieza con una plantilla vacía. Las grabaciones existentes se conservan al actualizar, incluidas las de las raids que están ocultas. **Añadir raid** permite crear otra copia. Las macros normales tienen su propia sección.
+
+En **Ajustes** puedes elegir español, inglés o catalán y un tema claro u oscuro. Por defecto, ACX sigue el idioma y el tema del sistema. Si el idioma no está disponible, utiliza el inglés. El reconocimiento de Roblox sigue leyendo los textos del juego en inglés.
+
+Durante una espera de combate, incluido el jefe, ACX intenta desbloquear el recorrido si el número de enemigos permanece fijo por encima del objetivo durante 10 segundos. Pulsa la última dirección del tramo durante 0,5 segundos. Cada 10 segundos más sin cambios, alterna entre W y S o entre A y D y alarga la pulsación 0,5 segundos. El movimiento se interrumpe al pausar o detener la reproducción. El contador tiene que seguir siendo legible y un cambio de sala o de enemigos reinicia la secuencia. Esta función está siempre activa y respeta los límites de los separadores.
 
 [Descargar la última versión](https://github.com/thntx/ACX-Auto-Raids/releases/latest) · [Historial de versiones](https://github.com/thntx/ACX-Auto-Raids/releases)
 

@@ -52,6 +52,7 @@ class PlayerWindow:
         self.take=self.card_session=self.target=self.player=self.access=None
         self.shortcuts=Keys(lambda:self.player.held.copy() if self.player else ())
         self.shortcuts.configure('off')
+        self.language='en'
         self.updater=Updater(self.send)
     def send(self,**msg):
         if not closing.is_set():self.window.run_js('receive('+json.dumps(msg,ensure_ascii=True)+');')
@@ -59,7 +60,8 @@ class PlayerWindow:
         if self.busy():return
         if save:paths=self.window.create_file_dialog(webview.FileDialog.SAVE,save_filename=Path(name).name)
         else:
-            kinds=('PNG (*.png)',) if png else ('Proyecto (*.json;*.macro)',)
+            title={'es':'Proyecto','ca':'Projecte'}.get(self.language,'Project')
+            kinds=('PNG (*.png)',) if png else (title+' (*.json;*.macro)',)
             paths=self.window.create_file_dialog(webview.FileDialog.OPEN,file_types=kinds)
         if paths:return Path(paths if isinstance(paths,str) else paths[0])
 
@@ -97,8 +99,12 @@ class PlayerWindow:
             if op=='load':
                 diag.event('library.load',existing=STATE.exists())
                 library=json.loads(STATE.read_text(encoding='utf-8')) if STATE.exists() else None
-                self.send(kind='load',value=library)
+                import locale
+                code=locale.windows_locale.get(kernel.GetUserDefaultUILanguage(),'en')
+                self.send(kind='load',value=library,locale=code)
                 self.updater.start((library or {}).get('updateMinutes',15))
+            elif op=='appearance':
+                self.language=msg.get('language')
             elif op=='updates':
                 if msg.get('action')=='interval':self.updater.schedule(msg.get('minutes'))
                 else:self.updater.request(msg.get('action'))

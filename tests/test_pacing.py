@@ -46,6 +46,34 @@ class Checkpoints(unittest.TestCase):
         result=subprocess.run(['node','-'],input=(stub+js+tests).encode(),capture_output=True,timeout=20)
         self.assertEqual(result.returncode,0,result.stderr[-1400:].decode(errors='replace'))
 
+    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
+    def test_languages_appearance_and_hidden_templates(self):
+        self.editor("""
+        const assert=require('node:assert/strict');
+        assert.equal(localeCode('ca_ES.UTF-8'),'ca');
+        assert.equal(localeCode('es-MX'),'es');
+        assert.equal(localeCode('de-DE'),'en');
+        assert.equal(localeCode('en_US'),'en');
+        db=fresh();installTemplates(db);
+        assert.deepEqual(db.projects.map(q=>q.theme),['curse','holiday']);
+        for(const theme of ['ants','marine','ninja'])db.projects.push(newRaid(theme));
+        assert.deepEqual(db.projects.filter(visibleProject).map(q=>q.theme),['curse','holiday']);
+        const before=JSON.stringify(db.projects);
+        window.pywebview=null;
+        systemLocale='ca_ES';systemDark=true;appearance();
+        assert.equal(document.documentElement.dataset.theme,'dark');
+        assert.equal(labels(db.projects[1])[1],'Sales 5–9');
+        assert.equal(keyNames[57],'Espai');
+        assert.equal(messageText('Sala 2/5 · Quedan 4'),'Sala 2/5 · En queden 4');
+        db.language='en';db.appearance='light';appearance();
+        assert.equal(document.documentElement.dataset.theme,'light');
+        assert.equal(messageText('Sala 2/5 · Quedan 4'),'Room 2/5 · Remaining 4');
+        assert.equal(messageText('No se pudo verificar la posición 4 de Teams. Reproducción detenida.'),
+                     'Could not verify slot 4 in Teams. Playback stopped.');
+        assert.equal(keyNames[57],'Space');
+        assert.equal(JSON.stringify(db.projects),before);
+        """)
+
     @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the embedded raid editor')
     def test_project_to_playback(self):
         self.editor("""

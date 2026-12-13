@@ -188,14 +188,33 @@ class RaidRecovery:
         if state[0]=='Game':
             self.inventory()
             state=self.find(menu,'la apertura del inventario para '+label,7)
-        if state[0]=='Teams':
+        def row(im):return team_control(im,slot)
+        opened=state[0]=='Teams'
+        if opened:
             self.find(team_tab,'el botón Teams para '+label,6,True)
 
-        def row(im):return team_control(im,slot)
+        def inspect(im):
+            found=row(im)
+            if found:return found
+            # A tab can show through a modal. Never toggle a visible picker.
+            if team_panel(im):reason='picker'
+            elif team_tab(im):reason='tab'
+            else:reason='unknown'
+            diag.image_event(im,'team.unreadable',slot=slot,view=reason)
+        state=self.find(inspect,label,2.4,optional=True)
+        if not state and opened:
+            def still_closed(im):
+                if team_panel(im):return None
+                return team_tab(im)
+            # Retry a missed opening once, never an Equip click. find()
+            # rechecks the tab on a fresh frame immediately before pressing.
+            retry=self.find(still_closed,'el botón Teams para '+label,1.3,True,stable=.38,optional=True)
+            diag.event('team.open_retry',slot=slot,clicked=bool(retry))
+        if not state:state=self.find(inspect,label,6)
+
         def selected(im):
             found=row(im)
             return found if found and found[0]=='Equipped' else None
-        state=self.find(row,label,6)
         if state[0]!='Equipped':
             def available(im):
                 found=row(im)

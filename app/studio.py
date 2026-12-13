@@ -37,6 +37,13 @@ class Studio(Gtk.Application):
     def __init__(self):
         super().__init__(application_id='io.local.RaidStudioCurse',flags=Gio.ApplicationFlags.FLAGS_NONE)
         diag.start(STATE.parent)
+        self.language='en'
+        self.desktop=None
+        schema=Gio.SettingsSchemaSource.get_default()
+        schema=schema.lookup('org.gnome.desktop.interface',True) if schema else None
+        if schema and schema.has_key('color-scheme'):
+            self.desktop=Gio.Settings.new_full(schema,None,None)
+            self.desktop.connect('changed::color-scheme',lambda *_:self.send(kind='system',dark=self.dark()))
         self.window=None
         self.take=None
         self.card_session=None
@@ -127,26 +134,34 @@ class Studio(Gtk.Application):
             code='receive('+json.dumps(kwargs,ensure_ascii=True)+');'
             self.view.evaluate_javascript(code,-1,None,None,None,None,None)
 
+    def dark(self):
+        if not self.desktop:return None
+        scheme=self.desktop.get_string('color-scheme')
+        return {'prefer-dark':True,'prefer-light':False,'default':False}.get(scheme)
+
+    def label(self,es,en,ca):
+        return {'es':es,'ca':ca}.get(self.language,en)
+
     def pick_window(self,project):
         bus=Gio.bus_get_sync(Gio.BusType.SESSION,None)
         windows=json.loads(bus.call_sync(TRACKER,TRACKER_PATH,TRACKER,'GetWindows',None,None,
             Gio.DBusCallFlags.NO_AUTO_START,500,None).unpack()[0])
         choices=[None]+[w for w in windows if w.get('Class') and w.get('Pid')!=os.getpid()
                          and w.get('Address') and not w.get('IsHidden')]
-        dialog=Gtk.Dialog(title='Ventana de la macro',transient_for=self.window,modal=True)
-        dialog.add_button('Cancelar',Gtk.ResponseType.CANCEL)
-        dialog.add_button('Elegir',Gtk.ResponseType.OK)
+        dialog=Gtk.Dialog(title=self.label('Ventana de la macro','Macro window','Finestra de la macro'),transient_for=self.window,modal=True)
+        dialog.add_button(self.label('Cancelar','Cancel','Cancel·la'),Gtk.ResponseType.CANCEL)
+        dialog.add_button(self.label('Elegir','Choose','Tria'),Gtk.ResponseType.OK)
         area=dialog.get_content_area()
         area.set_border_width(18)
         area.set_spacing(12)
-        area.add(Gtk.Label(label='Solo se grabará o reproducirá con esta ventana en primer plano.'))
+        area.add(Gtk.Label(label=self.label('Solo se grabará o reproducirá con esta ventana en primer plano.','Recording and playback only work while this window is in the foreground.','Només es gravarà o reproduirà amb aquesta finestra en primer pla.')))
         combo=Gtk.ComboBoxText()
-        combo.append_text('Sober · predeterminado')
+        combo.append_text(self.label('Sober · predeterminado','Sober · default','Sober · per defecte'))
         for w in choices[1:]:
             combo.append_text(w['Class']+' · '+str(w.get('Title',''))[:46])
         combo.set_active(0)
         area.add(combo)
-        area.add(Gtk.Label(label='La selección se restablece al cambiar de macro o cerrar la aplicación.'))
+        area.add(Gtk.Label(label=self.label('La selección se restablece al cambiar de macro o cerrar la aplicación.','Selection resets when switching macros or closing the app.',"La selecció es restableix en canviar de macro o tancar l'aplicació.")))
         self.choosing=True
         try:
             dialog.show_all()
@@ -159,15 +174,15 @@ class Studio(Gtk.Application):
             self.choosing=False
 
     def choose(self,save,name=None,png=False):
-        d=Gtk.FileChooserNative.new('Exportar una copia' if save else 'Importar una copia',self.window,
+        d=Gtk.FileChooserNative.new(self.label('Exportar una copia','Export a copy','Exporta una còpia') if save else self.label('Importar una copia','Import a copy','Importa una còpia'),self.window,
             Gtk.FileChooserAction.SAVE if save else Gtk.FileChooserAction.OPEN,
-            'Exportar' if save else 'Importar','Cancelar')
+            self.label('Exportar','Export','Exporta') if save else self.label('Importar','Import','Importa'),self.label('Cancelar','Cancel','Cancel·la'))
         if save:
             d.set_do_overwrite_confirmation(True)
             d.set_current_name(Path(name).name)
         else:
             filt=Gtk.FileFilter()
-            filt.set_name('Captura PNG' if png else 'Proyectos y grabaciones')
+            filt.set_name(self.label('Captura PNG','PNG screenshot','Captura PNG') if png else self.label('Proyectos y grabaciones','Projects and recordings','Projectes i gravacions'))
             for pattern in (('*.png','*.PNG') if png else ('*.json','*.macro')):
                 filt.add_pattern(pattern)
             d.add_filter(filt)
@@ -186,8 +201,11 @@ class Studio(Gtk.Application):
             if op=='load':
                 diag.event('library.load',existing=STATE.exists())
                 library=json.loads(STATE.read_text(encoding='utf-8')) if STATE.exists() else None
-                self.send(kind='load',value=library)
+                self.send(kind='load',value=library,locale=GLib.get_language_names()[0],dark=self.dark())
                 self.updater.start((library or {}).get('updateMinutes',15))
+            elif op=='appearance':
+                self.language=msg.get('language')
+                Gtk.Settings.get_default().set_property('gtk-application-prefer-dark-theme',msg.get('dark') is True)
             elif op=='updates':
                 if msg.get('action')=='interval':self.updater.schedule(msg.get('minutes'))
                 else:self.updater.request(msg.get('action'))

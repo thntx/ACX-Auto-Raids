@@ -169,6 +169,54 @@ def chest_span(events):
     return start,finish
 
 
+OPPOSITE={17:31,31:17,30:32,32:30}
+
+
+class CombatWait:
+    """Track only confirmed live enemies in one uninterrupted combat wait."""
+    def __init__(self,player):
+        self.player=player
+        self.direction=getattr(player,'last_movement',None)
+        self.previous=None
+        self.attempt=0
+        self.since=self.last=None
+        self.delay=player.delay
+
+    def observe(self,hud,limit=0):
+        p=self.player
+        if self.direction not in OPPOSITE:return
+        now=time.monotonic()
+        if not hud or hud[2] is None or hud[2]<=limit or p.paused.is_set():
+            self.previous=None
+            return
+        if hud!=self.previous or p.delay!=self.delay or now-self.last>1.5:
+            self.previous=hud
+            self.delay=p.delay
+            self.since=now
+            self.attempt=0
+        self.last=now
+        if now-self.since<10 or p.held or p.stop.is_set() or p.skip_zone.is_set():return
+        key=self.direction if self.attempt%2==0 else OPPOSITE[self.direction]
+        self.attempt+=1
+        duration=self.attempt*.5
+        p.screen.check_focus(p.rect)
+        diag.event('combat.reposition',hud=hud,duration_s=duration,attempt=self.attempt,
+                   direction={17:'W',31:'S',30:'A',32:'D'}[key])
+        try:
+            p.button(key,True)
+            until=time.monotonic()+duration
+            while not p.stop.is_set() and not p.paused.is_set() and not p.skip_zone.is_set():
+                remaining=until-time.monotonic()
+                if remaining<=0:break
+                p.stop.wait(min(.05,remaining))
+                p.screen.check_focus(p.rect)
+                if getattr(p,'zone_error',None):raise p.zone_error
+                if p.raid:p.raid.poll()
+        finally:
+            if key in p.held:p.button(key,False)
+        self.since=self.last=time.monotonic()
+
+
 class Playback(CardSession):
     def __init__(self,msg,send,window=None,*,victories_path=None):
         self.theme=diag.theme(msg.get('theme'))
@@ -197,6 +245,7 @@ class Playback(CardSession):
         self.started=False
         self.lap=0
         self.measured={}
+        self.last_movement=None
         self.pending_stage=None
         self.pending_offer=False
         self.index=0
@@ -369,6 +418,7 @@ class Playback(CardSession):
         return self.points.gate.current if self.points else self.zone
 
     def start_zones(self,marked=False):
+        self.zone_sample=None
         self.points=PointGate() if marked else None
         finished=threading.Event()
         self.skip_zone.clear()
@@ -376,6 +426,7 @@ class Playback(CardSession):
         self.cards_ready=threading.Event()
         self.zone_error=None
         def report(current,reading):
+            self.zone_sample=(time.monotonic(),reading)
             self.zone=current
         def task():
             try:watch(self.screen,self.rect,self.count,finished,self.skip_zone,report,self.seek_cards,self.cards_ready,self.points)
@@ -410,6 +461,7 @@ class Playback(CardSession):
         self.skip_zone.clear()
         diag.event('boss.wait')
         gate=ClearGate('boss')
+        combat=CombatWait(self)
         first=last=None
         previous=None
         while True:
@@ -423,6 +475,7 @@ class Playback(CardSession):
                 first=None
             last=now
             if self.paused.is_set():continue
+            combat.observe(sample if sample and sample[:2]==(1,1) else None)
             confirmed=gate.observe(sample)
             diag.event("boss.sample",hud=sample,confirmed=confirmed)
             if sample==(1,1,0):
@@ -561,6 +614,7 @@ class Playback(CardSession):
         """Require a confirmed threshold or a later room. Never advance on a timer."""
         gate=ClearGate(kind,holiday_first=self.count==3 and self.index==0,point=point)
         self.skip_zone.clear()
+        combat=CombatWait(self)
         numbered=kind in (1,2)
         guard=None
         if point is not None or numbered:
@@ -634,6 +688,14 @@ class Playback(CardSession):
             if cleared:
                 if guard:guard.confirm()
                 break
+            # A changed room, card overlay or unreadable count never triggers movement.
+            valid=reading and not (offer or overlay) and reading[1]>1
+            if valid and point and point[0]:
+                actual=reading[0]+(4 if kind=='point' and self.index==1 and reading[1]==5 else 0)
+                # An earlier Holiday room with live enemies can also block
+                # arrival at the next checkpoint. Never nudge a later room.
+                valid=actual<=point[0]
+            combat.observe(reading if valid else None,point[1] if point else 0)
             if kind=='final' and not offer and time.monotonic()-before>4:
                 retry=getattr(self.screen,'retry_capture',None)
                 if retry:retry()
@@ -672,6 +734,8 @@ class Playback(CardSession):
         self.release()
         if self.held:raise Stop('No se pudieron soltar todos los controles.')
         previous=None
+        combat=CombatWait(self)
+        observed=None
         while self.paused.is_set() or self.waiting:
             zone=self.waiting
             state=(self.paused.is_set(),zone)
@@ -680,6 +744,16 @@ class Playback(CardSession):
                 elif zone:self.show('Sala %d/%d · esperando a que no queden enemigos. Usa el atajo de espera para omitir.'%zone)
                 previous=state
             if self.zone_error:raise self.zone_error
+            # Older recordings use a separate HUD watcher. Only the player
+            # sends inputs, and a cached sample cannot extend a streak.
+            if zone and not state[0]:
+                if self.points:
+                    with self.points.lock:sample=(self.points.sampled,self.points.sample)
+                else:sample=self.zone_sample
+                if sample and sample[0]!=observed:
+                    observed,reading=sample
+                    combat.observe(reading if reading and reading[:2]==zone else None)
+            else:combat.observe(None)
             self.stop.wait(.04)
             self.screen.check_focus(self.rect)
         if self.raid:self.raid.poll()
@@ -708,6 +782,7 @@ class Playback(CardSession):
                     raise Stop('Cofres · no se confirmó el equipo CHEST.')
                 self.screen.check_focus(self.rect)
             self.button(e[2],op=='KP')
+            if op=='KP' and e[2] in OPPOSITE:self.last_movement=e[2]
             if opening:
                 # The prompt can be hidden behind effects. Play the recorded
                 # press and release on time, then wait for the real outcome.
@@ -800,6 +875,7 @@ class Playback(CardSession):
                            zones=bool(part.get('zones')),markers=part.get('points'),cards=part['cards'],
                            boss=bool(part.get('bossClear')),automatic_ending=bool(part.get('visualEnding')))
                 self.checkpoint_hud=None
+                self.last_movement=None
                 marks=part.get('points') or []
                 sequence=list(timeline(events,marks)) if marks else events
                 first_use=last_use=None
