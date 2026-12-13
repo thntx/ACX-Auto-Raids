@@ -29,7 +29,7 @@ class Retry(unittest.TestCase):
             self.assertTrue(verify(frame()))
             self.assertFalse(verify(SimpleNamespace(kind='unknown')))
             clicks.append((state,pt))
-            if missed and len(clicks)==1:return True
+            if len(clicks)<=missed:return True
             if state==reason and not direct:state='confirm'
             else:state='unknown' if stuck else 'first'
             return True
@@ -47,11 +47,18 @@ class Retry(unittest.TestCase):
         with patch.multiple(recovery, time=SimpleNamespace(monotonic=lambda:now),
                             read_hud=hud, retry_button=retry, confirm_retry=confirm,
                             timeout_choice=lambda im:retry(im,'timeout')):
+            if reason=='timeout' and missed>=3:
+                with self.assertRaisesRegex(Stop,'3 intentos'):raid.restart(reason)
+                self.assertEqual(clicks,[('timeout',(x,590)) for x in (700,687,713)])
+                self.assertFalse(raid.busy)
+                self.assertEqual(raid.victories.status()[0],0)
+                return
             if stuck:
                 with self.assertRaises(Stop):raid.restart(reason)
             elif pending:raid.resume_confirmation()
             else:raid.restart(reason)
-        expected=[] if pending else [(reason,(700,590))]*(1+int(missed))
+        points=(700,687,713) if reason=='timeout' else (700,700)
+        expected=[] if pending else [(reason,(x,590)) for x in points[:1+int(missed)]]
         if not direct:expected.append(('confirm',(690,435)))
         self.assertEqual(clicks,expected)
         if not stuck:self.assertEqual(loaded[-2:],['first','first'])
@@ -67,6 +74,11 @@ class Retry(unittest.TestCase):
 
     def test_pending_confirmation(self):
         self.simulate(pending=True)
+
+    def test_timeout_clicks_are_bounded_and_use_different_points(self):
+        self.simulate(missed=2)
+        self.simulate(missed=2,direct=True)
+        self.simulate(missed=3)
 
     def test_unknown_does_not_click(self):
         self.simulate(stuck=True,direct=True)

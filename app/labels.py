@@ -147,7 +147,7 @@ def banner_choice(frame,reason):
         if not matches(frame,(w/2-90*u,y-49*u,w/2+90*u,y-25*u),titles):continue
         cx=(x+r)/2-7*u
         if matches(frame,(cx-18*u,y+u,cx+13*u,b),{'retry'}):
-            return ('Retry',round(x+.83*d),(y+b)//2)
+            return ('Retry',round(x+(.83 if victory else .50)*d),(y+b)//2)
     return None
 
 def victory_panel(frame):
@@ -187,15 +187,26 @@ def result_choice(frame,reason):
         choice=victory_panel(frame)
         if choice:return choice
     w,h=frame.size
-    for x,y,r,b in bars(frame,'yellow',(.5,.23,.98,.98),.095,.43):
+    # A hovered timeout button expands across the middle of the window.
+    # Clipping it at 50% shifts its measured centre and loses the red title.
+    left=.44 if reason=='timeout' else .5
+    for x,y,r,b in bars(frame,'yellow',(left,.23,.98,.98),.095,.43):
         d=r-x;hi=b-y
-        if not .005*d<=x-w*.5<.19*d or hi>.15*d:continue
-        names=LOSS_LABELS if reason=='timeout' else {'raidcompleted','raidcomplete','victory'}
+        if hi>.15*d:continue
         if reason=='timeout':
-            # The results heading is in the red tab to the left of the modal.
-            header=(x-1.04*d,y-1.16*d,x-.68*d,y-1.07*d)
-            if not matches(frame,header,names):continue
-        elif not matches(frame,(x-1.04*d,y-1.16*d,x-.47*d,y-1.07*d),names):continue
+            cx,cy=(x+r)/2,(y+b)/2
+            if not .44*d<cx-w*.5<.69*d:continue
+            # The panel and the button centre stay fixed while Retry grows.
+            # Verify BOTH the red heading and the label, even on a retry.
+            width=(cx-w*.5)/.53
+            fixed=(cx-1.54*width,cy-1.21*width,cx-1.18*width,cy-1.10*width)
+            measured=(x-1.04*d,y-1.16*d,x-.68*d,y-1.07*d)
+            if not (matches(frame,fixed,LOSS_LABELS) or matches(frame,measured,LOSS_LABELS)):continue
+            if matches(frame,(x+.28*d,y+.08*hi,x+.53*d,b-.01*hi),{'retry'}):
+                return ('Retry',round(cx),round(cy))
+            continue
+        if not .005*d<=x-w*.5<.19*d:continue
+        if not matches(frame,(x-1.04*d,y-1.16*d,x-.47*d,y-1.07*d),{'raidcompleted','raidcomplete','victory'}):continue
         if matches(frame,(x+.28*d,y+.08*hi,x+.53*d,b-.01*hi),{'retry'}):
             return ('Retry',round(x+.76*d),(y+b)//2)
     return None
@@ -377,8 +388,10 @@ def team_control(frame,slot):
 def dismiss_results(frame,reason):
     choice=result_choice(frame,reason)
     if not choice or choice[1]<=frame.width*.5:return None
-    d=(choice[1]-frame.width*.5)/.79
-    return red_cross(frame,(round(choice[1]+.245*d),round(choice[2]-1.13*d)),max(5,round(.055*d)))
+    # The timeout point is the centre of Retry. Completed uses its right side.
+    offset=.53 if reason=='timeout' else .79
+    d=(choice[1]-frame.width*.5)/offset
+    return red_cross(frame,(round(frame.width*.5+1.035*d),round(choice[2]-1.13*d)),max(5,round(.055*d)))
 
 def key_results_close(frame):
     """Only callable after the second E. A close target is never a victory signal."""

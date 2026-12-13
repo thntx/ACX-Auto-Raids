@@ -462,18 +462,26 @@ class RaidRecovery:
         self.player.show('Ending · buscando Raid Completed u Out of Time y su botón Retry…')
         return self.find(self.result_at,'el resultado de la raid y Retry',420)[0]
 
-    def confirm_or_loaded(self,choose):
+    def confirm_or_loaded(self,choose,*,timeout=False):
         """After a verified Retry, the client can show a dialog or load directly."""
         p=self.player
-        for attempt in range(2):
+        attempts=3 if timeout else 2
+        for attempt in range(attempts):
             again_at=time.monotonic()-p.delay+3
             def next_button(im):
                 confirm=confirm_retry(im)
                 if confirm:return confirm
                 retry=choose(im)
                 if retry:
-                    if not attempt and time.monotonic()-p.delay>=again_at:return retry
-                    return None
+                    if time.monotonic()-p.delay<again_at:return None
+                    if attempt==attempts-1:return ('Unchanged',0,0) if timeout else None
+                    if not timeout:return retry
+                    # The verified yellow button is to the right of centre.
+                    # Use its label, then the opposite side. find() recomputes
+                    # this point after moving and never presses on a stale frame.
+                    name,x,y=retry
+                    dx=round((x-im.size[0]/2)*.22)
+                    return (name,x-dx if attempt==0 else x+dx,y)
                 # Never turn the HUD into a click. A live first room must
                 # replace the result. wait_start checks it again before play.
                 reading=read_hud(im)
@@ -481,9 +489,12 @@ class RaidRecovery:
                         and not timeout_choice(im) and not retry_button(im,'completed')):
                     return ('Loaded',0,0)
             p.show('Retry · esperando confirmación o la primera sala…' if not attempt else
-                   'Retry sigue visible · segundo intento verificado…')
+                   'Retry · comprobando el intento %d de %d…'%(attempt+1,attempts))
             state=self.find(next_button,'Retry Raid y su confirmación o la primera sala',30,
                             press=lambda hit:hit[0] in ('Retry','Confirm'))
+            diag.event('retry.response',attempt=attempt+1,detected=state[0],timeout=timeout)
+            if state[0]=='Unchanged':
+                raise Stop('Roblox sigue mostrando Retry tras %d intentos. Pulsa Retry y reanuda desde la confirmación.'%attempts)
             if state[0]!='Retry':return
 
     def resume_confirmation(self):
@@ -517,7 +528,7 @@ class RaidRecovery:
             if p.loop or self.victories.holiday:self.wait_limit()
             if p.loop:
                 self.find(choose,'Retry en el resultado',9,True)
-                self.confirm_or_loaded(choose)
+                self.confirm_or_loaded(choose,timeout=reason=='timeout')
             ready=time.monotonic()-p.delay+tail
             if p.loop:self.wait_start(retry=True)
             if tail:p.wait_until(ready)

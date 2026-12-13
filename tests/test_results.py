@@ -35,6 +35,28 @@ def panel():
 
 
 class Results(unittest.TestCase):
+    def test_hovered_timeout_button_keeps_its_centre(self):
+        # Only the button scales. The heading and panel do not move.
+        def loss(zoom,heading=True,button=True):
+            im=Image.new('RGB',(945,637),'#132433')
+            d=ImageDraw.Draw(im)
+            d.rectangle((160,476,467,501),fill='#fd1229')
+            w,h=round(153*zoom),round(12*zoom)
+            d.rectangle((635-w,488-h,635+w,488+h),fill='#ffc200')
+            if heading:word(im,'outoftime',218,133,14)
+            if button:word(im,'retry',round(635-10*zoom),489,round(16*zoom))
+            return im
+        for size in [(945,637),(800,539),(1890,1274)]:
+            target=labels.timeout_choice(loss(1).resize(size))
+            self.assertIsNotNone(target)
+            self.assertAlmostEqual(target[1],size[0]*635.5/945,delta=2)
+            for zoom in (1.04,1.10,1.15):
+                im=loss(zoom).resize(size)
+                self.assertEqual(labels.timeout_choice(im),target)
+                self.assertIsNone(labels.retry_button(im,'completed'))
+        self.assertIsNone(labels.timeout_choice(loss(1.10,heading=False)))
+        self.assertIsNone(labels.timeout_choice(loss(1.10,button=False)))
+
     def test_top_banner_not_clipped(self):
         im=Image.new('RGB',(927,1048),'#132433')
         ImageDraw.Draw(im).rectangle((412,152,515,170),fill='#ffc200')
