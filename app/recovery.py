@@ -74,7 +74,7 @@ class RaidRecovery:
             if not same_button(previous,current):
                 since=time.monotonic()
             elif time.monotonic()-since>=stable and not p.paused.is_set():
-                if not press:return current
+                if not press or (callable(press) and not press(current)):return current
                 def verify(new):
                     return (not p.paused.is_set() and not p.stop.is_set() and
                             same_button(current,read(new)))
@@ -327,6 +327,42 @@ class RaidRecovery:
         self.player.show('Ending · buscando Raid Completed u Out of Time y su botón Retry…')
         return self.find(self.result_at,'el resultado de la raid y Retry',420)[0]
 
+    def confirm_or_loaded(self,choose):
+        """After a verified Retry, the client can show a dialog or load directly."""
+        p=self.player
+        for attempt in range(2):
+            again_at=time.monotonic()-p.delay+3
+            def next_button(im):
+                confirm=confirm_retry(im)
+                if confirm:return confirm
+                retry=choose(im)
+                if retry:
+                    if not attempt and time.monotonic()-p.delay>=again_at:return retry
+                    return None
+                # Never turn the HUD into a click. A live first room must
+                # replace the result. wait_start checks it again before play.
+                reading=read_hud(im)
+                if (reading and reading[0]==1 and reading[1]>1 and reading[2]>0
+                        and not timeout_choice(im) and not retry_button(im,'completed')):
+                    return ('Loaded',0,0)
+            p.show('Retry · esperando confirmación o la primera sala…' if not attempt else
+                   'Retry sigue visible · segundo intento verificado…')
+            state=self.find(next_button,'Retry Raid y su confirmación o la primera sala',30,
+                            press=lambda hit:hit[0] in ('Retry','Confirm'))
+            if state[0]!='Retry':return
+
+    def resume_confirmation(self):
+        """A previous run may have stopped on the explicit Retry Raid dialog."""
+        self.busy=True
+        try:
+            self.wait_limit()
+            self.player.show('Retry Raid · comprobando la confirmación pendiente…')
+            self.find(confirm_retry,'la confirmación de Retry Raid',8,True)
+            self.wait_start(retry=True)
+        finally:
+            self.busy=False
+            self.next_scan=0
+
     def restart(self,reason,tail=0,*,initial=False):
         """Dismiss a modal only to restore the team. Never use a Next Tier button."""
         p=self.player
@@ -340,18 +376,7 @@ class RaidRecovery:
             if p.loop:self.wait_limit()
             if p.loop:
                 self.find(choose,'Retry en el resultado',9,True)
-                p.show('Retry · esperando la confirmación de la misma raid…')
-                # If the game misses the first click, only retry it once
-                # after verifying that the same result is still on screen.
-                retry_after=time.monotonic()-p.delay+3
-                def next_button(im):
-                    confirm=confirm_retry(im)
-                    if confirm:return confirm
-                    if time.monotonic()-p.delay>=retry_after:return choose(im)
-                pressed=self.find(next_button,'Retry Raid y su confirmación',12,True)
-                if pressed[0]=='Retry':
-                    p.show('Retry sigue visible · esperando la confirmación del segundo intento…')
-                    self.find(confirm_retry,'la confirmación de Retry Raid',12,True)
+                self.confirm_or_loaded(choose)
             ready=time.monotonic()-p.delay+tail
             if p.loop:self.wait_start(retry=True)
             if tail:p.wait_until(ready)

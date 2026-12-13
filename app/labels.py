@@ -104,12 +104,22 @@ def advance_button(frame,expected=None):
     return None
 
 def confirm_retry(frame):
+    """Match both the Retry Raid heading and its own green action button."""
     w,h=frame.size
     for x,y,r,b in bars(frame,'green',(.5,.39,.82,.81),.04,.21):
         d=r-x
         if not 0<=x-w*.5<.21*d:continue
-        if not matches(frame,(w*.5-.64*d,y-.80*d,w*.5+.64*d,y-.48*d),{'retryraid','confirmretry'}):continue
-        if matches(frame,(x+.04*d,y+1,r-.04*d,b-1),{'retry','confirm'}):return ('Confirm',round(x+.91*d),(y+b)//2)
+        # The button grows on hover, but the heading stays put. Test the
+        # text at both scales, never infer consent from colour alone.
+        cy=(y+b)/2
+        headings=[(w*.5-.64*d,y-.80*d,w*.5+.64*d,y-.48*d)]
+        for scale in (.90,1.10):
+            u=d*scale
+            headings.append((w*.5-.67*u,cy-.92*u,w*.5+.67*u,cy-.60*u))
+        if not any(matches(frame,box,{'retryraid','confirmretry'}) for box in headings):continue
+        for l,t in ((.04,1),(.12,.12*(b-y)),(.17,.08*(b-y))):
+            if matches(frame,(x+l*d,y+t,r-l*d,b-t),{'retry','confirm'}):
+                return ('Confirm',round(x+.84*d),(y+b)//2)
     return None
 
 LOSS_LABELS={'outoftime','defeat','defeated','raidfailed','timesup','timeup'}

@@ -6,7 +6,13 @@ Edición de escritorio para **Curse**. Incluye una sola raid con tres etapas, se
 
 ## Windows 10 y 11 de 64 bits
 
-Versión experimental. Se necesita Python 3.12 de 64 bits y Microsoft Edge WebView2 Runtime. Descomprime el ZIP completo y abre PowerShell dentro de la carpeta que contiene `ACX Auto Raids.py`. Ejecuta estos comandos una vez para preparar el entorno local.
+En la [página de versiones](https://github.com/thntx/ACX-Auto-Raids/releases/latest), descarga el archivo que termina en `Windows-x64.exe`. Incluye Python, las dependencias de la aplicación y el modelo de lectura en inglés. Necesita [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
+
+El ejecutable es experimental. La prueba automática comprueba la interfaz, el proyecto Curse y la lectura de «Open Chest». La partida real en Windows aún está pendiente de prueba.
+
+### Alternativa desde el código fuente en Windows
+
+Si prefieres usar el ZIP, instala Python 3.12 de 64 bits, descomprime el archivo completo y abre PowerShell dentro de la carpeta que contiene `ACX Auto Raids.py`. Ejecuta estos comandos una vez para preparar el entorno local.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -42,7 +48,7 @@ Abre la aplicación con el lanzador de Python. El archivo HTML solo permite edit
 
 El reproductor espera a que se despeje la sala del jefe. Después equipa el equipo 4. Solo pulsa E si lee **Open Chest** dos veces. Si el cofre está fuera de alcance, espera su apertura automática. Para volver al equipo 1 exige un resultado con **Retry**. Si no puede verificarlo, se detiene y conserva el equipo 4. Comprueba el equipo antes de reiniciar manualmente.
 
-En bucle, comprueba el reintento y su confirmación. Cuenta hasta **15 victorias por hora local**. Al alcanzar el límite espera antes del siguiente Retry hasta la hora en punto. Las derrotas no suman. La detección visual puede fallar con efectos, menús superpuestos o cambios del juego. Comprueba las primeras vueltas. Usa la aplicación únicamente donde se permita la automatización.
+En bucle, reconoce **Out of Time** y **Raid Completed**. Tras pulsar **Retry**, confirma el diálogo si aparece. Si el juego entra directamente en la sala inicial, verifica dos veces los contadores antes de moverse. Si la partida quedó en **Retry Raid**, F9 puede reanudar desde el diálogo. Cuenta hasta **15 victorias por hora local**. Al alcanzar el límite espera antes del siguiente Retry hasta la hora en punto. Las derrotas no suman. La detección visual puede fallar con efectos, menús superpuestos o cambios del juego. Comprueba las primeras vueltas. Usa la aplicación únicamente donde se permita la automatización.
 
 ## Actualizaciones y datos
 

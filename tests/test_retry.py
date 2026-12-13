@@ -1,0 +1,72 @@
+"""Simulate the end-of-raid transition without opening a desktop or game."""
+import sys
+import threading
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+import recovery
+from recovery import RaidRecovery, Stop
+
+
+class Retry(unittest.TestCase):
+    def simulate(self, reason='timeout', *, direct=False, pending=False, missed=False, stuck=False):
+        now=0.
+        state='confirm' if pending else reason
+        clicks=[]
+        loaded=[]
+        def wait(seconds):
+            nonlocal now
+            now+=seconds
+            self.assertLess(now,85)
+        def frame():
+            loaded.append(state)
+            return SimpleNamespace(kind=state,size=(1280,720))
+        def click(rect,size,pt,verify):
+            nonlocal state
+            self.assertTrue(verify(frame()))
+            self.assertFalse(verify(SimpleNamespace(kind='unknown')))
+            clicks.append((state,pt))
+            if missed and len(clicks)==1:return True
+            if state==reason and not direct:state='confirm'
+            else:state='unknown' if stuck else 'first'
+            return True
+        stop=threading.Event()
+        stop.wait=wait
+        player=SimpleNamespace(loop=True,stop=stop,delay=0,paused=threading.Event(),rect=None,
+            show=lambda *_:None,checkpoint=lambda:None,screen=SimpleNamespace(
+                frame=lambda _:frame(),click=click))
+        raid=RaidRecovery(player,False)
+        def retry(im,expected):
+            return ('Retry',700,590) if im.kind==expected else None
+        def confirm(im):
+            return ('Confirm',690,435) if im.kind=='confirm' else None
+        def hud(im):return (1,3,7) if im.kind=='first' else None
+        with patch.multiple(recovery, time=SimpleNamespace(monotonic=lambda:now),
+                            read_hud=hud, retry_button=retry, confirm_retry=confirm,
+                            timeout_choice=lambda im:retry(im,'timeout')):
+            if stuck:
+                with self.assertRaises(Stop):raid.restart(reason)
+            elif pending:raid.resume_confirmation()
+            else:raid.restart(reason)
+        expected=[] if pending else [(reason,(700,590))]*(1+int(missed))
+        if not direct:expected.append(('confirm',(690,435)))
+        self.assertEqual(clicks,expected)
+        if not stuck:self.assertEqual(loaded[-2:],['first','first'])
+        self.assertEqual(raid.victories.status()[0],int(reason=='completed' and not pending))
+        self.assertFalse(raid.busy)
+
+    def test_direct_or_confirmed(self):
+        for reason in ('timeout','completed'):
+            for direct in (True,False):
+                for missed in (True,False):
+                    with self.subTest(reason=reason,direct=direct,missed=missed):
+                        self.simulate(reason,direct=direct,missed=missed)
+
+    def test_pending_confirmation(self):
+        self.simulate(pending=True)
+
+    def test_unknown_does_not_click(self):
+        self.simulate(stuck=True,direct=True)

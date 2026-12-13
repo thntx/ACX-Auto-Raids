@@ -5,7 +5,7 @@ from card_session import GLib
 from recorder import GAME_KEYS, BUTTONS
 from geometry import is_game, valid_rect, project
 from recovery import RaidRecovery, TimedOut
-from labels import finished_stage, team_panel
+from labels import finished_stage, team_panel, confirm_retry
 from zones import watch, PointGate, ClearGate, read_hud
 from buffs import UNKNOWN, bounds, inspect_cards
 from card_session import Desktop, CardSession, Stop, V, RD
@@ -175,7 +175,9 @@ class Playback(CardSession):
                 if direct_chest and team_panel(frame):
                     frame=self.raid.reveal_chest_room()
                 result=self.raid.result_at(frame)
-                if result and self.loop and self.parts[-1].get('visualEnding'):
+                if self.loop and self.parts[-1].get('visualEnding') and confirm_retry(frame):
+                    self.raid.resume_confirmation()
+                elif result and self.loop and self.parts[-1].get('visualEnding'):
                     # F9 from a finished raid must not play the first route
                     # on top of the results screen. restart rechecks the UI.
                     self.raid.restart(result[0],initial=True)
