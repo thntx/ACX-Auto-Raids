@@ -33,6 +33,10 @@ def build():
                 imports.update(alias.name for alias in node.names)
             elif isinstance(node, ast.ImportFrom) and node.module:
                 imports.add(node.module)
+                # Pillow exposes its submodules lazily. Keeping only the parent
+                # package omits ImageGrab when win_capture is loaded from disk.
+                if node.module == 'PIL':
+                    imports.update(f'PIL.{alias.name}' for alias in node.names)
     for name in sorted(imports):
         if name.split('.')[0] not in modules | {'gi','fcntl'}:
             args += ['--hidden-import', name]
