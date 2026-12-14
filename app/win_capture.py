@@ -4,7 +4,7 @@ import base64
 import io
 import time
 from PIL import Image,ImageGrab
-from card_session import CardSession,Desktop,Stop,same_row
+from card_session import CardSession,Desktop,ReleaseDrift,Stop,same_row
 from win_native import (u,active_window,cursor,send,physical_pixels,restore_pixels,
                         move_pointer,game_under_pointer,left_down)
 
@@ -122,7 +122,13 @@ class WindowsDesktop(Desktop):
         if not on_game:
             item='the card' if self.card_attempt is not None else 'the button'
             raise Stop('Another window covers '+item+'. Click cancelled.')
-        if not ok:raise Stop('The pointer moved during the click. Playback stopped.')
+        if not ok:
+            # A small drift at release is ambiguous. Only an opener with
+            # independent evidence of the resulting menu may recover from it.
+            inside=(0<=local[0]<w and 0<=local[1]<h)
+            near=abs(local[0]-expected[0])<=.02*w and abs(local[1]-expected[1])<=.01*h
+            error_type=ReleaseDrift if phase in ('before_up','up') and inside and near else Stop
+            raise error_type('The pointer moved during the click. Playback stopped.')
 
     def track(self,method):
         if method=='GetPosition':return cursor()

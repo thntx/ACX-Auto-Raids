@@ -34,6 +34,34 @@ def panel():
     return im
 
 
+def teams_menu(slots=None,*,title=True,cross=True,numbers=5):
+    """Variable-height Teams menu over a still-readable Champions tab."""
+    im=Image.new('RGB',(1920,1009),'#152034')
+    draw=ImageDraw.Draw(im)
+    draw.rectangle((223,899,392,936),fill='#1374d7')
+    word(im,'teamstab',326,918,16)
+    if slots is None:return im,[]
+    cy=round(241+(4-len(slots))*27.5)
+    draw.rectangle((690,cy+4,1230,1008-cy),outline=(4,105,154),width=4)
+    if cross:
+        draw.ellipse((1190,cy-26,1238,cy+26),fill=(234,20,74))
+        draw.line((1204,cy-9,1223,cy+9),'white',width=6)
+        draw.line((1204,cy+9,1223,cy-9),'white',width=6)
+    if title:word(im,'teams',960,cy-15,21)
+    centres=[]
+    top=cy+31
+    for i in range(1,6):
+        height=111 if i in slots else 56
+        y=top+height//2
+        centres.append(y)
+        top+=height
+        if i<=numbers:draw.rectangle((728,y-7,735,y+7),fill=(135,182,240))
+        if i in slots:
+            draw.rectangle((758,y-18,1128,y+18),fill='#b42ed6')
+            draw.ellipse((1168,y-15,1200,y+15),outline=(99,140,172),width=4)
+    return im,centres
+
+
 class Results(unittest.TestCase):
     def test_hovered_timeout_button_keeps_its_centre(self):
         # Only the button scales. The heading and panel do not move.
@@ -160,6 +188,32 @@ class Results(unittest.TestCase):
 
     def test_retry_teams_if_tab_still_visible(self):
         self.resume(panel(),miss_first=True)
+
+    def test_teams_detects_variable_row_heights_and_blocks_background_tab(self):
+        champions,_=teams_menu()
+        self.assertEqual(labels.team_tab(champions,retry=True),('Teams',301,918))
+        self.assertEqual(labels.team_tab(champions),('Teams',325,918))
+        for slots in [(),(3,),(1,3),(1,2,3),(1,2,4,5),(1,2,3,4,5)]:
+            panel,ys=teams_menu(slots)
+            for size in [(1920,1009),(960,505)]:
+                with self.subTest(slots=slots,size=size):
+                    im=panel.resize(size)
+                    self.assertTrue(labels.team_panel(im))
+                    self.assertIsNone(labels.team_tab(im,retry=True))
+                    for i,y in enumerate(ys,1):
+                        hit=labels.team_control(im,i)
+                        if i not in slots:
+                            self.assertIsNone(hit)
+                            continue
+                        self.assertEqual(hit[0],'Equip')
+                        self.assertAlmostEqual(hit[1],1184*size[0]/1920,delta=2)
+                        self.assertAlmostEqual(hit[2],y*size[1]/1009,delta=2)
+
+    def test_covered_title_needs_cross_and_complete_number_column(self):
+        for cross,numbers in [(True,5),(True,4),(False,5)]:
+            im,_=teams_menu((1,3),title=False,cross=cross,numbers=numbers)
+            self.assertIsNone(labels.team_tab(im,retry=True))
+            self.assertEqual(bool(labels.team_control(im,3)),cross and numbers==5)
 
     def test_team_row_must_have_all_five_positions(self):
         image=Image.new('RGB',(440,440),'black')

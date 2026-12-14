@@ -2,7 +2,7 @@
 import diagnostics as diag
 import time
 import threading
-from card_session import Desktop, PointerMiss, Stop, same_button, click_allowed, press_advance
+from card_session import Desktop, PointerMiss, ReleaseDrift, Stop, same_button, click_allowed, press_advance
 from zones import read_hud
 from victories import Victories
 from inventory import read_inventory, panel as inventory_panel
@@ -267,7 +267,13 @@ class RaidRecovery:
         delay=p.delay
         p.checkpoint()
         if delay!=p.delay or p.stop.is_set() or p.paused.is_set():return False
-        sent=p.screen.click(p.rect,size,hit[1:],click_allowed(p))
+        try:
+            sent=p.screen.click(p.rect,size,hit[1:],click_allowed(p))
+        except ReleaseDrift:
+            # The down event may already have opened the selector. Inspect
+            # the next frame before considering another tab click.
+            diag.event('team.open_uncertain',slot=slot,point=hit[1:],reason='release_drift')
+            return False
         diag.event('team.open',slot=slot,point=hit[1:],retry=retry,sent=sent)
         return sent
 
@@ -312,7 +318,9 @@ class RaidRecovery:
             diag.image_event(im,'team.unreadable',slot=slot,view=view_name)
         retries=0
         def ready(hit):
-            return hit[0]!='Teams' or time.monotonic()-p.delay-sent_at>=(2.4 if retries<2 else 6)
+            # A label persisting behind a popup must not drive an endless
+            # open/close loop. Keep checking for the row after the last try.
+            return hit[0]!='Teams' or (retries<3 and time.monotonic()-p.delay-sent_at>=2.4)
         # Keep collecting evidence for the entire wait. An unreadable frame
         # breaks the streak, but does not exhaust a separate retry deadline.
         state,size=self.find(inspect,label,8.4,ready=ready,with_size=True)

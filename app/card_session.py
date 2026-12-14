@@ -35,6 +35,10 @@ class Stop(Exception):
     pass
 
 
+class ReleaseDrift(Stop):
+    """The button was released over the same client, but acceptance is unknown."""
+
+
 class PointerMiss(Stop):
     """The target was still visible but the pointer never reached it."""
 

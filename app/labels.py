@@ -488,7 +488,8 @@ def _panel_edges(frame):
     cx,cy=w/2,(h+bar)/2
     radius=.15*min(w,(h-bar)*16/9)
     if radius<38:return None
-    ys=[round(cy+.09*radius*i) for i in range(-8,9)]
+    # Even five empty rows leave rails across this central band.
+    ys=[round(cy+.075*radius*i) for i in range(-8,9)]
     pixels=frame.load()
     def rail(x):
         hits=0
@@ -508,8 +509,26 @@ def _panel_edges(frame):
     if offset>max(2,.035*radius):return None
     return (a+b)/2,cy,(b-a)/2
 
-def _team_picker(frame):
-    measured=_panel_edges(frame)
+def _team_cross(frame,measured):
+    """Anchor a variable-height picker at its red X, relative to the side rails."""
+    from buffs import spans
+    cx,cy,radius=measured
+    x=round(cx+.946*radius)
+    half=max(4,round(radius*.086))
+    top=round(cy-1.32*radius)
+    strip=frame.crop((x-half,top,x+half,round(cy-.56*radius)))
+    red=masks(strip,'red')
+    lines=red.tobytes()
+    hits=[y for y in range(red.height)
+          if lines.count(255,y*red.width,(y+1)*red.width)>=half*.66]
+    for start,end in spans(hits,max(1,half//4)):
+        if not half<=end-start<=3*half:continue
+        y=top+(start+end)//2
+        close=red_cross(frame,(x,y),half)
+        if close:return close
+
+
+def _team_picker(frame,measured):
     if measured:
         cx,cy,radius=measured
         p=_team_map(cx,cy,radius/139)
@@ -517,24 +536,45 @@ def _team_picker(frame):
         p=team_layout(frame)
     title=(*p(430,387),*p(493,412))
     close=red_cross(frame,p(595,408),max(4,p(476,540)[0]-p(464,540)[0]))
+    if close and matches(frame,title,{'teams','teamstab'},levels=(155,125) if measured else ()):
+        return p,close,measured
+    if not measured:return None
+    # Empty team slots shorten the menu. Its background tab stays readable
+    # even with the selector open, so locate the foreground independently.
+    close=_team_cross(frame,measured)
     if not close:return None
-    if not matches(frame,title,{'teams','teamstab'},levels=(155,125) if measured else ()):return None
-    return p,close,measured
+    header=_team_map(cx,close[2]+134.5*radius/139,radius/139)
+    box=(*header(430,387),*header(493,412))
+    if matches(frame,box,{'teams','teamstab'},levels=()):
+        diag.image_event(frame,'team.layout',anchor='close',radius=round(radius),y=close[2])
+        return p,close,measured
+    # With a covered title, require both rails, the red X and the complete
+    # numbered column. The target still needs portraits and a control.
+    rows=_team_rows(frame,measured)
+    if rows and rows[0]>close[2]+.10*radius:
+        diag.image_event(frame,'team.layout',anchor='rows',radius=round(radius),rows=rows)
+        return p,close,measured
+    return None
 
 def team_panel(frame):
-    return _team_picker(frame) is not None
+    return _team_picker(frame,_panel_edges(frame)) is not None
 
 def team_tab(frame,*,retry=False):
     """Locate the blue Teams button by its own label, within the inventory."""
     w,h=frame.size
     # The tab can remain visible *behind* the team picker.
-    if team_panel(frame):return None
+    rails=_panel_edges(frame)
+    if _team_picker(frame,rails):return None
+    # Geometry alone may veto a background click, never select a team.
+    if rails and (_team_cross(frame,rails) or _team_rows(frame,rails)):
+        diag.image_event(frame,'team.tab_obscured',radius=round(rails[2]))
+        return None
     for area in ((.102,.60,.232,1),(.075,.57,.32,1)):
         for x,y,r,b in bars(frame,'blue',area,.042,.14):
             d=r-x
             if not 3.35<d/(b-y)<8 or x>.24*w:continue
             if matches(frame,(x+.39*d,y+1,x+.84*d,b-1),{'teamstab','teams'}):
-                return 'Teams',round(x+(.46 if retry else .16)*d),(y+b)//2
+                return 'Teams',round(x+(.46 if retry else .60)*d),(y+b)//2
     # Hover can join the blue bar to its neighbour. Require the inventory
     # cross, the tab colour and its actual text even at the expected location.
     p=team_layout(frame)
@@ -543,7 +583,7 @@ def team_tab(frame,*,retry=False):
     if (0<y<h and red_cross(frame,p(878,137),radius) and
         masks(frame.crop((*p(117,952),*p(201,966))),'blue').histogram()[255]>radius**2 and
         matches(frame,(*p(150,952),*p(190,966)),{'teamstab','teams'})):
-        return 'Teams',*p(156 if retry else 129,959)
+        return 'Teams',*p(156 if retry else 169,959)
     return None
 
 def red_cross(frame,pt,radius):
@@ -588,7 +628,7 @@ def _team_rows(frame,measured):
         return alternatives[-1]
 
 def team_control(frame,slot):
-    picker=_team_picker(frame)
+    picker=_team_picker(frame,_panel_edges(frame))
     if not picker:return None
     p,close,measured=picker
     if slot=='close':return close

@@ -38,6 +38,10 @@ class TeamRetry(unittest.TestCase):
                 self.assertEqual(pt,(274 if clicks else 227,1022))
                 if clicks and mode!='blocked' and (mode!='delayed' or len(clicks)>=3):view='equipped'
                 clicks.append('tab')
+                if mode=='drift':
+                    view='equipped'
+                    raise recovery.ReleaseDrift('pointer moved')
+                if mode=='focus':raise Stop('focus lost')
             else:
                 self.assertEqual(view,'equipped')
                 self.assertEqual(pt,(323,139))
@@ -76,8 +80,13 @@ class TeamRetry(unittest.TestCase):
     def test_three_misses_recover_and_open_picker(self):
         self.assertEqual(self.run_picker('delayed'),['tab']*4+['close'])
 
+    def test_release_drift_inspects_the_open_picker_before_retrying(self):
+        self.assertEqual(self.run_picker('drift'),['tab','close'])
+
+    def test_lost_focus_is_never_retried(self):
+        with self.assertRaisesRegex(Stop,'focus lost'):self.run_picker('focus')
+
     def test_persistent_misses_never_send_chest_key(self):
         actions=self.run_picker('blocked')
-        self.assertGreater(len(actions),2)
-        self.assertLess(len(actions),9)
+        self.assertEqual(len(actions),4)
         self.assertEqual(set(actions),{'tab'})

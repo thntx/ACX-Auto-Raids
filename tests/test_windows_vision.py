@@ -161,6 +161,17 @@ class WindowsVision(unittest.TestCase):
             self.assertEqual(sent,[] if sample==1 else [(272,True),(272,False)])
             self.assertFalse(self.desktop.pressed)
 
+    def test_teams_drift_in_1920_client_always_releases_the_mouse(self):
+        from card_session import ReleaseDrift
+        self.window.update(X=0,Y=0,Width=1920,Height=1009)
+        rect=list(self.desktop.active())
+        self.native.cursor.side_effect=[(317,918),(306,918),(306,918),(306,918),(329,920)]
+        self.native.left_down.side_effect=[False,True]
+        with patch('card_session.V',lambda sig,values:values),self.assertRaises(ReleaseDrift):
+            self.desktop.click(rect,(1920,1009),(301,918),lambda:True)
+        self.assertEqual([c.args for c in self.native.send.call_args_list],[(272,True),(272,False)])
+        self.assertFalse(self.desktop.pressed)
+
     def test_changed_client_after_hover_cancels_the_press(self):
         pt=(self.rect[1]+480,self.rect[2]+155)
         self.desktop.frame=Mock(return_value=self.game)
