@@ -110,7 +110,7 @@ class Desktop:
         if access:self.restorable=access.remember(types,result.get('restore_token'))
         if not pointer:return
         if len(result.get('streams',[]))!=1:
-            raise Stop('Share just one screen and allow pointer access.')
+            raise Stop('Single-display pointer access unavailable.')
         self.node,props=result['streams'][0]
         self.origin=props.get('position',(0,0))
         self.size=props.get('logical_size',props.get('size'))
@@ -158,7 +158,7 @@ class Desktop:
             ox,oy=self.origin
             sw,sh=self.size
             if min(w,h)<2 or x<ox or y<oy or x+w>ox+sw or y+h>oy+sh:
-                raise Stop('Keep the whole window inside the shared display.')
+                raise Stop('Window extends outside the shared display.')
 
     def frame(self,rect):
         began=time.monotonic()
@@ -167,13 +167,13 @@ class Desktop:
         snapshot=tuple(rect)
         _,x,y,w,h=snapshot;x-=ox;y-=oy
         if x<0 or y<0 or x+w>lw or y+h>lh:
-            raise Stop('Keep all of Roblox inside the shared display.')
+            raise Stop('Roblox extends outside the shared display.')
         end=time.monotonic()+4
         while True:
             sample=self.sink.emit('try-pull-sample',200*Gst.MSECOND)
             if sample:break
             self.check_focus(rect)
-            if time.monotonic()>end:raise Stop('No frames received. Check the shared display.')
+            if time.monotonic()>end:raise Stop('No frames received from the shared display.')
         s=sample.get_caps().get_structure(0)
         fw,fh=s.get_value('width'),s.get_value('height')
         if abs(fw/fh-lw/lh)>.04:raise Stop('The capture and display aspect ratios differ.')
@@ -209,59 +209,52 @@ class Desktop:
         self.call(RD,'NotifyPointerMotionAbsolute',motion)
         diag.event('stage.hover_cleared')
 
-    def click_card(self,rect,frame_size,pt,verify,attempt):
+    def click_card(self,rect,frame_size,pt,allowed,attempt):
         self.card_attempt=attempt
         try:
-            return self.click(rect,frame_size,pt,verify)
+            return self.click(rect,frame_size,pt,allowed)
         finally:
             self.card_attempt=None
 
-    def click(self,rect,frame_size,pt,verify):
+    def click(self,rect,frame_size,pt,allowed):
         self.advance_hover=None
         diag.event('click.request',point=pt,size=frame_size,frame=getattr(self,'log_frame',None))
-        ok=self._click(rect,frame_size,pt,verify)
+        ok=self._click(rect,frame_size,pt,allowed)
         diag.event('click.result',sent=ok,level='info' if ok else 'warning')
         return ok
 
-    def _click(self,rect,frame_size,pt,verify):
-        self.check_focus(rect)
+    def _click(self,rect,frame_size,pt,allowed):
+        """Use the accepted frame once. Never capture or read text on hover."""
         snapshot=tuple(rect)
-        if getattr(self,'frame_rect',snapshot)!=snapshot:return False
-        _,x,y,w,h=rect
+        def active():
+            self.check_focus(rect)
+            if tuple(rect)!=snapshot or getattr(self,'frame_rect',snapshot)!=snapshot:
+                diag.event('click.cancelled',reason='window_changed')
+                return False
+            if not allowed():
+                diag.event('click.cancelled',reason='playback_interrupted')
+                return False
+            return True
+
+        if not active():return False
+        _,x,y,w,h=snapshot
         gx=x+pt[0]*w/frame_size[0];gy=y+pt[1]*h/frame_size[1]
         if not (x+5<gx<x+w-5 and y+5<gy<y+h-5):raise Stop('Point outside Roblox.')
-        px=gx-self.origin[0];py=gy-self.origin[1]
-        motion=V('(oa{sv}udd)',(self.session,{},self.node,px,py))
-        # A compositor update can lag behind a delivered motion. Reposition
-        # only while the same target is visible. Never repeat a button press.
+        self.click_point=(round(gx),round(gy))
+        motion=V('(oa{sv}udd)',(self.session,{},self.node,gx-self.origin[0],gy-self.origin[1]))
+        stationary=False
+        if getattr(self,'card_attempt',None) is not None:
+            ax,ay=self.track('GetPosition')
+            stationary=max(abs(ax-gx),abs(ay-gy))<=5
         for attempt in range(3):
-            self.check_focus(rect)
-            if snapshot!=tuple(rect):return False
-            if attempt:
-                if not verify(self.frame(rect)):return False
-                self.check_focus(rect)
-                if snapshot!=tuple(rect):return False
-            # Hovering can shift the measured centre by a few pixels.
-            # Keep the pointer still if it already meets the click tolerance.
-            stationary=False
-            if getattr(self,'card_attempt',None) is not None:
-                ax,ay=self.track('GetPosition')
-                stationary=max(abs(ax-gx),abs(ay-gy))<=5
-                self.click_point=(round(gx),round(gy))
-            if stationary:
+            if attempt and not active():return False
+            if stationary and not attempt:
                 diag.event('cards.stationary',attempt=self.card_attempt+1)
             else:
                 diag.event('click.move',attempt=attempt+1)
                 self.call(RD,'NotifyPointerMotionAbsolute',motion)
-                self.stop.wait(.105)
-            self.check_focus(rect)
-            if snapshot!=tuple(rect):return False
-            fresh=self.frame(rect)
-            if fresh.size!=frame_size or not verify(fresh):
-                diag.image_event(fresh,'click.cancelled',reason='size' if fresh.size!=frame_size else 'target')
-                return False
-            self.check_focus(rect)
-            if snapshot!=tuple(rect):return False
+                self.stop.wait(.055)
+            if not active():return False
             ax,ay=self.track('GetPosition')
             distance=max(abs(ax-gx),abs(ay-gy))
             diag.event('click.distance',pixels=round(distance,2),accepted=distance<=5)
@@ -270,6 +263,7 @@ class Desktop:
         else:
             raise PointerMiss('Pointer missed by %.0f px after three attempts. Click cancelled.'%distance)
         self.check()
+        if not allowed():return False
         try:
             self.call(RD,'NotifyPointerButton',V('(oa{sv}iu)',(self.session,{},272,1)))
             diag.event('click.down')
@@ -328,29 +322,24 @@ def same_button(a,b):
     return bool(a and b and a[0]==b[0] and abs(a[1]-b[1])+abs(a[2]-b[2])<10)
 
 
-class AdvanceClick:
-    """Bound pre-press retries separately from sent clicks awaiting a load."""
-    def __init__(self):
-        self.misses=0
-        self.after=0
+def click_allowed(player):
+    """Only playback controls can invalidate a decision while the pointer moves."""
+    generation=getattr(player,'pause_count',0)
+    delay=getattr(player,'delay',0)
+    def allowed():
+        return (not player.stop.is_set() and not getattr(player,'paused',player.stop).is_set()
+                and generation==getattr(player,'pause_count',0) and delay==getattr(player,'delay',0))
+    return allowed
 
-    def ready(self,now):
-        return self.misses<3 and now>=self.after
 
-    def press(self,screen,rect,frame,button,verify,clock):
-        from labels import advance_point
-        point=advance_point(frame,button,self.misses)
-        snapshot=tuple(rect) if rect is not None else None
-        sent=screen.click(rect,frame.size,point,verify)
-        diag.image_event(frame,'stage.press',target=button[0],point=point,
-                         attempt=self.misses+1,sent=sent)
-        if isinstance(screen,Desktop):
-            screen.advance_hover=(snapshot,frame.size,point)
-            if not sent:screen.leave_advance(rect)
-        if not sent:
-            self.misses+=1
-            self.after=clock()+2.5
-        return sent
+def press_advance(screen,rect,frame,button,allowed,attempt=1):
+    point=button[1:]
+    snapshot=tuple(rect) if rect is not None else None
+    sent=screen.click(rect,frame.size,point,allowed)
+    diag.image_event(frame,'stage.press',target=button[0],point=point,attempt=attempt,sent=sent)
+    if sent and isinstance(screen,Desktop):
+        screen.advance_hover=(snapshot,frame.size,point)
+    return sent
 
 
 class CardSession:
@@ -396,7 +385,7 @@ class CardSession:
         try:
             self.show('Connecting to the Roblox display…')
             screen=self.acquire_screen()
-            self.show('Focus Roblox within 30 seconds.')
+            self.show('Waiting for Roblox…')
             deadline=time.monotonic()+30
             while not self.stop.wait(.15):
                 screen.check()
@@ -423,25 +412,13 @@ class CardSession:
         mode='scan';prev=None;missing=0;rearm=0
         pending=None
         attempts=0
-        notified=False
         integrated=bool(during and getattr(self,'raid',None))
         def clock():return time.monotonic()-getattr(self,'delay',0)
         opened=phase_start=clock()
         seen_since=None
-        previous_button=None
-        advance_click=AdvanceClick()
-        manual_streak=0
         def press(frame,button):
-            delay=getattr(self,'delay',0)
-            def verify(new):
-                if self.stop.is_set() or (during and not during()):return False
-                if delay!=getattr(self,'delay',0) or bounds(new,self.count):return False
-                current=transition(new,button[0])
-                return (same_button(button,current) and not self.stop.is_set()
-                        and not getattr(self,'paused',self.stop).is_set())
-            sent=advance_click.press(screen,rect,frame,button,verify,clock)
-            if not sent and advance_click.misses==3:
-                self.show('Could not verify the button. Press '+button[0]+' in Roblox to continue.')
+            sent=press_advance(screen,rect,frame,button,click_allowed(self))
+            if sent and integrated and hasattr(self,'measure'):self.measure('button',clock()-phase_start)
             return sent
         partial_streak=0
         saw_cards=False
@@ -455,16 +432,6 @@ class CardSession:
             diag.image_event(frame,'cards.scan',state=mode,expected=expected,boxes=boxes,attempts=attempts,
                              elapsed_ms=round((now-phase_start)*1000),missing=missing,partial=partial_streak)
             saw_cards=saw_cards or bool(boxes)
-            if integrated and advance_click.misses and expected and not boxes:
-                # A manual click can win the race between detection and hover.
-                # wait_start will confirm the new room again before any movement.
-                from zones import read_hud
-                loaded=self.raid.loaded_room(read_hud(frame),expected=='Fight Boss',self.count==3)
-                manual_streak=manual_streak+1 if loaded else 0
-                if manual_streak>=2:
-                    diag.image_event(frame,'stage.advanced_without_press',expected=expected)
-                    return
-            else:manual_streak=0
             if integrated and mode=='scan' and now-phase_start>4 and not boxes:
                 retry=getattr(screen,'retry_capture',None)
                 if retry:retry()
@@ -484,31 +451,21 @@ class CardSession:
             # A manual selection or a missed animation can leave the advance
             # button on screen without ever passing through "chosen".
             if integrated and advance and expected and mode=='scan' and not boxes:
-                if not advance_click.ready(now):
-                    previous_button=None
-                    continue
                 button=transition(frame,expected)
-                if same_button(previous_button,button):
-                    if press(frame,button):
-                        if integrated and hasattr(self,'measure'):self.measure('button',clock()-phase_start)
-                        self.show(button[0]+' · waiting for loading…')
-                        return
-                    button=None
-                previous_button=button
-            else:previous_button=None
+                if button and press(frame,button):
+                    self.show(button[0]+' · waiting for loading…')
+                    return
             if mode=='chosen':
                 if boxes:
                     missing=0
                     if now-clicked_at<.85:continue
+                    # A known offer can survive a full set of five click
+                    # positions. Back off, then rank it again without a prompt.
                     if attempts>=5:
+                        if not integrated or not self.loop:
+                            if now-clicked_at<4:continue
+                            raise Stop('Offer still open. Selection not confirmed in Roblox.')
                         if now-clicked_at<4:continue
-                        if getattr(self,'raid',None) and self.loop:
-                            if not notified:
-                                diag.image_event(frame,'cards.unconfirmed',attempts=attempts,level='warning')
-                                self.show('Offer still open. Choose a card in Roblox to continue.')
-                                notified=True
-                            continue
-                        raise Stop('Offer still open. Selection not confirmed in Roblox.')
                     again=inspect_cards(frame,self.count,self.order,boxes,recover=integrated)
                     if not refined_offer(pending,again):
                         prev=None
@@ -517,16 +474,16 @@ class CardSession:
                         prev=again
                         continue
                     # A newly readable buff may itself win. Re-rank only
-                    # after two matching reads, then verify once more at click.
+                    # after two matching reads, before moving the pointer.
                     same=same_offer(pending,again)
                     if not same:
                         diag.image_event(frame,'cards.refined',previous=pending['chosen'],chosen=again['chosen'])
                     pending=again
-                    pt=card_point(again,attempts if same else 0,boxes)
+                    pt=card_point(again,attempts%5 if same else 0,boxes)
                     self.show('Card still visible. Retrying · '+again['cards'][again['chosen']]['name'])
-                    if self.press_card(screen,rect,frame,again,pt,during,attempts):
+                    if self.press_card(screen,rect,frame,again,pt,attempts):
                         attempts+=1
-                        clicked_at=clock()
+                        clicked_at=phase_start=clock()
                         rearm=clicked_at+3
                     prev=None
                     continue
@@ -546,20 +503,13 @@ class CardSession:
                     mode='scan';prev=None
                     self.show('Waiting for the next choice.')
                     continue
-                if not advance_click.ready(now):
-                    prev=None
-                    continue
                 target=expected or ('Fight Boss' if self.count==3 else None)
                 button=transition(frame,target)
-                if same_button(prev,button):
-                    if press(frame,button):
-                        if integrated and hasattr(self,'measure'):self.measure('button',clock()-phase_start)
-                        self.show(button[0]+' · waiting for the next choice.')
-                        if during:return
-                        advance_click=AdvanceClick()
-                        mode='scan'
-                    prev=None
-                else:prev=button
+                if button and press(frame,button):
+                    self.show(button[0]+' · waiting for the next choice.')
+                    if during:return
+                    mode='scan'
+                prev=None
                 continue
             if not boxes or now<rearm:
                 prev=None
@@ -584,43 +534,22 @@ class CardSession:
                 if partial_streak<3 or now-seen_since<3:continue
                 self.show('Stable selection · using unknown card priority.')
             card=result['cards'][result['chosen']]
-            if self.press_card(screen,rect,frame,result,card_point(result),during):
+            if self.press_card(screen,rect,frame,result,card_point(result)):
                 self.show('Click sent · '+card['name']+' · waiting for the offer to close.',result=result)
                 pending=result
                 attempts=1
-                notified=False
                 mode='chosen';clicked_at=phase_start=clock();missing=0
                 rearm=clicked_at+3
             prev=None
 
         if self.stop.is_set():raise Stop('Playback stopped.')
 
-    def press_card(self,screen,rect,frame,result,pt,during,attempt=0):
-        delay=getattr(self,'delay',0)
-        def confirm(new):
-            if new.size!=frame.size or self.stop.is_set():return False
-            current=inspect_cards(new,self.count,self.order,recover=bool(during and getattr(self,'raid',None)))
-            if not current or result['chosen']!=current['chosen']:return False
-            if attempt or not same_row(result,current):
-                # A hover may enlarge a card. Check the actual interior on
-                # every retry, even when title and centre have not moved.
-                if not refined_offer(result,current):return False
-                i=result['chosen']
-                card=current['cards'][i]
-                boxes=bounds(new,self.count)
-                if len(boxes)!=self.count:return False
-                l,r,b=boxes[i]
-                if (abs(pt[0]-card['x'])>.32*card['width'] or
-                    not l+.12*(r-l)<pt[0]<r-.12*(r-l) or
-                    not b-1.08*(r-l)<pt[1]<b-.08*(r-l) or
-                    abs(card['width']/result['cards'][i]['width']-1)>.15):return False
-            return ((not during or during()) and not self.stop.is_set()
-                    and not getattr(self,'paused',self.stop).is_set()
-                    and delay==getattr(self,'delay',0))
+    def press_card(self,screen,rect,frame,result,pt,attempt=0):
+        allowed=click_allowed(self)
         diag.image_event(frame,'cards.decision',point=pt,attempt=attempt+1,index=result['chosen'],selected=result['cards'][result['chosen']]['name'])
         if hasattr(screen,'click_card'):
-            clicked=screen.click_card(rect,frame.size,pt,confirm,attempt)
+            clicked=screen.click_card(rect,frame.size,pt,allowed,attempt)
         else:
-            clicked=screen.click(rect,frame.size,pt,confirm)
+            clicked=screen.click(rect,frame.size,pt,allowed)
         diag.event('cards.click',sent=clicked)
         return clicked

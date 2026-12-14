@@ -90,9 +90,9 @@ class Loot(unittest.TestCase):
             nonlocal state
             if state=='stale' and now-second_at>=3.2:state='result'
             return SimpleNamespace(kind=state,size=(927,1048))
-        def click(rect,size,pt,verify):
+        def click(rect,size,pt,allowed):
             nonlocal state
-            self.assertTrue(verify(frame(rect)))
+            self.assertTrue(allowed())
             self.assertFalse(held)
             log.append(state)
             self.assertIn(state,('reward','result','second','extra'))

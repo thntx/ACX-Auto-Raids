@@ -21,21 +21,22 @@ class TeamRetry(unittest.TestCase):
             nonlocal now
             now+=seconds
         def capture(_):
-            nonlocal count
+            nonlocal count,view
             advance(.375)
+            if now>25:raise Stop('test stop')
+            if mode=='late' and clicks==['tab'] and count>=4:view='equipped'
             if clicks==['tab']:count+=1
             kind='unknown' if count in (1,5,7) and view=='tab' else view
             return SimpleNamespace(kind=kind,size=(1633,1105))
-        def click(rect,size,pt,verify):
+        def click(rect,size,pt,allowed):
             nonlocal view
             if view=='tab' and clicks:
                 self.assertEqual(pt,(274,1022))
                 self.assertGreaterEqual(count,6)
-                if mode=='late':view='equipped'
-            if not verify(capture(rect)):return False
+            if not allowed():return False
             if view=='tab':
                 self.assertEqual(pt,(274 if clicks else 227,1022))
-                if clicks and mode!='blocked':view='equipped'
+                if clicks and mode!='blocked' and (mode!='delayed' or len(clicks)>=3):view='equipped'
                 clicks.append('tab')
             else:
                 self.assertEqual(view,'equipped')
@@ -69,8 +70,14 @@ class TeamRetry(unittest.TestCase):
     def test_interrupted_tab_streak_can_recover(self):
         self.assertEqual(self.run_picker('normal'),['tab','tab','close'])
 
-    def test_picker_opened_during_hover_cancels_the_retry(self):
+    def test_picker_opened_while_waiting_cancels_the_retry(self):
         self.assertEqual(self.run_picker('late'),['tab','close'])
 
-    def test_two_misses_block_the_chest(self):
-        self.assertEqual(self.run_picker('blocked'),['tab','tab'])
+    def test_three_misses_recover_and_open_picker(self):
+        self.assertEqual(self.run_picker('delayed'),['tab']*4+['close'])
+
+    def test_persistent_misses_never_send_chest_key(self):
+        actions=self.run_picker('blocked')
+        self.assertGreater(len(actions),2)
+        self.assertLess(len(actions),9)
+        self.assertEqual(set(actions),{'tab'})

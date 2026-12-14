@@ -191,9 +191,9 @@ class Results(unittest.TestCase):
             if down:
                 actions.append('C')
                 state={'results':'champions','champions':'results'}[state]
-        def click(rect,size,pt,verify):
+        def click(rect,size,pt,allowed):
             nonlocal state,slot
-            self.assertTrue(verify(frame(rect)))
+            self.assertTrue(allowed())
             if state=='results' and pt==(image.width//2,image.height//2):
                 actions.append('reward')
             elif state=='results':

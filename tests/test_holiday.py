@@ -103,10 +103,9 @@ class HolidayResume(unittest.TestCase):
         actions=[]
         def frame():
             return SimpleNamespace(hud=hud,offer=offer,button=button and now>=delay,size=(960,640))
-        def click(rect,size,point,verify):
+        def click(rect,size,point,allowed):
             nonlocal hud
-            self.assertTrue(verify(frame()))
-            self.assertFalse(verify(SimpleNamespace(hud=None,offer=False,button=False)))
+            self.assertTrue(allowed())
             actions.append('click')
             if not miss or actions.count('click')>1:hud=(1,1,1)
             return True

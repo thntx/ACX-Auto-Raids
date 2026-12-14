@@ -92,16 +92,16 @@ class WindowsDesktop(Desktop):
                 if getattr(self,'observer',None):self.observer(im)
                 return im
             if time.monotonic()>=deadline:
-                raise Stop(f'{issue} ({w} × {h}). Try windowed Roblox and use Check screen.')
+                raise Stop(f'{issue} ({w} × {h}). Capture stopped.')
             self.stop.wait(.12)
             self.check()
 
-    def click(self,rect,frame_size,pt,verify):
+    def click(self,rect,frame_size,pt,allowed):
         # Only verified UI targets. A recorded move uses its own path.
         self.verified_click=True
         self.click_rect=tuple(rect)
         try:
-            return super().click(rect,frame_size,pt,verify)
+            return super().click(rect,frame_size,pt,allowed)
         finally:
             self.verified_click=False
 
@@ -121,7 +121,7 @@ class WindowsDesktop(Desktop):
         if not unchanged:raise Stop('Window changed. Assistant stopped.')
         if not on_game:
             item='the card' if self.card_attempt is not None else 'the button'
-            raise Stop('Another window covers '+item+'. Uncover Roblox and resume playback.')
+            raise Stop('Another window covers '+item+'. Click cancelled.')
         if not ok:raise Stop('The pointer moved during the click. Playback stopped.')
 
     def track(self,method):
@@ -152,7 +152,7 @@ class WindowsDesktop(Desktop):
                 diag.event('cards.pointer' if card else 'click.pointer',on_game=True,
                            attempt=self.card_attempt+1 if card else None,motion='button_only')
                 if left_down():
-                    raise Stop('Release the left mouse button and resume playback.')
+                    raise Stop('Left mouse button already held. Playback stopped.')
                 # Desktop already moved and verified the pointer on a fresh
                 # frame. A second absolute move here could change the target.
                 send(code,True)

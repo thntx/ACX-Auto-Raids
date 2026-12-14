@@ -107,7 +107,7 @@ After the boss room clears, ACX equips CHEST and presses **E** even when the pro
 
 On **Raid Completed**, ACX dismisses the reward, opens Champions with **C**, equips RAID and closes the menu. It checks the panel again and selects **Retry** between **Return** and **Next Tier**. ACX separates the yellow button from its lime neighbour and verifies both the heading and the button text even on small windows. Resuming on a confirmed victory counts that result once, including across restarts. A partial banner blocks **E** until the result is resolved. It also recognises **Out of Time**. ACX aims at the centre of the yellow button on the victory banner and confirms **Retry Raid** if it appears. It checks the first room twice before moving.
 
-A direct load into room 1 can also follow **Next Tier**. Without a verified **Retry Raid** confirmation, ACX continues only when the same explicit tier number is readable on two frames before and after the click. Conflicting tiers stop playback even after a confirmation. If the destination cannot be verified, check the tier in Roblox before resuming. These checks cannot undo a transition already accepted by the game.
+A direct load into room 1 can also follow **Next Tier**. Without a verified **Retry Raid** confirmation, ACX continues only when the same explicit tier number is readable on two frames before and after the click. Conflicting tiers stop playback even after a confirmation. ACX stops if the destination cannot be verified. These checks cannot undo a transition already accepted by the game.
 
 Defeats do not count as wins. After 15 standard wins ACX waits at Retry until the next local clock hour. Holiday has no hourly cap. After 25 daily wins, playback stops for the day.
 
@@ -130,15 +130,15 @@ During movement, a background worker checks for **Out of Time**. On Windows, ACX
 
 Stop with F9. In Windows, open the pencil beside the raid name, select **Check screen** and then **Check**. Return to Roblox within 30 seconds with the cards visible. After a few seconds, check the preview, captured dimensions and recognised card titles. This test sends no controls and saves no images. A black image can indicate a capture problem. Switch to windowed mode and make the entire game visible. Close the test, return to Roblox and press F9 to resume.
 
-ACX starts at the centre of the chosen card and leaves a pointer already there in place. If the offer stays open, it rechecks the ranking and tries up to four other interior points on that card. Each retry needs two matching readings and fresh confirmation under the pointer. A newly readable buff can change the ranking. On Windows the player stops if another window covers the selected point. The log distinguishes sending a click from confirming that the offer closed.
+ACX starts at the centre of the chosen card and leaves a pointer already there in place. If the offer stays open, it rechecks the ranking and tries four other interior points on that card. If the same offer persists in a raid loop, ACX waits four seconds between further attempts. A retry needs a stable card selection before the pointer moves. A newly readable buff can change the ranking. On Windows the player stops if another window covers the selected point. The log distinguishes sending a click from confirming that the offer closed.
 
 ### Next Stage or Fight Boss stays visible
 
-ACX looks for the advance button in two frames and checks it again under the pointer. The reader adapts to local brightness. If hovering obscures the letters, ACX moves away, waits 2.5 seconds and locates the button again. It can try two other interior points. It skips the retreat if you moved the pointer.
+After recognising **Next Stage** or **Fight Boss**, ACX moves the pointer and presses the button directly. Hover effects cannot cancel a recognised click by hiding its label. The same rule applies to cards, Teams, rewards and Retry. Pausing, stopping or changing the active window can still cancel a pending click.
 
-If loading takes time after a click, ACX checks again after 2.5 seconds. It only repeats the click if the same button remains and the counter still shows the end of the stage or is unreadable. Windows verifies the target window and sends the position and button press together. Check the events `stage.press`, `click.cancelled` and `stage.loaded` to distinguish a sent input, a cancelled attempt and a confirmed transition.
+ACX checks the result after the click. If Roblox still displays the same advance button, ACX tries again after 2.5 seconds and slows to six seconds between later attempts. It only retries while the HUD still shows the completed stage or is unreadable. If the pointer hides the label after a click, ACX can move it clear to locate the button again.
 
-If Champions stays open after pressing Teams, ACX watches for the same tab for up to 8.4 seconds. It can retry once nearer the centre after 2.4 seconds. Seeing the picker cancels this retry. ACX still verifies the selected slot before pressing E. ACX also checks whether a reward is still open before repeating an interaction. These retries do not duplicate recorded clicks or Raid Key spending. Effects, overlapping menus and game updates can still interfere with visual detection.
+Playback never asks for manual clicks. The same Teams tab can be retried if the picker has not opened. ACX still verifies the selected team before pressing **E**. A visible Retry or confirmation can be pressed again after a delay. ACX does not replay a paid chest interaction or send a click based on time alone. Loss of focus, an unknown destination or a conflicting tier can stop playback. Diagnostics include `stage.press`, `click.cancelled` and `stage.loaded`.
 
 ### Export diagnostics
 

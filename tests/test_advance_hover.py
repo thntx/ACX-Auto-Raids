@@ -111,16 +111,20 @@ class AdvanceHover(unittest.TestCase):
                 im.paste(Image.merge('RGB',(faded,g,faded)),(0,0),g.point(lambda x:255 if x>100 else 0))
                 self.assertEqual(labels.advance_button(im)[0],title)
 
-    def test_three_cancelled_hovers_are_bounded_and_manual_load_is_recognised(self):
-        d=self.desktop()
-        # Hover anywhere on the control hides all lettering.
-        d.frame=lambda rect:d.hover if abs(d.position[1]-323)<40 else d.clear
-        def hud(im):return (1,1,1) if self.now>=12 else (9,9,0)
-        with patch.object(cards,'bounds',return_value=[]),patch('zones.read_hud',hud):
-            self.p.monitor(d,d.rect,during=lambda:True,expected='Fight Boss')
-        self.assertGreaterEqual(self.now,12)
-        self.assertEqual(len(d.moves),6)
-        self.assertFalse(d.buttons)
+    def test_first_detection_presses_even_when_the_entire_label_would_disappear(self):
+        for title in ('Fight Boss','Next Stage'):
+            d=self.desktop(title)
+            frames=[]
+            def once(rect):
+                frames.append(self.now)
+                self.assertFalse(d.moves,'unexpected capture after moving')
+                return d.clear
+            d.frame=once
+            with patch.object(cards,'bounds',return_value=[]):
+                self.p.monitor(d,d.rect,during=lambda:True,expected=title)
+            self.assertEqual(len(frames),1)
+            self.assertEqual(len(d.moves),1)
+            self.assertEqual(d.buttons,[(1,(926,323)),(0,(926,323))])
 
     def test_leave_hover_never_follows_a_manually_moved_pointer(self):
         d=self.desktop()
@@ -130,7 +134,7 @@ class AdvanceHover(unittest.TestCase):
         self.assertFalse(d.moves)
         self.assertFalse(d.buttons)
 
-    def test_hidden_label_after_card_closes_reacquires_then_presses_once(self):
+    def test_after_card_closes_moves_once_and_presses_once(self):
         d=self.desktop()
         offer=True
         row=dict(chosen=0,cards=[dict(name='Second Wind',x=460,y=420,width=340)])
@@ -142,13 +146,8 @@ class AdvanceHover(unittest.TestCase):
         with patch.object(cards,'bounds',lambda *a:([(1,2,3)]*3 if offer else [])), \
              patch.object(cards,'inspect_cards',return_value=row):
             self.p.monitor(d,d.rect,during=lambda:True,expected='Fight Boss')
-        self.assertEqual(len(d.moves),3)
-        first,away,again=d.moves
-        self.assertEqual(first[1],(926,323))
-        self.assertGreater(away[1][1],400)
-        self.assertGreaterEqual(again[0]-away[0],2.5)
-        self.assertTrue(765<again[1][0]<866)
-        self.assertEqual(d.buttons,[(1,again[1]),(0,again[1])])
+        self.assertEqual(len(d.moves),1)
+        self.assertEqual(d.buttons,[(1,(926,323)),(0,(926,323))])
 
     def test_recover_on_resume_and_also_after_sent_but_ignored_press(self):
         d=self.desktop('Next Stage')
@@ -167,16 +166,34 @@ class AdvanceHover(unittest.TestCase):
         d=self.desktop()
         self.p.raid.find(lambda im:labels.advance_button(im,'Fight Boss'),'advance',press=True)
         self.assertEqual(len(d.buttons),2)
-        self.assertEqual(len(d.moves),3)
+        self.assertEqual(len(d.moves),1)
 
-    def test_changed_button_never_receives_click(self):
-        d=self.desktop()
-        d.hover=scene('Next Stage')
-        original=d.frame
-        d.frame=lambda rect:d.hover if d.moves else original(rect)
+    def test_a_different_initial_target_does_not_get_a_click(self):
+        d=self.desktop('Next Stage')
         with self.assertRaises(cards.Stop):
-            self.p.raid.find(lambda im:labels.advance_button(im,'Fight Boss'),'advance',4,True)
+            self.p.raid.find(lambda im:labels.advance_button(im,'Fight Boss'),'advance',1,True)
+        self.assertFalse(d.moves)
         self.assertFalse(d.buttons)
+
+    def test_pause_between_motion_and_down_prevents_a_click(self):
+        d=self.desktop()
+        def paused(seconds):
+            self.wait(seconds)
+            if d.moves:self.p.paused.set()
+        self.p.stop.wait=paused
+        self.assertFalse(d.click(d.rect,d.clear.size,(926,323),cards.click_allowed(self.p)))
+        self.assertFalse(d.buttons)
+
+    def test_ignored_clicks_do_not_prompt_for_a_manual_press(self):
+        d=self.desktop()
+        messages=[]
+        self.p.show=messages.append
+        def hud(im):return (1,1,1) if len(d.buttons)>=8 else (9,9,0)
+        with patch.object(cards,'bounds',return_value=[]),patch.object(recovery,'read_hud',hud):
+            self.p.monitor(d,d.rect,during=lambda:True,expected='Fight Boss')
+            self.p.raid.wait_start(boss=True,holiday=True)
+        self.assertEqual(len(d.buttons),8)
+        self.assertFalse(any('Press ' in m for m in messages))
 
     def test_unchanged_control_is_retried_only_if_still_available(self):
         d=self.desktop()
@@ -185,9 +202,9 @@ class AdvanceHover(unittest.TestCase):
             attempts=[]
             def current(im):
                 return ('Equip',50,40) if change!='changed' or self.now<1 else None
-            def click(rect,size,pt,verify):
+            def click(rect,size,pt,allowed):
                 if change=='verify':self.p.paused.set()
-                if not verify(d.clear):return False
+                if not allowed():return False
                 attempts.append(self.now)
                 return True
             self.p.paused.clear()

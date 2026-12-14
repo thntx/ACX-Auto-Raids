@@ -132,7 +132,7 @@ def route_suffix(part,cut,*,passed=None):
         # validate() excludes markers in mouse drags.
     events=[[0,'KP',key] for key in held]
     events.extend([t-cut,*action] for t,*action in stream)
-    if not events and passed is None:raise Stop('No movement after the checkpoint. Check the end of the section.')
+    if not events and passed is None:raise Stop('No movement after the checkpoint.')
     points=part['points']
     marks=([t-cut for t in points if t>cut] if passed is None else
            [t-cut for t in points[passed:]])
@@ -160,7 +160,7 @@ def room_suffix(part,room):
 def holiday_part(part,room):
     """Keep the first possible movement in the live room, including partial waits."""
     if not part['events']:
-        raise Stop('Holiday · record the path for room %d.'%room)
+        raise Stop('Holiday · no route for room %d.'%room)
     first,last=(1,4) if room<=4 else (5,9)
     if room==first:return part
     if part.get("waitRules"):return room_suffix(part,room)
@@ -175,7 +175,7 @@ def holiday_part(part,room):
         if not limit and not target and t<part['events'][-1][0]:latest=min(last-1,latest)
         target=target or latest
         if not first<=target<=latest:
-            raise Stop('Holiday · check checkpoint order in rooms %d–%d.'%(first,last))
+            raise Stop('Holiday · unordered checkpoints in rooms %d–%d.'%(first,last))
         following=target
         if target<room and cut is None and t<part['events'][-1][0]:
             cut=t
@@ -324,7 +324,7 @@ class Playback(CardSession):
             if self.raid:self.raid.wait_limit()
             self.show('Preparing playback…')
             self.screen=self.acquire_screen(self.window,keyboard=self.keyboard,pointer=self.pointer,video=self.video)
-            self.show('Focus the selected window within 30 seconds.')
+            self.show('Waiting for the selected window…')
             deadline=time.monotonic()+30
             while not self.stop.wait(.07):
                 self.screen.check()
@@ -358,14 +358,14 @@ class Playback(CardSession):
                     # on top of the results screen. restart rechecks the UI.
                     self.raid.restart(result[0],initial=True)
                 elif result:
-                    raise Stop('Raid already finished. Enable looping to retry.')
+                    raise Stop('Raid already finished.')
                 elif reading==(1,1,0):
                     self.pending_stage='chest'
                 elif self.parts[self.routes]['events'] and self.raid.live_boss(frame):
                     self.show('Room 1/1 · checking if the boss is already visible…')
                     self.wait_until(time.monotonic()+.2-self.delay)
                     if not self.raid.live_boss(self.screen.frame(self.rect)):
-                        raise Stop('Boss room changed. Resume when room 1/1 is visible.')
+                        raise Stop('Boss room changed. Playback stopped.')
                     self.pending_stage='boss'
                 elif self.count==2 and self.parts[0].get('stageStops') and self.parts[0]['cards']:
                     self.pending_stage='standard'
@@ -415,7 +415,7 @@ class Playback(CardSession):
         ox,oy=self.screen.origin
         sw,sh=self.screen.size
         if x<ox or y<oy or x+w>ox+sw or y+h>oy+sh:
-            raise Stop('Move the entire window to the shared display.')
+            raise Stop('Window extends outside the shared display.')
         for part in self.parts:
             if self.raid and part.get('visualEnding'):continue
             for e in part['events']:
@@ -426,9 +426,9 @@ class Playback(CardSession):
         source=part.get('sourceRect') if is_game(self.window) else None
         if source:
             try:return project(point,source,(x,y,w,h))
-            except ValueError as exc:raise Stop('Check the reference size for this section. '+str(exc)) from exc
+            except ValueError as exc:raise Stop('Invalid reference size for this section. '+str(exc)) from exc
         if not (x<=point[0]<x+w and y<=point[1]<y+h):
-            raise Stop('Point outside the window. Check the recording reference.')
+            raise Stop('Recorded point outside the window.')
         return point
 
     def button(self,key,down):
@@ -599,7 +599,7 @@ class Playback(CardSession):
         index=(stage or 1)-1
         part=self.parts[index]
         if not part.get('stageStops') or not part.get('events'):
-            raise Stop('Check the route and both checkpoints for the detected stage.')
+            raise Stop('Incomplete route for the detected stage.')
         if room>1:
             part=room_suffix(part,room) if part.get('waitRules') else route_suffix(part,part['points'][room-2])
         if not stage:
@@ -757,7 +757,7 @@ class Playback(CardSession):
                 state='Checking counters'
             if guard and guard.limit and gate.streak:
                 state+=' · Confirming %d/%d'%(gate.streak,gate.required)
-            status=title+' · '+state+'. Use the wait shortcut to skip.'
+            status=title+' · '+state
             if status!=previous:self.show(status)
             previous=status
             self.stop.wait(.15)
@@ -791,7 +791,7 @@ class Playback(CardSession):
             state=(self.paused.is_set(),zone)
             if state!=previous:
                 if state[0]:self.show('Paused. All controls released.')
-                elif zone:self.show('Room %d/%d · waiting until no enemies remain. Use the wait shortcut to skip.'%zone)
+                elif zone:self.show('Room %d/%d · waiting until no enemies remain.'%zone)
                 previous=state
             if self.zone_error:raise self.zone_error
             # Older recordings use a separate HUD watcher. Only the player

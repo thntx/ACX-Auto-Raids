@@ -2,7 +2,7 @@
 import diagnostics as diag
 import time
 import threading
-from card_session import AdvanceClick, Desktop, PointerMiss, Stop, same_button
+from card_session import Desktop, PointerMiss, Stop, same_button, click_allowed, press_advance
 from zones import read_hud
 from victories import Victories
 from inventory import read_inventory, panel as inventory_panel
@@ -39,7 +39,7 @@ class RetryDestination:
                 or self.observed not in (None,value)):
             diag.event('retry.blocked',level='warning',reason='tier_conflict',
                        expected=self.expected,observed=sorted(tiers))
-            raise Stop('Raid tier changed or is ambiguous. Check the tier before resuming.')
+            raise Stop('Raid tier changed or is ambiguous. Playback stopped.')
         if source:
             self.expected=value
             self.source_reads+=1
@@ -150,22 +150,15 @@ class RaidRecovery:
         p=self.player
         delay=p.delay
         deadline=time.monotonic()+2.5
-        def unchanged(im):
-            return (not p.stop.is_set() and not p.paused.is_set() and delay==p.delay
-                    and im.size==size and same_button(hit,read(im)))
         while not p.stop.wait(.17):
             p.checkpoint()
+            if delay!=p.delay or p.paused.is_set():return
             frame=p.screen.frame(p.rect)
-            if not unchanged(frame):return
-            if time.monotonic()<deadline:continue
-            # Reacquire twice after the deadline, then recheck on hover.
-            if p.stop.wait(.15):return
-            p.checkpoint()
-            frame=p.screen.frame(p.rect)
-            if not unchanged(frame):return
+            if frame.size!=size:return
             current=read(frame)
             if not same_button(hit,current):return
-            sent=p.screen.click(p.rect,frame.size,current[1:],unchanged)
+            if time.monotonic()<deadline:continue
+            sent=p.screen.click(p.rect,frame.size,current[1:],click_allowed(p))
             diag.image_event(frame,'vision.repeat',target=description,match=current,sent=sent)
             return
 
@@ -175,7 +168,6 @@ class RaidRecovery:
         until=time.monotonic()-p.delay+seconds
         previous=None
         since=delay=None
-        advance=AdvanceClick()
         while not p.stop.is_set():
             p.checkpoint()
             if delay!=p.delay:
@@ -187,22 +179,22 @@ class RaidRecovery:
             current=read(frame)
             diag.image_event(frame,'vision.match',target=description,match=current,stable=same_button(previous,current),
                              elapsed_ms=round((time.monotonic()-p.delay+seconds-until)*1000))
-            if not same_button(previous,current):
-                since=time.monotonic()
-            elif (time.monotonic()-since>=stable and not p.paused.is_set()
-                  and (ready is None or ready(current))):
-                if not press or (callable(press) and not press(current)):
+            matched=same_button(previous,current)
+            if not matched:since=time.monotonic()
+            # A positive action target is ready immediately. Passive states
+            # (e.g. a loaded room) still need independent observations.
+            action=bool(current and (press(current) if callable(press) else press))
+            if (current and (action or (matched and time.monotonic()-since>=stable))
+                    and not p.paused.is_set()
+                    and (ready is None or ready(current))):
+                if not action:
                     diag.event('vision.confirmed',target=description,match=current)
                     return (current,frame.size) if with_size else current
-                def verify(new):
-                    return (not p.paused.is_set() and not p.stop.is_set() and
-                            same_button(current,read(new)))
                 try:
                     if current[0] in ('Fight Boss','Next Stage'):
-                        clock=lambda:time.monotonic()-p.delay
-                        sent=advance.ready(clock()) and advance.press(p.screen,p.rect,frame,current,verify,clock)
+                        sent=press_advance(p.screen,p.rect,frame,current,click_allowed(p))
                     else:
-                        sent=p.screen.click(p.rect,frame.size,current[1:],verify)
+                        sent=p.screen.click(p.rect,frame.size,current[1:],click_allowed(p))
                     if sent:
                         if hasattr(p,'measure'):p.measure('button',time.monotonic()-p.delay+seconds-until)
                         diag.event('vision.clicked',target=description,match=current)
@@ -275,12 +267,7 @@ class RaidRecovery:
         delay=p.delay
         p.checkpoint()
         if delay!=p.delay or p.stop.is_set() or p.paused.is_set():return False
-        # find() records the dimensions of the matched frame. Desktop.click
-        # also checks the window position, focus and pointer after hovering.
-        def verify(im):
-            return (not p.stop.is_set() and not p.paused.is_set() and p.delay==delay
-                    and not team_panel(im) and same_button(hit,team_tab(im,retry=retry)))
-        sent=p.screen.click(p.rect,size,hit[1:],verify)
+        sent=p.screen.click(p.rect,size,hit[1:],click_allowed(p))
         diag.event('team.open',slot=slot,point=hit[1:],retry=retry,sent=sent)
         return sent
 
@@ -301,8 +288,7 @@ class RaidRecovery:
         def row(im):return team_control(im,slot)
         opened=state[0]=='Teams'
         if opened:
-            # The menu was already identified on two fresh frames. Recheck
-            # after pointer motion, without a second full search for the tab.
+            # Use the detected tab directly, even if its hover style changes.
             self.press_team_tab(state,size,slot)
         sent_at=time.monotonic()-p.delay
         initial_delay=p.delay
@@ -324,15 +310,18 @@ class RaidRecovery:
                 view_name='unknown'
             else:view_name='unknown'
             diag.image_event(im,'team.unreadable',slot=slot,view=view_name)
+        retries=0
         def ready(hit):
-            return hit[0]!='Teams' or time.monotonic()-p.delay-sent_at>=2.4
+            return hit[0]!='Teams' or time.monotonic()-p.delay-sent_at>=(2.4 if retries<2 else 6)
         # Keep collecting evidence for the entire wait. An unreadable frame
         # breaks the streak, but does not exhaust a separate retry deadline.
         state,size=self.find(inspect,label,8.4,ready=ready,with_size=True)
-        if state[0]=='Teams':
+        while state[0]=='Teams':
             sent=self.press_team_tab(state,size,slot,retry=True)
-            diag.event('team.open_retry',slot=slot,clicked=sent,point=state[1:])
-            state=self.find(row,label,6)
+            retries+=1
+            diag.event('team.open_retry',slot=slot,clicked=sent,point=state[1:],attempt=retries)
+            sent_at=time.monotonic()-p.delay
+            state,size=self.find(inspect,label,10,ready=ready,with_size=True)
 
         def selected(im):
             found=row(im)
@@ -403,7 +392,7 @@ class RaidRecovery:
                 if self.slot!=self.chest_slot:raise Stop('CHEST team not confirmed. Chest locked.')
             p.checkpoint()
             frame=p.screen.frame(p.rect)
-            if confirm_retry(frame):raise Stop('Raid already finished. Enable looping to retry.')
+            if confirm_retry(frame):raise Stop('Raid already finished.')
             result=self.result_at(frame)
             if result and result[0]=='timeout':raise TimedOut()
             if result or reward_prompt(frame) or banner_hint(frame):
@@ -547,7 +536,7 @@ class RaidRecovery:
     def loot_result(self,final):
         """Never restore the combat slot on a timer, an empty room or a reward alone."""
         p=self.player
-        if p.held or self.slot!=self.chest_slot:raise Stop('Chests · check CHEST team and controls.')
+        if p.held or self.slot!=self.chest_slot:raise Stop('Chests · CHEST team or controls unverified.')
         if final:p.show('CHEST team · waiting for opening or Retry…')
         delay=p.delay
         deadline=time.monotonic()-delay+(420 if final else 1.15)
@@ -648,8 +637,6 @@ class RaidRecovery:
         finished=((9,9,0),(5,5,0)) if holiday and boss else (() if holiday else ((3,3,0),))
         next_try=start+2.5
         repeated=0
-        advance=AdvanceClick()
-        previous=None
         while not p.stop.is_set():
             p.checkpoint()
             frame=p.screen.frame(p.rect)
@@ -667,7 +654,7 @@ class RaidRecovery:
                 if (destination.source_reads<2 or time.monotonic()-p.delay-live_since>=4):
                     diag.event('retry.blocked',level='warning',reason='unverified_direct_load',
                                expected=destination.expected,observed=destination.observed)
-                    raise Stop('Retry was not confirmed. Check the raid tier before resuming.')
+                    raise Stop('Retry was not confirmed. The destination tier is unknown.')
             elif streak>=2:
                 if destination:
                     diag.event('retry.verified',confirmation=destination.confirmed,
@@ -677,54 +664,31 @@ class RaidRecovery:
                 self.victories.new_raid()
                 return
             now=time.monotonic()-p.delay
-            if retry and live_since is None and not good and not repeated and now>=next_try:
+            if retry and live_since is None and not good and now>=next_try:
                 # The green confirmation itself may have missed the first
                 # click. Only press a second time on the same verified dialog.
                 current=confirm_retry(frame)
-                if same_button(previous,current):
-                    def verify(im):
-                        return (not p.paused.is_set() and not p.stop.is_set()
-                                and same_button(current,confirm_retry(im)))
-                    if p.screen.click(p.rect,frame.size,current[1:],verify):
+                if current:
+                    if p.screen.click(p.rect,frame.size,current[1:],click_allowed(p)):
                         repeated+=1
+                        start=time.monotonic()-p.delay
                         p.show('Retry confirmed again · waiting for first room…')
-                    next_try=time.monotonic()-p.delay+2.5
-                    current=None
-                previous=current
-            elif (not retry and finished and (reading in finished or reading is None)
-                  and repeated<2 and now>=next_try and advance.ready(now)):
-                # When a sent click is ignored, the cursor may be hiding the
-                # label. Clear it once, before taking two new measurements.
-                if isinstance(p.screen,Desktop) and getattr(p.screen,'advance_hover',None):
-                    p.screen.leave_advance(p.rect)
-                    previous=None
-                    p.stop.wait(.16)
-                    continue
-                # The game can also miss the click after the card closes.
+                    next_try=time.monotonic()-p.delay+(2.5 if repeated<3 else 6)
+            elif not retry and finished and (reading in finished or reading is None) and now>=next_try:
                 target='Fight Boss' if boss else 'Next Stage'
-                def locate(im):
-                    return advance_button(im,target,attempt=repeated+1)
-                current=locate(frame)
-                diag.image_event(frame,'stage.retry',target=current,expected=target,
-                                 attempt=repeated+2,hud=reading)
-                if same_button(previous,current):
-                    def verify(im):
-                        return (not p.paused.is_set() and not p.stop.is_set()
-                                and read_hud(im)==reading
-                                and same_button(current,locate(im)))
-                    if advance.press(p.screen,p.rect,frame,current,verify,lambda:time.monotonic()-p.delay):
+                current=advance_button(frame,target,attempt=1+repeated%2)
+                if current:
+                    diag.image_event(frame,'stage.retry',target=current,expected=target,
+                                     attempt=repeated+2,hud=reading)
+                    if press_advance(p.screen,p.rect,frame,current,click_allowed(p),repeated+2):
                         repeated+=1
+                        start=time.monotonic()-p.delay
                         p.show(target+' · waiting for loading…')
-                    next_try=time.monotonic()-p.delay+2.5
-                    current=None
-                previous=current
-            elif not retry and repeated==2 and now>=next_try and reading in finished:
-                target='Fight Boss' if boss else 'Next Stage'
-                if advance_button(frame,target):
-                    diag.image_event(frame,'stage.unconfirmed',expected=target,attempts=3,level='warning')
-                    p.show('The button is still visible. Press '+target+' in Roblox to continue.')
-                next_try=float('inf')
-            else:previous=None
+                    next_try=time.monotonic()-p.delay+(2.5 if repeated<3 else 6)
+                elif isinstance(p.screen,Desktop) and getattr(p.screen,'advance_hover',None):
+                    # Only clear a hover left by a sent click if we cannot
+                    # read the next target. Never interrupt a detected press.
+                    p.screen.leave_advance(p.rect)
             if time.monotonic()-p.delay-start>45:
                 raise Stop('Route loading not confirmed. No movement sent.')
             p.stop.wait(.16)
@@ -748,8 +712,9 @@ class RaidRecovery:
         p=self.player
         attempts=3 if timeout else 2
         transitioned=False
-        for attempt in range(attempts):
-            again_at=time.monotonic()-p.delay+3
+        attempt=0
+        while not p.stop.is_set():
+            again_at=time.monotonic()-p.delay+(3 if attempt<attempts-1 else 8)
             def next_button(im):
                 nonlocal transitioned
                 confirm=confirm_retry(im)
@@ -759,14 +724,12 @@ class RaidRecovery:
                 retry=choose(im)
                 if retry:
                     if transitioned or time.monotonic()-p.delay<again_at:return None
-                    if attempt==attempts-1:return ('Unchanged',0,0) if timeout else None
-                    if not timeout:return retry
-                    # The verified yellow button is to the right of centre.
-                    # Use its label, then the opposite side. find() recomputes
-                    # this point after moving and never presses on a stale frame.
+                    if not timeout or attempt%3==2:return retry
+                    # Only the timeout layout permits offsets. Keep victory
+                    # clicks centred and never reuse a previous coordinate.
                     name,x,y=retry
                     dx=round((x-im.size[0]/2)*.22)
-                    return (name,x-dx if attempt==0 else x+dx,y)
+                    return (name,x-dx if attempt%3==0 else x+dx,y)
                 # Never turn the HUD into a click. A live first room must
                 # replace the result. wait_start checks it again before play.
                 reading=read_hud(im)
@@ -775,16 +738,15 @@ class RaidRecovery:
                     transitioned=True
                     destination.observe(im)
                     return ('Loaded',0,0)
-            p.show('Retry · waiting for confirmation or first room…' if not attempt else
-                   'Retry · checking attempt %d of %d…'%(attempt+1,attempts))
+            p.show('Retry · waiting for confirmation or first room…')
             state=self.find(next_button,'Retry Raid and confirmation or the first room',30,
                             press=lambda hit:hit[0] in ('Retry','Confirm'))
             diag.event('retry.response',attempt=attempt+1,detected=state[0],timeout=timeout)
-            if state[0]=='Unchanged':
-                raise Stop('Roblox still shows Retry after %d attempts. Press Retry and resume from confirmation.'%attempts)
             if state[0]!='Retry':
                 destination.confirmed=state[0]=='Confirm'
                 return
+            attempt+=1
+        raise Stop('Playback stopped.')
 
     def resume_confirmation(self):
         """A previous run may have stopped on the explicit Retry Raid dialog."""

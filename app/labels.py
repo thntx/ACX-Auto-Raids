@@ -194,18 +194,6 @@ def _advance_rects(frame):
         if abs((x+r)/2-w/2)<=.07*w and 3.4*(b-y)<=r-x<=.28*w:
             yield x,y,r,b
 
-def advance_point(frame,button,attempt):
-    """Choose a fresh interior point on an already recognised button."""
-    _,cx,cy=button
-    if not attempt:return cx,cy
-    # Stay away from the words. An OCR-only hit may lack a measurable
-    # outline, in which case no offset is safe.
-    for x,y,r,b in _advance_rects(frame):
-        if x<cx<r and y<cy<b:
-            fraction=.12 if attempt==1 else .84
-            return round(x+fraction*(r-x)),(y+b)//2
-    return cx,cy
-
 def _hover_word(frame,box,names):
     """Recover lettering whose contrast changes across the entire hover bar."""
     r,g,b=frame.crop(tuple(round(a) for a in box)).split()
