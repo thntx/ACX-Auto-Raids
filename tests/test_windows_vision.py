@@ -58,6 +58,13 @@ class WindowsVision(unittest.TestCase):
         self.assertFalse(offer_header(self.uniform))
         self.native.send.assert_not_called()
 
+    def test_motion_worker_scopes_physical_pixels(self):
+        with patch.object(self.desktop,'frame',return_value=self.game):
+            self.assertIs(self.desktop.motion_frame(self.rect),self.game)
+        self.assertEqual(self.native.physical_pixels.call_count,2)
+        self.native.restore_pixels.assert_called_once_with(4)
+        self.native.send.assert_not_called()
+
     def test_foreground_must_still_match(self):
         def changed(**kw):
             self.window['Address']=16
@@ -91,7 +98,9 @@ class WindowsVision(unittest.TestCase):
             self.native.u.SetCursorPos.assert_called_once_with(*screenpoint)
             self.native.move_pointer.assert_not_called()
             self.native.game_under_pointer.assert_called_with(self.rect[0],screenpoint)
-            self.assertEqual([c.args for c in self.native.send.call_args_list],[(272,True),(272,False)]*2)
+            self.assertEqual([c.args for c in self.native.send.call_args_list],[(272,True),(272,False),(272,False)])
+            self.native.press_at.assert_called_once_with(*self.cap.normalised_point(
+                screenpoint,self.desktop.origin,self.desktop.size))
             self.native.send.reset_mock()
             self.native.game_under_pointer.return_value=False
             with self.assertRaisesRegex(Stop,'covers the card'):click(2)
@@ -171,7 +180,7 @@ class WindowsVision(unittest.TestCase):
     def test_verified_offer_overrides_stale_hud(self):
         row={'cards':[{'name':'Second Wind'},{'name':'Quickcast'}]}
         p=SimpleNamespace(count=2,index=0,skip_zone=threading.Event(),paused=threading.Event(),
-            held=[],delay=0,raid=True,rect=self.rect,order=NAMES,stop=self.stop,release=Mock(),
+            held=[],delay=0,raid=Mock(),rect=self.rect,order=NAMES,stop=self.stop,release=Mock(),
             screen=SimpleNamespace(frame=Mock(side_effect=[self.game]*2)),checkpoint=Mock(),show=Mock())
         with patch.object(playback,'read_hud',return_value=(3,3,1)), \
              patch.object(playback,'offer_header',return_value=(270,540)), \

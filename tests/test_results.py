@@ -169,6 +169,7 @@ class Results(unittest.TestCase):
                 actions.append('Retry')
                 state='confirm'
             elif state=='champions':
+                self.assertEqual(pt,(60 if 'Teams' in actions else 20,32))
                 actions.append('Teams')
                 if not miss_first or actions.count('Teams')>1:state='picker'
             elif state=='picker' and slot==4:
@@ -197,7 +198,7 @@ class Results(unittest.TestCase):
         raid=RaidRecovery(p,True)
         raid.configure(1,4,True)
         with patch.multiple(recovery,time=SimpleNamespace(monotonic=lambda:now),
-                team_tab=lambda im:('Teams',20,32) if state=='champions' or (unreadable and state=='picker') else None,
+                team_tab=lambda im,*,retry=False:('Teams',60 if retry else 20,32) if state=='champions' or (unreadable and state=='picker') else None,
                 team_panel=lambda im:state=='picker',team_control=row,
                 retry_button=result,result_choice=(lambda im,why:None) if small else result,
                 reward_prompt=lambda im:False,timeout_choice=lambda im:None,

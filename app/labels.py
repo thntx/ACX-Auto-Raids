@@ -462,7 +462,7 @@ def _team_picker(frame):
 def team_panel(frame):
     return _team_picker(frame) is not None
 
-def team_tab(frame):
+def team_tab(frame,*,retry=False):
     """Locate the blue Teams button by its own label, within the inventory."""
     w,h=frame.size
     # The tab can remain visible *behind* the team picker.
@@ -472,7 +472,7 @@ def team_tab(frame):
             d=r-x
             if not 3.35<d/(b-y)<8 or x>.24*w:continue
             if matches(frame,(x+.39*d,y+1,x+.84*d,b-1),{'teamstab','teams'}):
-                return 'Teams',round(x+.16*d),(y+b)//2
+                return 'Teams',round(x+(.46 if retry else .16)*d),(y+b)//2
     # Hover can join the blue bar to its neighbour. Require the inventory
     # cross, the tab colour and its actual text even at the expected location.
     p=team_layout(frame)
@@ -481,7 +481,7 @@ def team_tab(frame):
     if (0<y<h and red_cross(frame,p(878,137),radius) and
         masks(frame.crop((*p(117,952),*p(201,966))),'blue').histogram()[255]>radius**2 and
         matches(frame,(*p(150,952),*p(190,966)),{'teamstab','teams'})):
-        return 'Teams',*p(129,959)
+        return 'Teams',*p(156 if retry else 129,959)
     return None
 
 def red_cross(frame,pt,radius):

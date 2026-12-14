@@ -97,7 +97,7 @@ Use the flag on an action or **+** beside a room ending to add an intermediate c
 
 ACX checks the enemy counter to the left of the clock. After seeing the count above the limit, it requires two consecutive valid readings within the limit. If the first reading is already low, it requires six consecutive readings without an increase. An unreadable value interrupts confirmation. ACX skips rooms already cleared. F3 can skip a wait if the counter becomes unreadable. The end of the route still requires a clear room or confirmed cards.
 
-If the visible count stays unchanged above the limit for 10 seconds, ACX holds the last movement direction for 0.5 seconds and continues waiting. Every further 10 seconds without a change it reverses direction (W/S or A/D) and adds 0.5 seconds to the hold. This also applies in the boss room. A room or count change resets the sequence. Pausing or stopping releases the controls.
+If the visible count stays unchanged above the limit for 10 seconds, ACX holds the last movement direction for 0.5 seconds and continues waiting. Each recovery movement starts with two 80 ms Space presses, 50 and 240 ms after the direction goes down. Both jumps fit inside the movement, including after a reversal. Every further 10 seconds without a change it reverses direction (W/S or A/D) and adds 0.5 seconds to the hold. This also applies in the boss room. A room or count change resets the sequence. Pausing, stopping, skipping the wait or losing focus releases both controls.
 
 ## Chests and retries
 
@@ -120,11 +120,15 @@ The counter gives the room number only. Use F12 to resume at the exact same inst
 
 ## Troubleshooting
 
+### Movement timing
+
+During movement, a background worker checks for **Out of Time**. On Windows, ACX avoids starting a capture in the last 450 ms before a scheduled input. During visual waits, the same frames serve both the current task and defeat detection. If the system stalls, ACX shifts the remaining movement times to preserve the next key hold or gap. Look for `timeline.rebased` in the diagnostic log.
+
 ### Cards stay open or the pointer does not move
 
 Stop with F9. In Windows, open the pencil beside the raid name, select **Check screen** and then **Check**. Return to Roblox within 30 seconds with the cards visible. After a few seconds, check the preview, captured dimensions and recognised card titles. This test sends no controls and saves no images. A black image can indicate a capture problem. Switch to windowed mode and make the entire game visible. Close the test, return to Roblox and press F9 to resume.
 
-ACX reads the cards before each attempt. If the same choice remains open, it rechecks the priorities and clicks the centre of the chosen card. A pointer already at the centre stays there. On Windows the player stops if another window covers the selected point. The log distinguishes sending a click from confirming that the offer closed.
+ACX starts at the centre of the chosen card and leaves a pointer already there in place. If the offer stays open, it rechecks the ranking and tries up to four other interior points on that card. Each retry needs two matching readings and fresh confirmation under the pointer. A newly readable buff can change the ranking. On Windows the player stops if another window covers the selected point. The log distinguishes sending a click from confirming that the offer closed.
 
 ### Next Stage or Fight Boss stays visible
 
@@ -132,7 +136,7 @@ ACX looks for the advance button in two frames and checks it again under the poi
 
 If loading takes time after a click, ACX checks again after 2.5 seconds. It only repeats the click if the same button remains and the counter still shows the end of the stage or is unreadable. Windows verifies the target window and sends the position and button press together. Check the events `stage.press`, `click.cancelled` and `stage.loaded` to distinguish a sent input, a cancelled attempt and a confirmed transition.
 
-ACX also checks whether the team picker or a reward is still open before repeating an interaction. These retries do not duplicate recorded clicks or Raid Key spending. Effects, overlapping menus and game updates can still interfere with visual detection.
+If Champions stays open after pressing Teams, ACX watches for the same tab for up to 8.4 seconds. It can retry once nearer the centre after 2.4 seconds. Seeing the picker cancels this retry. ACX still verifies the selected slot before pressing E. ACX also checks whether a reward is still open before repeating an interaction. These retries do not duplicate recorded clicks or Raid Key spending. Effects, overlapping menus and game updates can still interfere with visual detection.
 
 ### Export diagnostics
 

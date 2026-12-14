@@ -234,16 +234,27 @@ class CombatWait:
                    direction={17:'W',31:'S',30:'A',32:'D'}[key])
         try:
             p.button(key,True)
-            until=time.monotonic()+duration
-            while not p.stop.is_set() and not p.paused.is_set() and not p.skip_zone.is_set():
-                remaining=until-time.monotonic()
-                if remaining<=0:break
-                p.stop.wait(min(.05,remaining))
-                p.screen.check_focus(p.rect)
-                if getattr(p,'zone_error',None):raise p.zone_error
-                if p.raid:p.raid.poll()
+            start=time.monotonic()
+            # Both jumps fit inside even the first half-second movement.
+            # Keep the direction down through the entire pair.
+            for offset,down in ((.05,True),(.13,False),(.24,True),(.32,False),(duration,None)):
+                while True:
+                    if p.stop.is_set() or p.paused.is_set() or p.skip_zone.is_set():return
+                    if getattr(p,'zone_error',None):raise p.zone_error
+                    left=start+offset-time.monotonic()
+                    if left<=0:break
+                    if p.raid and duration>1 and offset==duration:
+                        p.raid.finish_scan()
+                        if left>getattr(type(p.screen),'motion_margin',0):p.raid.poll()
+                    p.stop.wait(min(.05,left))
+                    p.screen.check_focus(p.rect)
+                if down is not None:p.button(57,down)
         finally:
-            if key in p.held:p.button(key,False)
+            try:
+                if 57 in p.held:p.button(57,False)
+            finally:
+                if key in p.held:p.button(key,False)
+            if p.raid and duration>1:p.raid.finish_scan(wait=True)
         self.since=self.last=time.monotonic()
 
 
@@ -387,6 +398,7 @@ class Playback(CardSession):
             self.started=False
             if self.screen:
                 self.release()
+                if self.raid:self.raid.finish_scan(wait=True,discard=True)
                 self.end_zones()
                 self.release_screen(self.screen)
             diag.end(outcome=outcome,lap=self.lap,part=self.index,held=len(self.held))
@@ -674,6 +686,9 @@ class Playback(CardSession):
         held=self.held.copy()
         self.release()
         if self.held:raise Stop('Some controls could not be released.')
+        # Never wait on capture while a movement key is held. Time spent
+        # draining the last scan belongs to this wait, not the next step.
+        if getattr(self,'raid',None) and not numbered:self.raid.finish_scan(wait=True)
         if point is not None:
             room,limit=point
             title=(('Zone ' if numbered else 'Room ')+str(room) if room else 'Current room')+' · target ≤ '+str(limit)
@@ -757,9 +772,8 @@ class Playback(CardSession):
     def checkpoint(self):
         self.screen.check_focus(self.rect)
         if self.zone_error:raise self.zone_error
-        if not self.paused.is_set() and not self.waiting:
-            if self.raid and self.started:self.raid.poll()
-            return
+        if self.raid:self.raid.finish_scan()
+        if not self.paused.is_set() and not self.waiting:return
         before=time.monotonic()
         down=self.held.copy()
         self.release()
@@ -787,7 +801,7 @@ class Playback(CardSession):
             else:combat.observe(None)
             self.stop.wait(.04)
             self.screen.check_focus(self.rect)
-        if self.raid:self.raid.poll()
+        if self.raid:self.raid.finish_scan(wait=True)
         if any(k in BUTTONS for k in down):
             self.motion(self.last_point,True)
         for key in down:
@@ -796,11 +810,14 @@ class Playback(CardSession):
         self.delay+=time.monotonic()-before
         self.show('Playback resumed.')
 
-    def wait_until(self,end):
+    def wait_until(self,end,*,motion=False):
         while True:
             self.checkpoint()
             left=end+self.delay-time.monotonic()
             if left<=0:return
+            if motion and self.raid and left>getattr(type(self.screen),'motion_margin',0):
+                self.raid.poll()
+                left=max(0,end+self.delay-time.monotonic())
             self.stop.wait(min(left,.055))
 
     def event(self,e):
@@ -841,6 +858,7 @@ class Playback(CardSession):
             except TimedOut:
                 diag.event('raid.timeout',level='warning',lap=self.lap,part=self.index)
                 self.release()
+                if self.raid:self.raid.finish_scan(wait=True,discard=True)
                 self.end_zones()
                 if self.held:raise Stop('Some controls could not be released.')
                 if not self.raid or not self.loop:raise Stop('Time ran out.')
@@ -931,12 +949,24 @@ class Playback(CardSession):
                 zone=part.get('zoneOffset',0) if part is resumed else 0
                 early_cards=False
                 if part.get('zones') is True and not separate and not rules and not waits:self.start_zones(marked=bool(marks))
+                # Legacy room monitors already consume their own stream.
+                # Explicit room waits and boss movement use one background
+                # sampler, joined only after releasing the movement keys.
+                motion=bool(self.raid and self.index<=self.routes and
+                            (not separate or waits) and not self.watcher)
                 for step,e in enumerate(sequence):
-                    self.wait_until(base+e[0]/1e6)
+                    target=base+e[0]/1e6
+                    self.wait_until(target,motion=motion)
+                    late=time.monotonic()-self.delay-target
                     if e[1]!='M' or step%40==0:
                         diag.event('timeline.step',step=step,action=e[1],expected_us=e[0],
-                                   late_ms=round((time.monotonic()-self.delay-base-e[0]/1e6)*1000,2),
+                                   late_ms=round(late*1000,2),
                                    delay_ms=round(self.delay*1000),held=len(self.held))
+                    # An OS stall must not make the next key-up or the next
+                    # jump immediately overdue. Preserve the remaining gaps.
+                    if motion and e[1] in ('KP','KR') and late>.005:
+                        self.delay+=late
+                        diag.event('timeline.rebased',step=step,late_ms=round(late*1000,2))
                     if step==first_use:self.chest_step(opening=True)
                     if e[1]=='ZONE':
                         zone+=1
@@ -961,6 +991,7 @@ class Playback(CardSession):
                             not (sequence[step+1][1]=='KP' and sequence[step+1][2]==18)):
                             attempted=False
                             if self.chest_step(final=final_use):break
+                if motion:self.raid.finish_scan(wait=True)
                 final=separate or part.get('finalClear')
                 if marks or final:self.end_zones()
                 if final and not waits and not early_cards:self.wait_clear('final')

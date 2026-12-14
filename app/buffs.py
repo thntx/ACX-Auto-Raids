@@ -328,9 +328,11 @@ def _transition(frame,expected=None):
     found=advance_button(frame,expected)
     if found:return found
     w,h=frame.size
-    area=(round(.20*w),round(.045*h),round(.80*w),round(.345*h))
+    # Candidate centres must fall in the middle 36% of the window. Keep
+    # enough margin for the whole title and cap fallback OCR on large displays.
+    area=(round(.24*w),round(.045*h),round(.76*w),round(.345*h))
     region=frame.crop(area)
-    ratio=min(3.,max(1.,1350/region.width))
+    ratio=min(3.,900/region.width)
     enlarged=region.resize((round(region.width*ratio),round(region.height*ratio)),Image.Resampling.BICUBIC)
     permitted={'nextstage':'Next Stage','fightboss':'Fight Boss'}
     candidates=[]

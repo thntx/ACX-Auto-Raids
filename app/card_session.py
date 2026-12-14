@@ -312,9 +312,16 @@ def refined_offer(before,after):
                for a,b in zip(before['cards'],after['cards']))
 
 
-def card_point(result):
+def card_point(result,attempt=0,boxes=None):
     card=result['cards'][result['chosen']]
-    return card['x'],card['y']
+    x,y=card['x'],card['y']
+    if not attempt or not boxes:return x,y
+    # Stay in the same card. The centre is left alone on the first attempt.
+    left,right,bottom=boxes[result['chosen']]
+    width=right-left
+    dx,dy=((0,-.22),(-.19,-.10),(.19,-.10),(0,.17))[attempt-1]
+    return (round(max(left+.23*width,min(right-.23*width,x+dx*width))),
+            round(max(bottom-.95*width,min(bottom-.16*width,y+dy*width))))
 
 
 def same_button(a,b):
@@ -511,10 +518,11 @@ class CardSession:
                         continue
                     # A newly readable buff may itself win. Re-rank only
                     # after two matching reads, then verify once more at click.
-                    if not same_offer(pending,again):
+                    same=same_offer(pending,again)
+                    if not same:
                         diag.image_event(frame,'cards.refined',previous=pending['chosen'],chosen=again['chosen'])
                     pending=again
-                    pt=card_point(again)
+                    pt=card_point(again,attempts if same else 0,boxes)
                     self.show('Card still visible. Retrying · '+again['cards'][again['chosen']]['name'])
                     if self.press_card(screen,rect,frame,again,pt,during,attempts):
                         attempts+=1
@@ -588,22 +596,28 @@ class CardSession:
         if self.stop.is_set():raise Stop('Playback stopped.')
 
     def press_card(self,screen,rect,frame,result,pt,during,attempt=0):
+        delay=getattr(self,'delay',0)
         def confirm(new):
-            if new.size!=frame.size:return False
+            if new.size!=frame.size or self.stop.is_set():return False
             current=inspect_cards(new,self.count,self.order,recover=bool(during and getattr(self,'raid',None)))
             if not current or result['chosen']!=current['chosen']:return False
-            if not same_row(result,current):
-                # A hover can enlarge a card. Accept the identical offer
-                # only while the intended point is well inside that card.
+            if attempt or not same_row(result,current):
+                # A hover may enlarge a card. Check the actual interior on
+                # every retry, even when title and centre have not moved.
                 if not refined_offer(result,current):return False
                 i=result['chosen']
                 card=current['cards'][i]
-                l,r,b=bounds(new,self.count)[i]
+                boxes=bounds(new,self.count)
+                if len(boxes)!=self.count:return False
+                l,r,b=boxes[i]
                 if (abs(pt[0]-card['x'])>.32*card['width'] or
+                    not l+.12*(r-l)<pt[0]<r-.12*(r-l) or
                     not b-1.08*(r-l)<pt[1]<b-.08*(r-l) or
                     abs(card['width']/result['cards'][i]['width']-1)>.15):return False
-            return not during or during()
-        diag.image_event(frame,'cards.decision',point=pt,index=result['chosen'],selected=result['cards'][result['chosen']]['name'])
+            return ((not during or during()) and not self.stop.is_set()
+                    and not getattr(self,'paused',self.stop).is_set()
+                    and delay==getattr(self,'delay',0))
+        diag.image_event(frame,'cards.decision',point=pt,attempt=attempt+1,index=result['chosen'],selected=result['cards'][result['chosen']]['name'])
         if hasattr(screen,'click_card'):
             clicked=screen.click_card(rect,frame.size,pt,confirm,attempt)
         else:

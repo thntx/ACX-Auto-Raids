@@ -1,6 +1,7 @@
 """Raid-only visual gates. Never send a click based on elapsed time alone."""
 import diagnostics as diag
 import time
+import threading
 from card_session import AdvanceClick, Desktop, PointerMiss, Stop, same_button
 from zones import read_hud
 from victories import Victories
@@ -26,7 +27,8 @@ class RaidRecovery:
         self.restore_pending=False
         self.next_scan=0
         self.busy=False
-        self.scanning=False
+        self.scanner=None
+        self.scan_error=None
 
     def configure(self,raid_slot,chest_slot,key_chest):
         if any(type(n)!=int or not 1<=n<=5 for n in (raid_slot,chest_slot)):
@@ -72,15 +74,33 @@ class RaidRecovery:
         diag.image_event(frame,'timeout.check',detected=bool(loss))
         if loss:raise TimedOut()
 
+    def finish_scan(self,*,wait=False,discard=False):
+        """Hand an interrupt back to the input thread. Only join at a safe boundary."""
+        if self.scanner is None:return
+        if not wait and self.scanner.is_alive():return
+        self.scanner.join()
+        self.scanner=None
+        error,self.scan_error=self.scan_error,None
+        if error is not None and not discard:raise error
+
     def poll(self):
-        # The room watcher already owns the stream. Its frame
-        # observer reports the same interrupt through zone_error.
+        # Only timed movement uses this worker. In visual waits the ordinary
+        # frame observer already checks for defeat on the very same capture.
+        self.finish_scan()
         p=self.player
-        if self.busy or self.scanning or not p.loop or p.watcher:return
-        if time.monotonic()<self.next_scan:return
-        self.scanning=True
-        try:self.observe(p.screen.frame(p.rect))
-        finally:self.scanning=False
+        if (self.busy or self.scanner or not p.loop or p.watcher or
+                p.paused.is_set() or p.stop.is_set() or time.monotonic()<self.next_scan):
+            return
+        rect=list(p.rect)
+        def sample():
+            try:
+                capture=getattr(p.screen,'motion_frame',p.screen.frame)
+                image=capture(rect)
+                if not getattr(p.screen,'observer',None):self.observe(image)
+            except Exception as exc:
+                self.scan_error=exc
+        self.scanner=threading.Thread(target=sample,name='ACX timeout check',daemon=True)
+        self.scanner.start()
 
     def repeat_unchanged(self,read,hit,description,size):
         """One retry for a reversible UI action that still has the same effect.
@@ -111,7 +131,7 @@ class RaidRecovery:
             diag.image_event(frame,'vision.repeat',target=description,match=current,sent=sent)
             return
 
-    def find(self,read,description,seconds=12,press=False,stable=0,optional=False,repeat=None):
+    def find(self,read,description,seconds=12,press=False,stable=0,optional=False,repeat=None,ready=None,with_size=False):
         p=self.player
         diag.event('vision.wait',target=description,limit_s=seconds,press=bool(press),stable_s=stable,optional=optional)
         until=time.monotonic()-p.delay+seconds
@@ -131,10 +151,11 @@ class RaidRecovery:
                              elapsed_ms=round((time.monotonic()-p.delay+seconds-until)*1000))
             if not same_button(previous,current):
                 since=time.monotonic()
-            elif time.monotonic()-since>=stable and not p.paused.is_set():
+            elif (time.monotonic()-since>=stable and not p.paused.is_set()
+                  and (ready is None or ready(current))):
                 if not press or (callable(press) and not press(current)):
                     diag.event('vision.confirmed',target=description,match=current)
-                    return current
+                    return (current,frame.size) if with_size else current
                 def verify(new):
                     return (not p.paused.is_set() and not p.stop.is_set() and
                             same_button(current,read(new)))
@@ -211,6 +232,20 @@ class RaidRecovery:
             self.busy=False
             self.next_scan=0
 
+    def press_team_tab(self,hit,size,slot,*,retry=False):
+        p=self.player
+        delay=p.delay
+        p.checkpoint()
+        if delay!=p.delay or p.stop.is_set() or p.paused.is_set():return False
+        # find() records the dimensions of the matched frame. Desktop.click
+        # also checks the window position, focus and pointer after hovering.
+        def verify(im):
+            return (not p.stop.is_set() and not p.paused.is_set() and p.delay==delay
+                    and not team_panel(im) and same_button(hit,team_tab(im,retry=retry)))
+        sent=p.screen.click(p.rect,size,hit[1:],verify)
+        diag.event('team.open',slot=slot,point=hit[1:],retry=retry,sent=sent)
+        return sent
+
     def equip(self,slot):
         if not self.teams:return
         p=self.player
@@ -221,33 +256,45 @@ class RaidRecovery:
         def menu(im):
             if team_panel(im):return ('Panel',0,0)
             return team_tab(im)
-        state=self.find(view,'gameplay or inventory for '+label,10,stable=.28)
+        state,size=self.find(view,'gameplay or inventory for '+label,10,stable=.28,with_size=True)
         if state[0]=='Game':
             self.inventory()
-            state=self.find(menu,'opening the inventory for '+label,7)
+            state,size=self.find(menu,'opening the inventory for '+label,7,with_size=True)
         def row(im):return team_control(im,slot)
         opened=state[0]=='Teams'
         if opened:
-            self.find(team_tab,'the Teams button for '+label,6,True)
-
+            # The menu was already identified on two fresh frames. Recheck
+            # after pointer motion, without a second full search for the tab.
+            self.press_team_tab(state,size,slot)
+        sent_at=time.monotonic()-p.delay
+        initial_delay=p.delay
+        retry_allowed=opened
         def inspect(im):
+            nonlocal retry_allowed
             found=row(im)
-            if found:return found
-            # A tab can show through a modal. Never toggle a visible picker.
-            if team_panel(im):reason='picker'
-            elif team_tab(im):reason='tab'
-            else:reason='unknown'
-            diag.image_event(im,'team.unreadable',slot=slot,view=reason)
-        state=self.find(inspect,label,2.4,optional=True)
-        if not state and opened:
-            def still_closed(im):
-                if team_panel(im):return None
-                return team_tab(im)
-            # Retry a missed opening once while the tab remains visible. find()
-            # rechecks the tab on a fresh frame immediately before pressing.
-            retry=self.find(still_closed,'the Teams button for '+label,1.3,True,stable=.38,optional=True)
-            diag.event('team.open_retry',slot=slot,clicked=bool(retry))
-        if not state:state=self.find(inspect,label,6)
+            if found:
+                retry_allowed=False
+                return found
+            # A tab can show through an unreadable picker. Once a picker has
+            # been seen, the opening action must never toggle it closed.
+            if team_panel(im):
+                retry_allowed=False
+                view_name='picker'
+            elif retry_allowed and initial_delay==p.delay:
+                tab=team_tab(im,retry=True)
+                if tab:return tab
+                view_name='unknown'
+            else:view_name='unknown'
+            diag.image_event(im,'team.unreadable',slot=slot,view=view_name)
+        def ready(hit):
+            return hit[0]!='Teams' or time.monotonic()-p.delay-sent_at>=2.4
+        # Keep collecting evidence for the entire wait. An unreadable frame
+        # breaks the streak, but does not exhaust a separate retry deadline.
+        state,size=self.find(inspect,label,8.4,ready=ready,with_size=True)
+        if state[0]=='Teams':
+            sent=self.press_team_tab(state,size,slot,retry=True)
+            diag.event('team.open_retry',slot=slot,clicked=sent,point=state[1:])
+            state=self.find(row,label,6)
 
         def selected(im):
             found=row(im)

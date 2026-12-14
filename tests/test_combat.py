@@ -14,6 +14,8 @@ class CombatTests(unittest.TestCase):
     def setUp(self):
         self.now=0
         self.actions=[]
+        self.began={}
+        self.jumps=[]
         self.p=p=SimpleNamespace(last_movement=17,held=[],delay=0,raid=None,
             screen=SimpleNamespace(check_focus=lambda rect:None),rect=None,
             stop=threading.Event(),paused=threading.Event(),skip_zone=threading.Event())
@@ -30,10 +32,15 @@ class CombatTests(unittest.TestCase):
     def press(self,key,down):
         if down:
             self.p.held.append(key)
-            self.begin=self.now
+            self.began[key]=self.now
         else:
             self.p.held.remove(key)
-            self.actions.append((key,round(self.now-self.begin,3)))
+            start=self.began.pop(key)
+            if key==57:
+                if self.p.held:
+                    self.jumps.append((self.p.held[0],round(start-self.began[self.p.held[0]],3),
+                                       round(self.now-start,3)))
+            else:self.actions.append((key,round(self.now-start,3)))
 
     def feed(self,n=10,hud=(4,9,5),limit=2):
         for _ in range(n):
@@ -45,6 +52,7 @@ class CombatTests(unittest.TestCase):
         self.assertEqual(self.actions,[])
         self.feed(31)
         self.assertEqual(self.actions,[(17,.5),(31,1),(17,1.5),(31,2)])
+        self.assertEqual(self.jumps,[(k,t,.08) for k in (17,31,17,31) for t in (.05,.24)])
         self.feed(11,(4,9,4))
         self.assertEqual(self.actions[-1],(17,.5))
         self.feed(30,(4,9,2))
@@ -111,3 +119,25 @@ class CombatTests(unittest.TestCase):
         self.assertEqual(self.actions,[(30,.5),(32,1)])
         self.assertGreater(p.delay,23)
         self.assertEqual(p.held,[])
+
+    def test_interruption_during_each_jump_releases_both_keys(self):
+        for reason in ('stop','paused','skip_zone','focus'):
+            for jump in (1,2):
+                with self.subTest(reason=reason,jump=jump):
+                    p=self.p
+                    self.gate=playback.CombatWait(p)
+                    self.jumps.clear()
+                    def interrupt(rect):
+                        if 57 in p.held and len(self.jumps)==jump-1:
+                            if reason=='focus':raise RuntimeError('focus')
+                            getattr(p,reason).set()
+                    p.screen.check_focus=interrupt
+                    if reason=='focus':
+                        with self.assertRaisesRegex(RuntimeError,'focus'):self.feed(11)
+                    else:
+                        self.feed(11)
+                        getattr(p,reason).clear()
+                    self.assertEqual(p.held,[])
+                    self.assertEqual(self.began,{})
+                    self.assertEqual(len(self.jumps),jump)
+                    self.assertLess(self.actions[-1][1],.5)

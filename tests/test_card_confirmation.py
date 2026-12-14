@@ -1,5 +1,6 @@
 """Card confirmation across hover, late title recognition and ignored clicks."""
 import sys
+import threading
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -63,3 +64,45 @@ class CardConfirmation(unittest.TestCase):
                  patch.object(cards,'bounds',return_value=[(160,340,470)]*3):
                 result=session.press_card(screen,None,frame,offer(UNKNOWN),(250,310),lambda:True)
                 self.assertEqual(result,preferred==0)
+
+    def test_five_missed_clicks_use_distinct_interior_points_and_stop(self):
+        session=cards.CardSession('test','holiday',NAMES,lambda **kw:None)
+        session.raid=True
+        session.loop=True
+        session.show=lambda *a,**kw:None
+        now=0.
+        clicks=[]
+        def wait(t):
+            nonlocal now
+            now+=t
+            self.assertLess(now,25)
+        session.stop.wait=wait
+        frame=SimpleNamespace(size=(1633,1105),width=1633,height=1105)
+        names=('Brace','Triage','Second Wind')
+        chosen=dict(cards=[dict(x=x,y=552,width=320,name=n) for x,n in zip((445,816,1187),names)],chosen=2)
+        boxes=[(c['x']-160,c['x']+160,785) for c in chosen['cards']]
+        def click(rect,size,pt,verify,attempt):
+            self.assertTrue(verify(frame))
+            self.assertEqual(attempt,len(clicks))
+            clicks.append(pt)
+            return True
+        screen=SimpleNamespace(frame=lambda rect:frame,click_card=click)
+        with patch.multiple(cards,bounds=lambda *_:boxes,inspect_cards=lambda *a,**k:chosen,
+                            time=SimpleNamespace(monotonic=lambda:now)):
+            session.monitor(screen,None,during=lambda:now<19,advance=False)
+        self.assertEqual(clicks[0],(1187,552))
+        self.assertEqual(len(clicks),5)
+        self.assertEqual(len(set(clicks)),5)
+        self.assertTrue(all(1027<x<1347 and 439<y<760 for x,y in clicks))
+
+    def test_retry_rechecks_changed_geometry_and_pauses(self):
+        session=cards.CardSession('test','holiday',NAMES,lambda **kw:None)
+        session.paused=threading.Event()
+        result=offer('Overtime')
+        frame=SimpleNamespace(size=(900,620))
+        screen=SimpleNamespace(click=lambda r,size,p,verify:verify(frame))
+        for moved in [True,False]:
+            boxes=[(500,680,470) if moved else (160,340,470)]*3
+            if not moved:session.paused.set()
+            with patch.object(cards,'inspect_cards',return_value=result),patch.object(cards,'bounds',return_value=boxes):
+                self.assertFalse(session.press_card(screen,None,frame,result,(250,280),lambda:True,1))

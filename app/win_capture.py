@@ -20,6 +20,10 @@ def normalised_point(point,origin,size):
 
 
 class WindowsDesktop(Desktop):
+    # Avoid starting a desktop copy just before a scheduled key transition.
+    # Some versions of ImageGrab can hold the GIL during a multi-monitor copy.
+    motion_margin=.45
+
     def __init__(self,stop):
         self.stop=stop
         self.cancelled=False
@@ -50,6 +54,12 @@ class WindowsDesktop(Desktop):
             self.layered=not self.layered
             diag.event("capture.switch",layered=self.layered)
             self.next_retry=now+3
+
+    def motion_frame(self,rect):
+        # Windows DPI awareness is thread-local on mixed-scale desktops.
+        previous=physical_pixels()
+        try:return self.frame(rect)
+        finally:restore_pixels(previous)
 
     def frame(self,rect):
         self.check_focus(rect)
@@ -130,7 +140,8 @@ class WindowsDesktop(Desktop):
                     raise Stop('The pointer moved before the click.')
                 if left_down():
                     raise Stop('Release the left mouse button and resume playback.')
-                if not card:
+                absolute=not card or self.card_attempt>0
+                if absolute:
                     press_at(*normalised_point(self.click_point,self.origin,self.size))
                 else:send(code,True)
                 self.pressed.add(code)
@@ -138,7 +149,7 @@ class WindowsDesktop(Desktop):
                 # Sample the button separately, then let Desktop release it in finally.
                 self.stop.wait(.035)
                 held=left_down()
-                diag.event('click.state',down=held,expected=True,method='button' if card else 'absolute',
+                diag.event('click.state',down=held,expected=True,method='absolute' if absolute else 'button',
                            level='info' if held else 'warning')
                 return
             send(code,True)
