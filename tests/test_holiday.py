@@ -20,12 +20,16 @@ class Holiday(unittest.TestCase):
         project=json.loads(re.search(r'^const holidayProject=(.*);$',html,re.M)[1])
         part=project['parts'][1]
         moves=part['moves']
-        self.assertEqual(len(moves),170)
+        self.assertEqual(len(moves),174)
         digest=hashlib.sha256(json.dumps(moves,separators=(',',':')).encode()).hexdigest()
-        self.assertEqual(digest,'ed2da30f0a9214acbf888c3767a94a2f5bf6f356195b797c53cbb1dae071523c')
+        self.assertEqual(digest,'6aca07546cc197fa612f35539291c378552bae7d821062008a762aa92964cf47')
         self.assertEqual(moves[98:100],[[25381543,'KP',17],[25681543,'KR',17]])
-        self.assertEqual(part['zonePoints'],[37652209,58704537,71026007,96805053,119813375])
-        self.assertEqual(moves[129],[part['zonePoints'][0],'KR',17])
+        self.assertEqual(part['zonePoints'],[38440098,59492426,71813896,97592942,120601264])
+        self.assertEqual(moves[118],[33040098,'KP',17])
+        self.assertEqual(moves[129:134],[
+            [34640098,'KR',17],[34740098,'KP',31],[34940098,'KR',31],
+            [35040098,'KP',17],[part['zonePoints'][0],'KR',17]])
+        self.assertEqual(moves[133][0]-moves[132][0],3400000)
         self.assertEqual(part['waitRules'],[[n,0] for n in range(5,10)])
         self.assertEqual(project['parts'][-1]['moves'],[])
 
