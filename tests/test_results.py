@@ -57,6 +57,39 @@ class Results(unittest.TestCase):
         self.assertIsNone(labels.timeout_choice(loss(1.10,heading=False)))
         self.assertIsNone(labels.timeout_choice(loss(1.10,button=False)))
 
+    def test_retry_is_separate_from_lime_even_on_a_wide_client(self):
+        for lime in [(175,254,32),(220,230,30)]:
+            im=Image.new('RGB',(2401,1341),'#132433')
+            draw=ImageDraw.Draw(im)
+            draw.rectangle((744,293,1011,335),fill='#fd1229')
+            draw.rectangle((1039,293,1306,335),fill='#ffc200')
+            draw.rectangle((1329,292,1650,335),fill='#35ff18')
+            draw.rectangle((1329,292,1650,308),fill=lime)
+            word(im,'raidcompleted',1201,197,31)
+            self.assertTrue(labels.banner_hint(im))
+            self.assertIsNone(labels.retry_button(im,'completed'))
+            word(im,'retry_banner0',1155,314,22)
+            for w,h in [(2401,1341),(1633,1106),(3440,1351),(800,637)]:
+                scale=min(w/im.width,h/im.height)
+                canvas=Image.new('RGB',(w,h),'#132433')
+                scaled=im.resize((round(im.width*scale),round(im.height*scale)))
+                left=(w-scaled.width)//2
+                canvas.paste(scaled,(left,0))
+                name,x,y=labels.retry_button(canvas,'completed')
+                self.assertEqual(name,'Retry')
+                self.assertTrue(1039*scale+left<x<1307*scale+left)
+                self.assertTrue(293*scale<y<336*scale)
+                self.assertIsNone(labels.timeout_choice(canvas))
+            for zoom in (1.04,1.08,1.15):
+                hovered=im.copy()
+                w,h=round(268*zoom),round(43*zoom)
+                hovered.paste(im.crop((1039,293,1307,336)).resize((w,h)),(1173-w//2,314-h//2))
+                self.assertEqual(labels.retry_button(hovered,'completed'),('Retry',1261,314))
+            # The neighbouring controls alone are a veto, not a clickable result.
+            draw.rectangle((1039,293,1306,335),fill='black')
+            self.assertTrue(labels.banner_hint(im))
+            self.assertIsNone(labels.retry_button(im,'completed'))
+
     def test_top_banner_not_clipped(self):
         im=Image.new('RGB',(927,1048),'#132433')
         ImageDraw.Draw(im).rectangle((412,152,515,170),fill='#ffc200')
@@ -218,4 +251,4 @@ class Results(unittest.TestCase):
         self.assertEqual(state,'loaded')
         self.assertEqual(raid.slot,1)
         self.assertFalse(raid.restore_pending)
-        self.assertEqual(raid.victories.status()[0],1 if small else 0)
+        self.assertEqual(raid.victories.status()[0],1)

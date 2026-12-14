@@ -9,7 +9,12 @@ def masks(rgb,colour):
     low,sub=ImageChops.darker,ImageChops.subtract
     def above(ch,v):return ch.point([255 if x>=v else 0 for x in range(256)])
     if colour=='green':return low(above(g,132),above(sub(g,b),82))
-    if colour=='yellow':return low(low(above(r,155),above(g,105)),low(above(sub(g,b),70),above(sub(r,b),100)))
+    if colour in ('yellow','gold'):
+        yellow=low(low(above(r,155),above(g,105)),low(above(sub(g,b),70),above(sub(r,b),100)))
+        # Next Tier has a lime gradient. Its brightest strip passes the
+        # broad yellow test, but green there is much stronger than red.
+        if colour=='gold':return sub(yellow,above(sub(g,r),13))
+        return yellow
     if colour=='red':return low(above(r,115),above(sub(r,g),70))
     if colour=='blue':return low(above(b,134),above(sub(b,r),75))
     raise ValueError('color')
@@ -28,7 +33,8 @@ def bars(im,colour,area,minimum,maximum):
         if z-a<6 or z-a>.105*h:continue
         region=mask.crop((0,a,width,z)).transpose(Image.Transpose.TRANSPOSE).tobytes()
         cols=[x for x in range(width) if region.count(255,x*(z-a),(x+1)*(z-a))>=(z-a)*.22]
-        for l,r in spans(cols,max(3,round((z-a)*.85))):
+        bridge=.30 if colour=='gold' else .85
+        for l,r in spans(cols,max(3,round((z-a)*bridge))):
             if minimum*w<=r-l<=maximum*w and 2.6*(z-a)<r-l<24*(z-a):
                 results.append((x0+l,y0+a,x0+r,y0+z))
     return results
@@ -270,17 +276,49 @@ def _compact_banner(frame,x,y,r,b,victory,heading,label):
     return heading,label
 
 
+def _result_row(frame):
+    """Anchor a three-button banner on its unhovered Return and Next Tier.
+
+    The gap between Return and Retry is about a tenth of a button width.
+    Retry can grow into the lime bar when hovered. Use the same inner point
+    and title scale on both frames, independent of the window aspect ratio.
+    """
+    for x,y,r,b in bars(frame,'red',(.12,.04,.50,.44),.045,.22):
+        d=r-x
+        if not (4.1<d/(b-y)<10 and 1.05*d<frame.width/2-(x+r)/2<1.98*d):continue
+        region=frame.crop((round(x+2.35*d),y,round(x+2.85*d),b))
+        if masks(region,'green').histogram()[255]>.45*region.width*region.height:
+            offset=round(1.10*d)
+            yield x+offset,y,r+offset,b
+
+
+def victory_bars(frame):
+    """Separate Retry from Next Tier before measuring the title or click."""
+    rows=list(_result_row(frame))
+    yield from rows
+    for x,y,r,b in bars(frame,'gold',(.25,.04,.68,.44),.045,.27):
+        d=r-x
+        if not (4.1<d/(b-y)<14 and abs((x+r)/2-frame.width/2)<=.28*d):continue
+        if any(top<(y+b)/2<bottom and (x<left-.12*d or r>right+.12*d)
+               for left,top,right,bottom in rows):continue
+        yield x,y,r,b
+
+
+def banner_hint(frame):
+    """A possible results row can block E, never authorise a click or a win."""
+    return any(victory_bars(frame))
+
+
 def banner_choice(frame,reason):
     """The victory and failure banners have different layouts. Avoid Next Tier."""
     w,h=frame.size
     victory=reason=='completed'
     # Keep both ends of a centred Retry bar when scaling the title crop.
-    area=(.25,.04,.63,.44) if victory else (.50,.04,.82,.44)
-    for x,y,r,b in bars(frame,'yellow',area,.045 if victory else .055,.27):
+    candidates=(victory_bars(frame) if victory else bars(frame,'yellow',(.50,.04,.82,.44),.055,.27))
+    for x,y,r,b in candidates:
         d=r-x
         if not 4.1<d/(b-y)<14:continue
         if victory:
-            if abs((x+r)/2-w/2)>.28*d:continue
             u=d/104
         else:
             if not 0.008*d<=x-.50*w<.15*d:continue
@@ -294,7 +332,13 @@ def banner_choice(frame,reason):
         diag.image_event(frame,'vision.retry_banner',box=(x,y,r,b),reason=reason,
                          heading=bool(heading),retry=bool(label))
         if heading and label:
-            return ('Retry',round(x+(.83 if victory else .50)*d),(y+b)//2)
+            hit=round(x+(.83 if victory else .50)*d)
+            if victory:
+                # Reject a point inside a gap or the neighbouring green control.
+                radius=max(1,round(.035*d))
+                patch=frame.crop((hit-radius,y,hit+radius,b))
+                if masks(patch,'gold').histogram()[255]<.35*patch.width*patch.height:continue
+            return ('Retry',hit,(y+b)//2)
     return None
 
 def victory_panel(frame):
@@ -578,6 +622,38 @@ def key_results_close(frame):
 
 def timeout_choice(frame):
     return retry_button(frame,'timeout')
+
+def normal_chest_prompt(frame):
+    """Locate a single, explicit free interaction near the player.
+
+    Do not strip prices or rely on a generic E, an icon, or the boss HUD.
+    The position and size identify the original prompt across fresh frames.
+    """
+    from buffs import read_words,white
+    w,h=frame.size
+    left,top=round(w*.15),round(h*.16)
+    crop=white(frame.crop((left,top,w-left,round(.83*h))))
+    scale=min(3,1152/crop.width)
+    ink=crop.resize(tuple(round(d*scale) for d in crop.size),Image.Resampling.BICUBIC)
+    prompts=[]
+    keys=[]
+    for line,confidence,(x,y) in read_words(ImageOps.invert(ink),11):
+        text=re.sub(r'\s+','',line.lower())
+        if re.search(r'key|lock|price|cost|spend|purchase|buy|opening|opened|reward|retry|continue|dismiss',text):
+            return None
+        if text in ('e','[e]') and confidence>=60:
+            keys.append((x,y))
+        if 'chest' in text:
+            match=re.fullmatch(r'((?:press|hold)?(?:e|\[e\]))?openchest(e|\[e\])?',text)
+            if not match or confidence<70:return None
+            prompts.append((x,y,bool(match[1] or match[2])))
+    if len(prompts)!=1:return None
+    x,y,action=prompts[0]
+    if not action and not any(abs(x-k)<.19*ink.width and abs(y-j)<.10*ink.height for k,j in keys):
+        return None
+    if not (.18<x/ink.width<.82 and .12<y/ink.height<.90):return None
+    return (frame.size,round(left+x/scale),round(top+y/scale))
+
 
 def reward_prompt(frame):
     """Read an English dismiss instruction, never an offer to buy/open another chest."""

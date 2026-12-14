@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KDcUnPTQIQil2HlmUvmOPCxqthIIIU76QSpm4c6W6rc='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BvZEAjrQoN3F075KB2VxVUrg/q5u9nJ5f42BEfOKBGY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ACX Auto Raids</title><style>:root{--ink:#1d2338;--sub:#677087;--rule:#e4e6f0;--accent:#5d4ce3;--soft:#efedff;--base:#f6f7fb;--bg:white}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:14px/1.45 "Ubuntu Sans","Noto Sans",system-ui,sans-serif;background:var(--base);display:flex;min-height:100vh;--rail:216px}
@@ -1849,7 +1849,7 @@ function updatesDialog(){
   post('updates',{action});
  }
  const interval=H('<label class="field">Automatically check for updates<select id="updateMinutes">')+[5,15,30,60].map(m=>'<option value="'+m+H('">Every ')+m+H(' minutes</option>')).join('')+'</select></label>';
- dialog('ACX Auto Raids',H('<div class="stack"><h3>Version ')+esc(q.version||'1.1.19')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Checking GitHub…'))+'</div>'+interval+H('<p>Signed public releases download and install in the background. You decide when to restart ACX. Recordings and wins are preserved.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
+ dialog('ACX Auto Raids',H('<div class="stack"><h3>Version ')+esc(q.version||'1.1.20')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Checking GitHub…'))+'</div>'+interval+H('<p>Signed public releases download and install in the background. You decide when to restart ACX. Recordings and wins are preserved.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
  const picker=$('#updateMinutes');
  picker.value=[5,15,30,60].includes(db.updateMinutes)?db.updateMinutes:15;
  picker.onchange=()=>{db.updateMinutes=Number(picker.value);save();post('updates',{action:'interval',minutes:db.updateMinutes})};

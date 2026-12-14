@@ -5,7 +5,7 @@ import threading
 from card_session import GLib
 from recorder import GAME_KEYS, BUTTONS
 from geometry import is_game, valid_rect, project
-from recovery import RaidRecovery, TimedOut
+from recovery import RaidRecovery, TimedOut, OPPOSITE
 from labels import finished_stage, stage_number, team_panel, confirm_retry
 from zones import watch, PointGate, ClearGate, CheckpointHUD, read_hud
 from buffs import UNKNOWN, bounds, inspect_cards, offer_header, transition
@@ -199,9 +199,6 @@ def chest_span(events):
     return start,finish
 
 
-OPPOSITE={17:31,31:17,30:32,32:30}
-
-
 class CombatWait:
     """Track only confirmed live enemies in one uninterrupted combat wait."""
     def __init__(self,player):
@@ -277,6 +274,7 @@ class Playback(CardSession):
             self.video=self.pointer=True
             if self.raid.teams:self.keyboard=True
         self.paused=threading.Event()
+        self.pause_count=0
         self.held=[]
         self.points=None
         self.zone=None
@@ -310,7 +308,9 @@ class Playback(CardSession):
     def toggle_pause(self):
         if not self.started or self.stop.is_set():return
         if self.paused.is_set():self.paused.clear()
-        else:self.paused.set()
+        else:
+            self.paused.set()
+            self.pause_count+=1
 
     def run(self):
         diag.begin('play',theme=self.theme,structured=self.structured,loop=self.loop,
@@ -347,14 +347,19 @@ class Playback(CardSession):
                 if direct_chest and team_panel(frame):
                     frame=self.raid.reveal_chest_room()
                 result=self.raid.result_at(frame)
-                if self.loop and self.parts[-1].get('visualEnding') and confirm_retry(frame):
+                confirmation=self.loop and self.parts[-1].get('visualEnding') and confirm_retry(frame)
+                reading=read_hud(frame,allow_partial=True) if direct_chest and not result and not confirmation else None
+                if direct_chest and not result and not confirmation:
+                    result=self.raid.resolve_banner(frame,reading)
+                if confirmation:
                     self.raid.resume_confirmation()
                 elif result and self.loop and self.parts[-1].get('visualEnding'):
                     # F9 from a finished raid must not play the first route
                     # on top of the results screen. restart rechecks the UI.
                     self.raid.restart(result[0],initial=True)
-                elif direct_chest and read_hud(frame,allow_partial=True)==(1,1,0):
-                    if result:raise Stop('Raid already finished. Enable looping to retry.')
+                elif result:
+                    raise Stop('Raid already finished. Enable looping to retry.')
+                elif reading==(1,1,0):
                     self.pending_stage='chest'
                 elif self.parts[self.routes]['events'] and self.raid.live_boss(frame):
                     self.show('Room 1/1 · checking if the boss is already visible…')
@@ -363,7 +368,6 @@ class Playback(CardSession):
                         raise Stop('Boss room changed. Resume when room 1/1 is visible.')
                     self.pending_stage='boss'
                 elif self.count==2 and self.parts[0].get('stageStops') and self.parts[0]['cards']:
-                    if result:raise Stop('Raid already finished. Enable looping to retry.')
                     self.pending_stage='standard'
                 elif self.count==2 and self.parts[0]['cards']:
                     ready=finished_stage(frame)
@@ -373,9 +377,10 @@ class Playback(CardSession):
                 elif self.count==3 and any(p['cards'] for p in self.parts[:self.routes]):
                     # Resolve Holiday inside play() so a timeout during the
                     # initial card or boss check uses normal retry handling.
-                    if result:raise Stop('Raid already finished. Enable looping to retry.')
                     self.pending_stage='holiday'
-                if not result:
+                # A partially covered result can still show the empty boss HUD.
+                # Only a live room can clear a persisted win on resume.
+                if not result and reading and reading[2] is not None and reading[2]>0:
                     self.raid.victories.new_raid()
             if self.raid and self.loop:self.screen.observer=self.raid.observe
             self.play()
@@ -875,13 +880,12 @@ class Playback(CardSession):
         completed=False
         if opening:
             self.raid.begin_loot()
-            self.raid.equip(self.raid.chest_slot)
-            if self.raid.slot!=self.raid.chest_slot:raise Stop('CHEST team not confirmed. Chest locked.')
+            completed=self.raid.prepare_chest(self.last_movement)
         else:
             completed=self.raid.loot_result(final)
-            if final or completed:
-                self.raid.restore_combat()
-                if self.raid.slot!=self.raid.raid_slot:raise Stop('RAID team not confirmed. Ending locked.')
+        if final or completed:
+            self.raid.restore_combat()
+            if self.raid.slot!=self.raid.raid_slot:raise Stop('RAID team not confirmed. Ending locked.')
         self.delay=time.monotonic()-before
         self.checkpoint()
         return completed
@@ -924,7 +928,10 @@ class Playback(CardSession):
                            zones=bool(part.get('zones')),markers=part.get('points'),cards=part['cards'],
                            boss=bool(part.get('bossClear')),automatic_ending=bool(part.get('visualEnding')))
                 self.checkpoint_hud=None
-                self.last_movement=None
+                # Only the chest immediately following a recorded boss route
+                # can use that route's last direction. F9 on a clear has none.
+                if not (self.raid and self.index==self.routes+1 and start<=self.routes):
+                    self.last_movement=None
                 marks=part.get('points') or []
                 sequence=list(timeline(events,marks)) if marks else events
                 first_use=last_use=None
@@ -967,7 +974,7 @@ class Playback(CardSession):
                     if motion and e[1] in ('KP','KR') and late>.005:
                         self.delay+=late
                         diag.event('timeline.rebased',step=step,late_ms=round(late*1000,2))
-                    if step==first_use:self.chest_step(opening=True)
+                    if step==first_use and self.chest_step(opening=True):break
                     if e[1]=='ZONE':
                         zone+=1
                         if waits or separate or rules:

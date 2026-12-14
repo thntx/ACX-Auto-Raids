@@ -57,9 +57,13 @@ class Victories:
         self.data=updated
         diag.event("victory.count",group=self.group,limit=self.limit,**entry)
 
+    @property
+    def pending(self):
+        return self.data.get(self.group,{}).get('pending',False)
+
     def win(self):
+        if self.pending:return False
         row=self.data.get(self.group,{})
-        if row.get('pending'):return False
         period=self._period(self.clock())
         count=row.get('count',0) if row.get('period')==period else 0
         self._save(dict(period=period,count=count+1,pending=True))
