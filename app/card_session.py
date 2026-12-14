@@ -188,6 +188,27 @@ class Desktop:
         if observer:observer(visible)
         return visible
 
+    def leave_advance(self,rect):
+        """Clear a hover only if our pointer is still on the same game window."""
+        last=getattr(self,'advance_hover',None)
+        self.advance_hover=None
+        if not last:return
+        snapshot,(fw,fh),(px,py)=last
+        self.check_focus(rect)
+        if tuple(rect)!=snapshot:return
+        _,x,y,w,h=rect
+        gx=x+px*w/fw
+        gy=y+py*h/fh
+        ax,ay=self.track('GetPosition')
+        if max(abs(ax-gx),abs(ay-gy))>5:return
+        # The advance button is in the upper centre. No click is sent here.
+        tx,ty=gx,y+.48*h
+        self.check_focus(rect)
+        if tuple(rect)!=snapshot or not (x+5<tx<x+w-5 and y+5<ty<y+h-5):return
+        motion=V('(oa{sv}udd)',(self.session,{},self.node,tx-self.origin[0],ty-self.origin[1]))
+        self.call(RD,'NotifyPointerMotionAbsolute',motion)
+        diag.event('stage.hover_cleared')
+
     def click_card(self,rect,frame_size,pt,verify,attempt):
         self.card_attempt=attempt
         try:
@@ -196,6 +217,7 @@ class Desktop:
             self.card_attempt=None
 
     def click(self,rect,frame_size,pt,verify):
+        self.advance_hover=None
         diag.event('click.request',point=pt,size=frame_size,frame=getattr(self,'log_frame',None))
         ok=self._click(rect,frame_size,pt,verify)
         diag.event('click.result',sent=ok,level='info' if ok else 'warning')
@@ -233,7 +255,11 @@ class Desktop:
                 self.call(RD,'NotifyPointerMotionAbsolute',motion)
                 self.stop.wait(.105)
             self.check_focus(rect)
-            if snapshot!=tuple(rect) or not verify(self.frame(rect)):return False
+            if snapshot!=tuple(rect):return False
+            fresh=self.frame(rect)
+            if fresh.size!=frame_size or not verify(fresh):
+                diag.image_event(fresh,'click.cancelled',reason='size' if fresh.size!=frame_size else 'target')
+                return False
             self.check_focus(rect)
             if snapshot!=tuple(rect):return False
             ax,ay=self.track('GetPosition')
@@ -293,6 +319,31 @@ def card_point(result):
 
 def same_button(a,b):
     return bool(a and b and a[0]==b[0] and abs(a[1]-b[1])+abs(a[2]-b[2])<10)
+
+
+class AdvanceClick:
+    """Bound pre-press retries separately from sent clicks awaiting a load."""
+    def __init__(self):
+        self.misses=0
+        self.after=0
+
+    def ready(self,now):
+        return self.misses<3 and now>=self.after
+
+    def press(self,screen,rect,frame,button,verify,clock):
+        from labels import advance_point
+        point=advance_point(frame,button,self.misses)
+        snapshot=tuple(rect) if rect is not None else None
+        sent=screen.click(rect,frame.size,point,verify)
+        diag.image_event(frame,'stage.press',target=button[0],point=point,
+                         attempt=self.misses+1,sent=sent)
+        if isinstance(screen,Desktop):
+            screen.advance_hover=(snapshot,frame.size,point)
+            if not sent:screen.leave_advance(rect)
+        if not sent:
+            self.misses+=1
+            self.after=clock()+2.5
+        return sent
 
 
 class CardSession:
@@ -371,6 +422,20 @@ class CardSession:
         opened=phase_start=clock()
         seen_since=None
         previous_button=None
+        advance_click=AdvanceClick()
+        manual_streak=0
+        def press(frame,button):
+            delay=getattr(self,'delay',0)
+            def verify(new):
+                if self.stop.is_set() or (during and not during()):return False
+                if delay!=getattr(self,'delay',0) or bounds(new,self.count):return False
+                current=transition(new,button[0])
+                return (same_button(button,current) and not self.stop.is_set()
+                        and not getattr(self,'paused',self.stop).is_set())
+            sent=advance_click.press(screen,rect,frame,button,verify,clock)
+            if not sent and advance_click.misses==3:
+                self.show('No se pudo confirmar el botón. Pulsa '+button[0]+' en Roblox para continuar.')
+            return sent
         partial_streak=0
         saw_cards=False
         saw_titles=False
@@ -383,6 +448,16 @@ class CardSession:
             diag.image_event(frame,'cards.scan',state=mode,expected=expected,boxes=boxes,attempts=attempts,
                              elapsed_ms=round((now-phase_start)*1000),missing=missing,partial=partial_streak)
             saw_cards=saw_cards or bool(boxes)
+            if integrated and advance_click.misses and expected and not boxes:
+                # A manual click can win the race between detection and hover.
+                # wait_start will confirm the new room again before any movement.
+                from zones import read_hud
+                loaded=self.raid.loaded_room(read_hud(frame),expected=='Fight Boss',self.count==3)
+                manual_streak=manual_streak+1 if loaded else 0
+                if manual_streak>=2:
+                    diag.image_event(frame,'stage.advanced_without_press',expected=expected)
+                    return
+            else:manual_streak=0
             if integrated and mode=='scan' and now-phase_start>4 and not boxes:
                 retry=getattr(screen,'retry_capture',None)
                 if retry:retry()
@@ -402,15 +477,16 @@ class CardSession:
             # A manual selection or a missed animation can leave the advance
             # button on screen without ever passing through "chosen".
             if integrated and advance and expected and mode=='scan' and not boxes:
+                if not advance_click.ready(now):
+                    previous_button=None
+                    continue
                 button=transition(frame,expected)
                 if same_button(previous_button,button):
-                    def verify(new):
-                        return (not bounds(new,self.count) and
-                                same_button(button,transition(new,expected)) and during())
-                    if screen.click(rect,frame.size,button[1:],verify):
+                    if press(frame,button):
                         if integrated and hasattr(self,'measure'):self.measure('button',clock()-phase_start)
                         self.show(button[0]+' · esperando la carga…')
                         return
+                    button=None
                 previous_button=button
             else:previous_button=None
             if mode=='chosen':
@@ -462,13 +538,17 @@ class CardSession:
                     mode='scan';prev=None
                     self.show('Esperando la siguiente elección.')
                     continue
+                if not advance_click.ready(now):
+                    prev=None
+                    continue
                 target=expected or ('Fight Boss' if self.count==3 else None)
                 button=transition(frame,target)
                 if same_button(prev,button):
-                    if screen.click(rect,frame.size,button[1:],lambda new:same_button(button,transition(new,target)) and (not during or during())):
+                    if press(frame,button):
                         if integrated and hasattr(self,'measure'):self.measure('button',clock()-phase_start)
                         self.show(button[0]+' · esperando la siguiente elección.')
                         if during:return
+                        advance_click=AdvanceClick()
                         mode='scan'
                     prev=None
                 else:prev=button

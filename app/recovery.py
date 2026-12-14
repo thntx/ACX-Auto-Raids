@@ -1,7 +1,7 @@
 """Raid-only visual gates. Never send a click based on elapsed time alone."""
 import diagnostics as diag
 import time
-from card_session import PointerMiss, Stop, same_button
+from card_session import AdvanceClick, Desktop, PointerMiss, Stop, same_button
 from zones import read_hud
 from victories import Victories
 from inventory import read_inventory, panel as inventory_panel
@@ -82,12 +82,42 @@ class RaidRecovery:
         try:self.observe(p.screen.frame(p.rect))
         finally:self.scanning=False
 
-    def find(self,read,description,seconds=12,press=False,stable=0,optional=False):
+    def repeat_unchanged(self,read,hit,description,size):
+        """One retry for a reversible UI action that still has the same effect.
+
+        A positive read must identify the original, still-actionable control.
+        Its disappearance, a changed window or a pause cancels this retry.
+        The caller separately confirms the destination before continuing.
+        """
+        p=self.player
+        delay=p.delay
+        deadline=time.monotonic()+2.5
+        def unchanged(im):
+            return (not p.stop.is_set() and not p.paused.is_set() and delay==p.delay
+                    and im.size==size and same_button(hit,read(im)))
+        while not p.stop.wait(.17):
+            p.checkpoint()
+            frame=p.screen.frame(p.rect)
+            if not unchanged(frame):return
+            if time.monotonic()<deadline:continue
+            # Reacquire twice after the deadline, then recheck on hover.
+            if p.stop.wait(.15):return
+            p.checkpoint()
+            frame=p.screen.frame(p.rect)
+            if not unchanged(frame):return
+            current=read(frame)
+            if not same_button(hit,current):return
+            sent=p.screen.click(p.rect,frame.size,current[1:],unchanged)
+            diag.image_event(frame,'vision.repeat',target=description,match=current,sent=sent)
+            return
+
+    def find(self,read,description,seconds=12,press=False,stable=0,optional=False,repeat=None):
         p=self.player
         diag.event('vision.wait',target=description,limit_s=seconds,press=bool(press),stable_s=stable,optional=optional)
         until=time.monotonic()-p.delay+seconds
         previous=None
         since=delay=None
+        advance=AdvanceClick()
         while not p.stop.is_set():
             p.checkpoint()
             if delay!=p.delay:
@@ -109,9 +139,15 @@ class RaidRecovery:
                     return (not p.paused.is_set() and not p.stop.is_set() and
                             same_button(current,read(new)))
                 try:
-                    if p.screen.click(p.rect,frame.size,current[1:],verify):
+                    if current[0] in ('Fight Boss','Next Stage'):
+                        clock=lambda:time.monotonic()-p.delay
+                        sent=advance.ready(clock()) and advance.press(p.screen,p.rect,frame,current,verify,clock)
+                    else:
+                        sent=p.screen.click(p.rect,frame.size,current[1:],verify)
+                    if sent:
                         if hasattr(p,'measure'):p.measure('button',time.monotonic()-p.delay+seconds-until)
                         diag.event('vision.clicked',target=description,match=current)
+                        if repeat:self.repeat_unchanged(repeat,current,description,frame.size)
                         return current
                 except PointerMiss as exc:
                     raise Stop('Al intentar pulsar '+description+' · '+str(exc)) from exc
@@ -153,7 +189,8 @@ class RaidRecovery:
         # team, then require a fresh result or the cleared boss room.
         self.busy=True
         try:
-            self.find(lambda im:team_control(im,'close'),'el cierre de Teams al reanudar',5,True)
+            def close(im):return team_control(im,'close')
+            self.find(close,'el cierre de Teams al reanudar',5,True,repeat=close)
             visible=None
             def room(im):
                 nonlocal visible
@@ -206,7 +243,7 @@ class RaidRecovery:
             def still_closed(im):
                 if team_panel(im):return None
                 return team_tab(im)
-            # Retry a missed opening once, never an Equip click. find()
+            # Retry a missed opening once while the tab remains visible. find()
             # rechecks the tab on a fresh frame immediately before pressing.
             retry=self.find(still_closed,'el botón Teams para '+label,1.3,True,stable=.38,optional=True)
             diag.event('team.open_retry',slot=slot,clicked=bool(retry))
@@ -221,7 +258,7 @@ class RaidRecovery:
                 return found if found and found[0]=='Equip' else None
             self.slot=None
             if slot==self.chest_slot:self.restore_pending=True
-            self.find(available,label,5,True)
+            self.find(available,label,5,True,repeat=available)
             p.show('Teams · comprobando el cambio a la posición '+str(slot)+'…')
             # A verified row click may return directly to the inventory.
             # A visible picker still requires its green mark. Never reopen it.
@@ -232,8 +269,8 @@ class RaidRecovery:
         diag.event("team.equipped",slot=slot,proof=state[0])
         self.restore_pending=slot==self.chest_slot
         if state[0]=='Equipped':
-            self.find(lambda im:team_control(im,'close') if selected(im) else None,
-                      'el cierre del selector tras confirmar '+label,5,True)
+            def close(im):return team_control(im,'close') if selected(im) else None
+            self.find(close,'el cierre del selector tras confirmar '+label,5,True,repeat=close)
             state=self.find(lambda im:None if team_panel(im) else view(im),
                             'la salida del selector de '+label,7,stable=.32)
         if state[0]=='Teams':
@@ -259,7 +296,9 @@ class RaidRecovery:
         """Dismiss the reward in an empty area, keeping the results open."""
         p=self.player
         p.show('Equipo CHEST · cerrando la recompensa…')
-        self.find(reward_space,'una zona libre para cerrar la recompensa',5,True)
+        # Empty space on the scoreboard is not proof of an open reward.
+        def still_open(im):return reward_space(im) if reward_prompt(im) else None
+        self.find(reward_space,'una zona libre para cerrar la recompensa',5,True,repeat=still_open)
         p.wait_until(time.monotonic()-p.delay+.5)
 
     def try_key_chest(self):
@@ -324,7 +363,7 @@ class RaidRecovery:
         diag.event('key.outcome',result=state[0] if state else 'pending')
         if state and state[0]=='Key results':
             # Legacy two-button popup without a recognised victory title.
-            self.find(key_results_close,'la X del resultado del segundo cofre',5,True)
+            self.find(key_results_close,'la X del resultado del segundo cofre',5,True,repeat=key_results_close)
         elif state:
             self.clear_reward()
 
@@ -379,7 +418,8 @@ class RaidRecovery:
                       'Retry tras cerrar la recompensa',420,stable=.12)
         if reason=='completed' and not initial:self.victories.win()
         if reason=='timeout' and result_choice(p.screen.frame(p.rect),reason):
-            self.find(lambda im:dismiss_results(im,reason),'el cierre de Results',5,True)
+            def close(im):return dismiss_results(im,reason)
+            self.find(close,'el cierre de Results',5,True,repeat=close)
         if self.chest_slot!=self.raid_slot:
             self.equip(self.raid_slot)
         else:
@@ -399,6 +439,14 @@ class RaidRecovery:
         return (read_hud(frame)==(1,1,1) and not timeout_choice(frame)
                 and not retry_button(frame,'completed') and not confirm_retry(frame))
 
+    @staticmethod
+    def loaded_room(reading,boss,holiday,retry=False):
+        if not reading or reading[2] is None or reading[2]<=0:return False
+        room,total,_=reading
+        if boss:return (room,total)==(1,1)
+        if holiday and not retry:return (room,total) in ((5,9),(1,5))
+        return room==1 and total>1
+
     def wait_start(self,boss=False,holiday=False,retry=False):
         p=self.player
         p.show('Esperando dos lecturas del jefe vivo en la sala 1/1…' if boss else 'Esperando a que se cargue el recorrido…')
@@ -407,21 +455,18 @@ class RaidRecovery:
         finished=((9,9,0),(5,5,0)) if holiday and boss else (() if holiday else ((3,3,0),))
         next_try=start+2.5
         repeated=0
+        advance=AdvanceClick()
         previous=None
         while not p.stop.is_set():
             p.checkpoint()
             frame=p.screen.frame(p.rect)
             reading=read_hud(frame)
-            good=False
-            if reading and reading[2]>0:
-                room,total,_=reading
-                if boss:good=(room,total)==(1,1)
-                elif holiday and not retry:good=(room,total) in ((5,9),(1,5))
-                else:good=room==1 and total>1
+            good=self.loaded_room(reading,boss,holiday,retry)
             if good and retry:
                 good=not (timeout_choice(frame) or confirm_retry(frame) or retry_button(frame,'completed'))
             streak=streak+1 if good else 0
             if streak>=2:
+                if isinstance(p.screen,Desktop):p.screen.advance_hover=None
                 diag.image_event(frame,'stage.loaded',hud=reading,retries=repeated,boss=boss,retry=retry)
                 self.victories.new_raid()
                 return
@@ -440,7 +485,15 @@ class RaidRecovery:
                     next_try=time.monotonic()-p.delay+2.5
                     current=None
                 previous=current
-            elif not retry and reading in finished and repeated<2 and now>=next_try:
+            elif (not retry and finished and (reading in finished or reading is None)
+                  and repeated<2 and now>=next_try and advance.ready(now)):
+                # When a sent click is ignored, the cursor may be hiding the
+                # label. Clear it once, before taking two new measurements.
+                if isinstance(p.screen,Desktop) and getattr(p.screen,'advance_hover',None):
+                    p.screen.leave_advance(p.rect)
+                    previous=None
+                    p.stop.wait(.16)
+                    continue
                 # The game can also miss the click after the card closes.
                 target='Fight Boss' if boss else 'Next Stage'
                 def locate(im):
@@ -453,7 +506,7 @@ class RaidRecovery:
                         return (not p.paused.is_set() and not p.stop.is_set()
                                 and read_hud(im)==reading
                                 and same_button(current,locate(im)))
-                    if p.screen.click(p.rect,frame.size,current[1:],verify):
+                    if advance.press(p.screen,p.rect,frame,current,verify,lambda:time.monotonic()-p.delay):
                         repeated+=1
                         p.show(target+' · esperando la carga…')
                     next_try=time.monotonic()-p.delay+2.5

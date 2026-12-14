@@ -16,11 +16,15 @@ El ejecutable es experimental. La prueba automática comprueba la interfaz, el p
 
 ### Si las cartas siguen abiertas en Windows
 
-El reproductor vuelve a leer las cartas antes de cada intento. Si la misma elección sigue en pantalla tras el primer clic, los dos reintentos usan movimiento de ratón en todo el escritorio virtual y prueban otras zonas de esa misma carta. Si detecta otra ventana sobre el punto elegido, se detiene. Tras tres clics sin confirmación puedes seleccionar la carta manualmente mientras se muestra el aviso. El registro distingue el envío del clic del cierre de la oferta.
+El reproductor vuelve a leer las cartas antes de cada intento. Si la misma elección sigue en pantalla tras el primer clic, vuelve a comprobar las prioridades y pulsa en el centro de la carta. Si detecta otra ventana sobre el punto elegido en Windows, se detiene. El registro distingue el envío del clic del cierre de la oferta.
 
 ### Si no avanza tras elegir una carta
 
-ACX busca **Next Stage** o **Fight Boss** y pulsa en el centro del botón. Si la sala sigue en 3/3 con cero enemigos y el botón sigue visible, verifica de nuevo la posición y puede probar otros dos puntos interiores. El recorrido necesita dos lecturas de la nueva sala con enemigos para comenzar. Si ves un aviso de que el botón sigue visible, puedes pulsarlo manualmente durante la espera.
+ACX busca **Next Stage** o **Fight Boss** en dos capturas y vuelve a comprobar el botón al colocar el cursor. Si el texto pierde contraste, ajusta la lectura de las letras al brillo local. Si la comprobación falla, aparta el cursor, espera 2,5 segundos y vuelve a localizar el botón. Puede probar otros dos puntos interiores para dejar las letras despejadas. Si mueves el cursor, ACX omite el movimiento de retirada.
+
+Si el clic se envía y la sala tarda en cambiar, ACX busca de nuevo el botón tras 2,5 segundos. Solo repite la pulsación si identifica el mismo botón y el contador sigue al final de la etapa o no se puede leer. Confirma la nueva sala dos veces antes de iniciar el recorrido. Los eventos `stage.press`, `click.cancelled` y `stage.loaded` permiten distinguir el intento, la cancelación y la carga.
+
+También se comprueba si el selector de equipo o un aviso de recompensa siguen abiertos. Solo se repite una acción de este tipo si continúa disponible el mismo control. Los clics grabados y el uso de una Raid Key mantienen su comportamiento original.
 
 En Windows se comprueba que Roblox está bajo el cursor y se envían juntas la posición y la pulsación para los botones de avance. El registro distingue el estado del botón izquierdo en Windows de la confirmación visual de que se ha cargado la sala.
 

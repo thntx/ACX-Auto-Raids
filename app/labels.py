@@ -181,17 +181,48 @@ def matches(frame,box,labels,levels=(125,165,208),confidence=49):
         if name in labels and score>=confidence:return name
     return None
 
-def advance_button(frame,expected=None,*,attempt=0):
+def _advance_rects(frame):
+    # The green bar can grow on hover, especially in narrow windows.
     w,h=frame.size
     for x,y,r,b in bars(frame,'green',(.22,.065,.78,.39),.063,.36):
+        if abs((x+r)/2-w/2)<=.07*w and 3.4*(b-y)<=r-x<=.28*w:
+            yield x,y,r,b
+
+def advance_point(frame,button,attempt):
+    """Choose a fresh interior point on an already recognised button."""
+    _,cx,cy=button
+    if not attempt:return cx,cy
+    # Stay away from the words. An OCR-only hit may lack a measurable
+    # outline, in which case no offset is safe.
+    for x,y,r,b in _advance_rects(frame):
+        if x<cx<r and y<cy<b:
+            fraction=.12 if attempt==1 else .84
+            return round(x+fraction*(r-x)),(y+b)//2
+    return cx,cy
+
+def _hover_word(frame,box,names):
+    """Recover lettering whose contrast changes across the entire hover bar."""
+    r,g,b=frame.crop(tuple(round(a) for a in box)).split()
+    gray=ImageChops.darker(r,ImageChops.darker(g,b))
+    low,high=gray.getextrema()
+    if high-low<16:return None
+    normal=ImageOps.autocontrast(gray,cutoff=1)
+    return _small_word(normal.tobytes(),normal.size,tuple(sorted(names)))
+
+def advance_button(frame,expected=None,*,attempt=0):
+    names={'nextstage':'Next Stage','fightboss':'Fight Boss'}
+    for x,y,r,b in _advance_rects(frame):
         d=r-x;hi=b-y
-        if abs((x+r)/2-w/2)>.07*w or d<3.6*hi or d>.21*w:continue
-        names={'nextstage':'Next Stage','fightboss':'Fight Boss'}
-        for a,z in ((.13,.68),(.14,.72),(.09,.87)):
-            name=matches(frame,(x+a*d,y+.10*hi,x+z*d,b-.10*hi),names)
-            if name and (not expected or names[name]==expected):
-                # Stay within the label instead of aiming at the right-hand icon.
-                # All offsets are fractions of the freshly measured button.
+        for a,z in ((.13,.68),(.14,.72),(.09,.87),(.055,.945)):
+            box=(x+a*d,y+.10*hi,x+z*d,b-.10*hi)
+            name=matches(frame,box,names)
+            if not name and box[3]-box[1]>28:
+                # The outline, glow or icon can shift independently of the
+                # text. Compare its resampled glyphs before full-screen OCR.
+                name=small_label(frame,box,names)
+            if not name:name=_hover_word(frame,box,names)
+            if name:
+                if expected and names[name]!=expected:break
                 fraction=(.50,.36,.61)[min(2,attempt)]
                 return names[name],round(x+fraction*d),(y+b)//2
     return None

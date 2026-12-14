@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rbbJhkBI0Zv0z5Gz05oHeBzwUhhDYpJhA4GGkBkg6Ic='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Y6ZuXK7oH7MPw+Tkt9d2v8CifHNmV4hTeUma64wR7fQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ACX Auto Raids</title><style>:root{--ink:#1d2338;--sub:#677087;--rule:#e4e6f0;--accent:#5d4ce3;--soft:#efedff;--base:#f6f7fb;--bg:white}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:14px/1.45 "Ubuntu Sans","Noto Sans",system-ui,sans-serif;background:var(--base);display:flex;min-height:100vh;--rail:216px}
@@ -1070,6 +1070,7 @@ const hostMessages={
  "antes de Retry · %d:%02d":["before Retry · %d:%02d", "abans de Retry · %d:%02d"],
  "Confirmación de Retry repetida · esperando la primera sala…":["Retry confirmed again · waiting for first room…", "Retry confirmat de nou · esperant la primera sala…"],
  "en Roblox para continuar.":["in Roblox to continue.", "al Roblox per continuar."],
+ "No se pudo confirmar el botón. Pulsa":["Could not verify the button. Press", "No s’ha pogut confirmar el botó. Prem"],
  "El botón sigue visible. Pulsa":["The button is still visible. Press", "El botó continua visible. Prem"],
  "Al intentar pulsar":["When trying to press", "En intentar prémer"],
  "Sober · predeterminado":["Sober · default", "Sober · per defecte"],
@@ -1821,7 +1822,7 @@ function updatesDialog(){
   post('updates',{action});
  }
  const interval=H('<label class="field">Buscar actualizaciones automáticamente<select id="updateMinutes">')+[5,15,30,60].map(m=>'<option value="'+m+H('">Cada ')+m+H(' minutos</option>')).join('')+'</select></label>';
- dialog('ACX Auto Raids',H('<div class="stack"><h3>Versión ')+esc(q.version||'1.1.16')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Consultando GitHub…'))+'</div>'+interval+H('<p>Las versiones públicas firmadas se descargan e instalan en segundo plano. Tú decides cuándo reiniciar ACX. Se conservan las grabaciones y las victorias.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
+ dialog('ACX Auto Raids',H('<div class="stack"><h3>Versión ')+esc(q.version||'1.1.17')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Consultando GitHub…'))+'</div>'+interval+H('<p>Las versiones públicas firmadas se descargan e instalan en segundo plano. Tú decides cuándo reiniciar ACX. Se conservan las grabaciones y las victorias.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
  const picker=$('#updateMinutes');
  picker.value=[5,15,30,60].includes(db.updateMinutes)?db.updateMinutes:15;
  picker.onchange=()=>{db.updateMinutes=Number(picker.value);save();post('updates',{action:'interval',minutes:db.updateMinutes})};

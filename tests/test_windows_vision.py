@@ -123,6 +123,22 @@ class WindowsVision(unittest.TestCase):
         self.assertFalse(self.desktop.pressed)
         self.assertFalse(self.desktop.verified_click)
 
+    def test_cancelled_hover_on_windows_moves_off_without_pressing(self):
+        from card_session import AdvanceClick
+        title=('Fight Boss',480,155)
+        self.native.cursor.return_value=(self.rect[1]+480,self.rect[2]+155)
+        self.desktop.frame=Mock(return_value=self.game)
+        attempt=AdvanceClick()
+        with patch('card_session.V',lambda sig,values:values):
+            self.assertFalse(attempt.press(self.desktop,self.rect,self.game,title,
+                                           lambda im:False,lambda:1.0))
+        self.native.move_pointer.assert_called_once()
+        self.native.u.SetCursorPos.assert_called_once_with(self.rect[1]+480,self.rect[2]+259)
+        self.native.press_at.assert_not_called()
+        self.native.send.assert_not_called()
+        self.assertFalse(attempt.ready(3.49))
+        self.assertTrue(attempt.ready(3.5))
+
     def test_no_button_press_on_overlay_or_already_held_mouse(self):
         self.native.cursor.return_value=(self.rect[1]+480,self.rect[2]+155)
         self.desktop.frame=Mock(return_value=self.game)
