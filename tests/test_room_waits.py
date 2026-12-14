@@ -1,4 +1,4 @@
-"""Route validation and F9 resume for required room endings."""
+"""Route validation and playback resume for required room endings."""
 import sys
 import unittest
 from pathlib import Path

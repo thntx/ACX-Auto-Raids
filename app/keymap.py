@@ -1,6 +1,6 @@
 """Physical keyboard bindings shared by the recorder and both desktop hosts."""
 ACTIONS=('record','play','pause','skip')
-PRESETS={'classic':dict(zip(ACTIONS,('F8','F9','F12','F3'))),
+PRESETS={'classic':dict(zip(ACTIONS,('F8','F7','F12','F3'))),
          'other':dict(zip(ACTIONS,('F5','F6','F4','F3'))),'off':{}}
 MODIFIERS={'Ctrl':(29,97),'Alt':(56,100),'Shift':(42,54),'Meta':(125,126)}
 MOD_CODES={k for group in MODIFIERS.values() for k in group}

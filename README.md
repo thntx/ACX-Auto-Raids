@@ -48,7 +48,7 @@ Launch ACX through Python for desktop access. Opening the HTML file directly in 
 1. Select Curse or Holiday. Open the **RAID 1 › CHEST 4** control below the sequence. Enter the slot numbers shown in **Teams**, counted from 1 to 5 from top to bottom. These settings apply to both raids. Equip your RAID team before starting.
 2. Enter the matching raid and keep Roblox visible in the foreground. Curse was recorded in Curse City at Tier 14. ACX leaves your selected difficulty unchanged.
 3. Review the movements and room checkpoints. In Holiday, check that the room 5 approach reaches all the enemies on your setup. You can edit the route or record a replacement.
-4. Press **F9** to start. On Linux, accept the screen sharing prompt if it appears and return to the game. Press **F12** to pause or resume and **F9** to stop.
+4. Press **F7** to start. On Linux, accept the screen sharing prompt if it appears and return to the game. Press **F12** to pause or resume and **F7** to stop.
 
 ACX scales recorded points to the game window. Raids automatically repeat and select cards. To change the order of buffs for a raid, open the pencil beside its name and choose **Card priority**. Regular macros have a separate library with their own timing, preview, target window and loop settings.
 
@@ -57,9 +57,11 @@ ACX scales recorded points to the game window. Raids automatically repeat and se
 | Key | Action |
 | --- | --- |
 | F8 | Start or finish a recording |
-| F9 | Start or stop playback |
+| F7 | Start or stop playback |
 | F12 | Pause or resume playback |
 | F3 | Mark a checkpoint while recording, or skip a combat wait during playback |
+
+The default profile now uses **F7**. Custom profiles keep their saved keys, including **F9**.
 
 Open **Shortcuts**, select a binding, press the new combination and save. You can use Ctrl, Alt, Shift and Win or Super. Select × to clear a binding before swapping keys. Existing profiles and the last custom profile remain available locally. Undo and Redo only apply in the editor. Avoid keys used by the game and combinations reserved by the operating system. Windows treats the two Enter keys as one.
 
@@ -111,14 +113,14 @@ A direct load into room 1 can also follow **Next Tier**. Without a verified **Re
 
 Defeats do not count as wins. After 15 standard wins ACX waits at Retry until the next local clock hour. Holiday has no hourly cap. After 25 daily wins, playback stops for the day.
 
-### Resume with F9
+### Resume with F7
 
 ACX takes several readings before moving. It starts at the earliest movement compatible with the visible stage and room. If enemies remain, it starts at the beginning of the room even if an intermediate threshold is already met. A confirmed zero allows it to continue to the next room. It can resume at cards, an advance button, the results screen or the Retry Raid dialog. If it cannot establish a location or transition, it stops.
 
 - On Curse, starting in zone 2 or 3 skips up to the preceding room’s final checkpoint. If a key spans that point, only the remaining hold is played. If the stage title is unclear, ACX uses the shared route and verifies the stage when the cards close.
 - Holiday accepts both a continuous nine-room counter and separate four-room and five-room counters. ACX preserves intermediate waits in the current room.
 
-The counter gives the room number only. Use F12 to resume at the exact same instant. F9 trims the first run only. Subsequent retries use the full route.
+The counter gives the room number only. Use F12 to resume at the exact same instant. F7 trims the first run only. Subsequent retries use the full route.
 
 ## Troubleshooting
 
@@ -128,7 +130,7 @@ During movement, a background worker checks for **Out of Time**. On Windows, ACX
 
 ### Cards stay open or the pointer does not move
 
-Stop with F9. In Windows, open the pencil beside the raid name, select **Check screen** and then **Check**. Return to Roblox within 30 seconds with the cards visible. After a few seconds, check the preview, captured dimensions and recognised card titles. This test sends no controls and saves no images. A black image can indicate a capture problem. Switch to windowed mode and make the entire game visible. Close the test, return to Roblox and press F9 to resume.
+Stop with F7. In Windows, open the pencil beside the raid name, select **Check screen** and then **Check**. Return to Roblox within 30 seconds with the cards visible. After a few seconds, check the preview, captured dimensions and recognised card titles. This test sends no controls and saves no images. A black image can indicate a capture problem. Switch to windowed mode and make the entire game visible. Close the test, return to Roblox and press F7 to resume.
 
 ACX starts at the centre of the chosen card and leaves a pointer already there in place. If the offer stays open, it rechecks the ranking and tries four other interior points on that card. If the same offer persists in a raid loop, ACX waits four seconds between further attempts. A retry needs a stable card selection before the pointer moves. A newly readable buff can change the ranking. On Windows the player stops if another window covers the selected point. The log distinguishes sending a click from confirming that the offer closed.
 

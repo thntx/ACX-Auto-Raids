@@ -52,6 +52,19 @@ class Checkpoints(unittest.TestCase):
         self.assertEqual(result.returncode,0,result.stderr[-1400:].decode(errors='replace'))
 
     @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
+    def test_playback_shortcut_profiles(self):
+        self.editor("""
+        const assert=require('node:assert/strict');
+        db=fresh();
+        assert.equal(keyName('play'),'F7');
+        db.bindings={play:'F9'};
+        for(const [profile,key] of [['classic','F7'],['other','F6'],['off',''],['custom','F9']]){
+            db.keys=profile;
+            assert.equal(keyName('play'),key);
+        }
+        """)
+
+    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
     def test_bundled_routes_are_playable_and_independent(self):
         self.editor("""
         const assert=require('node:assert/strict');

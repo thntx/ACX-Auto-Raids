@@ -233,7 +233,7 @@ class RaidRecovery:
         return None
 
     def reveal_chest_room(self):
-        """F9 on a picker left open after an interrupted chest attempt."""
+        """Resume on a picker left open after an interrupted chest attempt."""
         p=self.player
         p.show('Teams open · checking room before resuming chests…')
         # The menu hides the counters. First close it without choosing a
@@ -357,7 +357,7 @@ class RaidRecovery:
         p.show('Teams · slot '+str(slot)+' equipped.')
 
     def tap(self,key,seconds=.09):
-        """One short key hold, safe even if F9 cancels during the press."""
+        """One short key hold, safe even if playback stops during the press."""
         p=self.player
         p.checkpoint()
         if p.held:raise Stop('All controls must be released.')
@@ -778,7 +778,7 @@ class RaidRecovery:
             self.find(source,'the result and Retry',12)
             if reason=='completed':self.victories.win()
             if initial and reason=='completed' and self.teams:
-                # F9 after a manual opening: the user may still have CHEST
+                # Resuming after a manual opening. The user may still have CHEST
                 # equipped. Keep the panel, and never replay the chest E.
                 # A bare top banner has no overlay left to dismiss.
                 frame=p.screen.frame(p.rect)

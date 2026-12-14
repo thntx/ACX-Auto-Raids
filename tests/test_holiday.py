@@ -88,7 +88,7 @@ class Holiday(unittest.TestCase):
 
 class HolidayResume(unittest.TestCase):
     def simulate(self,hud,*,offer=False,button=False,delay=0,miss=False,manual=False):
-        """Drive F9 through the first attempted movement, with a fake screen and clock."""
+        """Drive playback through the first attempted movement, with a fake screen and clock."""
         import card_session,recovery
         from buffs import NAMES
         def part(key,cards):

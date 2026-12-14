@@ -354,7 +354,7 @@ class Playback(CardSession):
                 if confirmation:
                     self.raid.resume_confirmation()
                 elif result and self.loop and self.parts[-1].get('visualEnding'):
-                    # F9 from a finished raid must not play the first route
+                    # Starting from a finished raid must not play the first route
                     # on top of the results screen. restart rechecks the UI.
                     self.raid.restart(result[0],initial=True)
                 elif result:
@@ -552,7 +552,7 @@ class Playback(CardSession):
         return bool(bounds(frame,self.count))
 
     def resume_offer(self):
-        # F9 over an open offer must not replay the approach. Determine
+        # Starting with an open offer must not replay the approach. Determine
         # the completed stage from the HUD once the cards have closed.
         def active():
             self.checkpoint()
@@ -929,7 +929,7 @@ class Playback(CardSession):
                            boss=bool(part.get('bossClear')),automatic_ending=bool(part.get('visualEnding')))
                 self.checkpoint_hud=None
                 # Only the chest immediately following a recorded boss route
-                # can use that route's last direction. F9 on a clear has none.
+                # can use that route's last direction. A fresh start after a clear has none.
                 if not (self.raid and self.index==self.routes+1 and start<=self.routes):
                     self.last_movement=None
                 marks=part.get('points') or []

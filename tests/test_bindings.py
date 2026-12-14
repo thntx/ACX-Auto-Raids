@@ -10,12 +10,22 @@ from keymap import Bindings, CODES, vkey
 
 class KeyTests(unittest.TestCase):
     def test_existing_presets(self):
-        for preset,codes in [('classic',[66,67,88,61]),('other',[63,64,62,61])]:
+        for preset,codes in [('classic',[66,65,88,61]),('other',[63,64,62,61])]:
             b=Bindings(preset)
             for code,action in zip(codes,['record','play','pause','skip']):
                 b.edge(set())
                 self.assertEqual(b.edge({code}),action)
         self.assertFalse(Bindings('off').watch)
+
+    def test_playback_default_and_custom_f9(self):
+        for bindings,active,inactive in [(Bindings(),'F7','F9'),(Bindings('custom',{'play':'F9'}),'F9','F7')]:
+            bindings.edge(set())
+            self.assertIsNone(bindings.edge({CODES[inactive]}))
+            bindings.edge(set())
+            for _ in range(2):
+                self.assertEqual(bindings.edge({CODES[active]}),'play')
+                self.assertIsNone(bindings.edge({CODES[active]}))
+                bindings.edge(set())
 
     def test_same_key_with_modifiers_and_no_repeat(self):
         b=Bindings('custom',dict(record='KeyR',play='Ctrl+Shift+KeyR',pause='',skip='Alt+F2'))
@@ -52,6 +62,6 @@ class KeyTests(unittest.TestCase):
     def test_key_numbers(self):
         self.assertEqual(len(set(CODES.values())),len(CODES))
         u=Mock()
-        for name,expected in [('F8',119),('F12',123),('ArrowUp',38),('F24',135),('Numpad2',98)]:
+        for name,expected in [('F7',118),('F8',119),('F9',120),('F12',123),('ArrowUp',38),('F24',135),('Numpad2',98)]:
             self.assertEqual(vkey(CODES[name],u),expected)
         u.MapVirtualKeyW.assert_not_called()
