@@ -451,7 +451,7 @@ class CardSession:
                 if passed and passed(frame):return
                 if self.count==2:
                     from labels import finished_stage
-                    if finished_stage(frame):return
+                    if finished_stage(frame,getattr(self,'stage_rooms',3)):return
             # A manual selection or a missed animation can leave the advance
             # button on screen without ever passing through "chosen".
             if integrated and advance and expected and mode=='scan' and not boxes:

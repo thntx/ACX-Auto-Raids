@@ -1,4 +1,4 @@
-"""Build the two public raid templates from an explicit maintainer export.
+"""Build the bundled raid templates from an explicit maintainer export.
 
 Run only on the release workstation. The app and CI never read a local library
 to publish it. Only movement controls, timings and room rules are eligible.
@@ -12,7 +12,8 @@ import re
 
 HTML = Path(__file__).resolve().parents[1] / 'app' / 'Curse.html'
 LAYOUT = {'curse': ((0, 3), (range(1, 4),)),
-          'holiday': ((0, 1, 2), (range(1, 5), range(5, 10)))}
+          'holiday': ((0, 1, 2), (range(1, 5), range(5, 10))),
+          'marine': ((0, 3), (range(1, 5),))}
 KEYS = {17, 30, 31, 32, 57}  # W A S D Space
 
 
@@ -69,13 +70,13 @@ def template(project):
     parts = [empty() for _ in range(boss+3)]
     for j, i in enumerate(indices):
         parts[i] = movement(project['parts'][i], rooms[j] if i != boss else None)
-    if theme == 'curse':
+    if theme != 'holiday':
         for i in (1, 2):
             parts[i]['link'] = True
     # Chests and the ending are common application logic, never an author's clicks.
     parts[boss+1]['moves'] = [[0, 'KP', 18], [104915, 'KR', 18]]
-    result = dict(name=theme.title(), mode='standard' if theme == 'curse' else theme,
-                  theme=theme, rooms=3, id=theme, parts=parts, loop=True,
+    result = dict(name=theme.title(), mode='holiday' if theme == 'holiday' else 'standard',
+                  theme=theme, rooms=4 if theme == 'marine' else 3, id=theme, parts=parts, loop=True,
                   autoCards=True, autoZones=True, keyChest=False)
     if 'stepGap' in project:
         value = project['stepGap']

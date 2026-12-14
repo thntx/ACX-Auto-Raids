@@ -82,19 +82,19 @@ class ChestTests(unittest.TestCase):
             self.p.held.remove(key)
             self.holds.append((key,round(self.now-self.controls[-1][1],3)))
 
-    def open(self,direction=17):
-        self.assertFalse(self.r.prepare_chest(direction))
+    def open(self,allow_retry=True):
+        self.assertFalse(self.r.prepare_chest(allow_retry=allow_retry))
         self.assertEqual(self.slot,4)
         self.r.first_attempt_at=self.now
         self.assertTrue(self.r.loot_result(True))
         self.assertFalse(self.p.held)
 
-    def test_same_chest_allows_two_bounded_walks_without_jumps(self):
+    def test_same_chest_allows_two_stationary_e_retries(self):
         self.r.key_chest=True
-        self.open(direction=32)
-        self.assertEqual(self.holds,[(32,.5),(18,.1),(30,1.),(18,.1)])
+        self.open()
+        self.assertEqual(self.holds,[(18,.1),(18,.1)])
         self.assertGreaterEqual(self.controls[0][1],5)
-        self.assertGreaterEqual(self.controls[2][1]-self.controls[1][1],5)
+        self.assertGreaterEqual(self.controls[1][1]-self.controls[0][1],5)
         self.r.try_key_chest.assert_not_called()
         self.r.clear_reward.assert_called_once()
 
@@ -104,8 +104,8 @@ class ChestTests(unittest.TestCase):
         self.assertEqual(self.holds,[])
         self.r.clear_reward.assert_called_once()
 
-    def test_no_direction_on_resume(self):
-        self.open(None)
+    def test_no_retry_on_resume(self):
+        self.open(False)
         self.assertFalse(self.controls)
 
     def test_ambiguity_or_an_animation_disarms_even_if_prompt_returns(self):
@@ -117,10 +117,10 @@ class ChestTests(unittest.TestCase):
                 self.open()
                 self.assertFalse(self.controls)
 
-    def test_reward_appears_during_walk(self):
+    def test_reward_after_first_retry_stops_retries(self):
         self.state=lambda:'reward' if self.holds else 'closed'
         self.open()
-        self.assertEqual(self.holds,[(17,.5)])
+        self.assertEqual(self.holds,[(18,.1)])
 
     def test_stop_pause_skip_move_or_focus_loss_releases_key(self):
         for action in ('stop','paused','skip_zone','window','focus'):
@@ -143,7 +143,7 @@ class ChestTests(unittest.TestCase):
                 if action in ('focus','stop'):
                     with self.assertRaises(Stop):self.open()
                 else:self.open()
-                self.assertEqual(self.holds,[(17,.04)])
+                self.assertEqual(self.holds,[(18,.04)])
                 self.assertFalse(p.held)
 
     def test_result_before_or_after_equipping_vetoes_e(self):
@@ -151,12 +151,60 @@ class ChestTests(unittest.TestCase):
             for after in (False,True):
                 self.slot=1
                 self.state=lambda:state if not after or self.slot==4 else 'closed'
-                self.assertTrue(self.r.prepare_chest(17))
+                self.assertTrue(self.r.prepare_chest(allow_retry=True))
                 self.assertTrue(self.r.restore_pending)
                 self.assertIsNone(self.r.chest_anchor)
                 self.assertFalse(self.controls)
 
-    def test_real_route_boundary_keeps_boss_direction_and_restores_raid(self):
+    def test_reject_legacy_chest_movement_before_sending_input(self):
+        empty=dict(events=[],duration=0,cards=False)
+        chest=dict(empty,events=[[0,'KP',30],[428210,'KR',30],[528210,'KP',17],
+            [1141088,'KR',17],[1141088,'KP',18],[1246003,'KR',18]],duration=1246003)
+        msg=dict(theme='marine',mode='standard',token='test',order=NAMES,
+            structured=True,guard=True,loop=False,parts=[empty]*4+[chest,dict(empty,visualEnding=True)])
+        with self.assertRaisesRegex(ValueError,'single E press'):
+            playback.Playback(msg,Mock())
+
+    def marine_run(self,stage):
+        empty=dict(events=[],duration=0,cards=False,points=None)
+        boss=dict(empty,events=[[0,'KP',32],[3300000,'KR',32],[3400000,'KP',17],
+            [4500000,'KR',17]],duration=4500000,bossClear=True)
+        chest=dict(empty,events=[[0,'KP',18],[104915,'KR',18]],duration=104915)
+        msg=dict(theme='marine',mode='standard',token='test',order=NAMES,
+            structured=True,guard=True,loop=False,parts=[empty]*3+[boss,chest,dict(empty,visualEnding=True)])
+        p=playback.Playback(msg,Mock())
+        p.rect=self.p.rect
+        p.held=self.p.held
+        p.screen=self.p.screen
+        def button(key,down):
+            if key in (32,17):p.finish_boss.assert_not_called()
+            if key==18:
+                if stage=='boss':p.finish_boss.assert_called_once()
+                self.assertEqual(self.slot,4)
+            self.press(key,down)
+        p.button=button
+        p.stop.wait=self.wait
+        p.show=Mock()
+        p.finish_boss=Mock()
+        p.raid=self.r
+        self.r.player=p
+        self.state=lambda:'result' if self.holds and self.holds[-1][0]==18 else 'closed'
+        p.pending_stage=stage
+        with patch.object(playback,'time',SimpleNamespace(monotonic=lambda:self.now)):
+            p.play_runs()
+        self.assertEqual(self.slot,1)
+        self.assertEqual(len(chest['events']),2)
+        self.assertFalse(p.held)
+
+    def test_marine_approach_before_boss_wait_and_protected_e_after(self):
+        self.marine_run('boss')
+        self.assertEqual(self.holds,[(32,3.3),(17,1.1),(18,.105)])
+
+    def test_marine_resume_at_chest_does_not_repeat_the_walk(self):
+        self.marine_run('chest')
+        self.assertEqual(self.holds,[(18,.105)])
+
+    def test_real_route_boundary_retries_in_place_and_restores_raid(self):
         empty=dict(events=[],duration=0,cards=False)
         boss=dict(empty,events=[[0,'KP',17],[100000,'KR',17]],duration=100000,bossClear=True)
         chest=dict(empty,events=[[0,'KP',18],[104915,'KR',18]],duration=104915)
@@ -172,11 +220,11 @@ class ChestTests(unittest.TestCase):
         p.finish_boss=Mock()
         p.raid=self.r
         self.r.player=p
-        self.state=lambda:'result' if len(self.holds)>=4 else 'closed'
+        self.state=lambda:'result' if len(self.holds)>=3 else 'closed'
         p.pending_stage='boss'
         with patch.object(playback,'time',SimpleNamespace(monotonic=lambda:self.now)):
             p.play_runs()
-        self.assertEqual(self.holds,[(17,.1),(18,.105),(17,.5),(18,.1)])
+        self.assertEqual(self.holds,[(17,.1),(18,.105),(18,.1)])
         self.assertEqual(self.slot,1)
         self.assertEqual(self.r.victories.status()[0],1)
 

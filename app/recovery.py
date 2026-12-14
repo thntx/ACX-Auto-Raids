@@ -390,7 +390,7 @@ class RaidRecovery:
             return self.find(self.result_at,'the result and Retry',8)
         return None
 
-    def prepare_chest(self,direction):
+    def prepare_chest(self,*,allow_retry):
         """Check both sides of the team switch. True skips the recorded E."""
         p=self.player
         pauses=p.pause_count
@@ -409,10 +409,10 @@ class RaidRecovery:
                 return True
         # The first recorded E is allowed even if effects obscure the text.
         # Only a recognised free prompt can arm any additional interaction.
-        if direction in OPPOSITE and read_hud(frame,allow_partial=True)==(1,1,0):
+        if allow_retry and read_hud(frame,allow_partial=True)==(1,1,0):
             marker=normal_chest_prompt(frame)
             if marker:
-                self.chest_anchor=(direction,tuple(p.rect),marker,pauses)
+                self.chest_anchor=(tuple(p.rect),marker,pauses)
             diag.image_event(frame,'loot.anchor',armed=bool(marker))
         return False
 
@@ -488,7 +488,7 @@ class RaidRecovery:
                 and self.chest_retries<MAX_CHEST_RETRIES and not self.key_attempted
                 and self.slot==self.chest_slot and p.delay==delay
                 and not (p.stop.is_set() or p.paused.is_set() or p.skip_zone.is_set())
-                and tuple(p.rect)==self.chest_anchor[1] and p.pause_count==self.chest_anchor[3]
+                and tuple(p.rect)==self.chest_anchor[0] and p.pause_count==self.chest_anchor[2]
                 and time.monotonic()-self.first_attempt_at<KEY_REWARD_WINDOW_S)
 
     def same_chest(self,im):
@@ -497,17 +497,17 @@ class RaidRecovery:
             return False
         marker=normal_chest_prompt(im)
         if not marker or not self.chest_anchor:return False
-        size,x,y=self.chest_anchor[2]
+        size,x,y=self.chest_anchor[1]
         return marker[0]==size and max(abs(x-marker[1]),abs(y-marker[2]))<=.045*min(size)
 
-    def retry_hold(self,key,duration,delay):
+    def retry_press_e(self,delay):
         """Keep slow capture/OCR out of a timed hold. Never re-press on resume."""
         p=self.player
         p.screen.check_focus(p.rect)
         if p.held or not self.retry_enabled(delay):return False
         try:
-            p.button(key,True)
-            end=time.monotonic()+duration
+            p.button(18,True)
+            end=time.monotonic()+.10
             while self.retry_enabled(delay):
                 left=end-time.monotonic()
                 if left<=0:return True
@@ -515,19 +515,15 @@ class RaidRecovery:
                 p.screen.check_focus(p.rect)
             return False
         finally:
-            if key in p.held:p.button(key,False)
+            if 18 in p.held:p.button(18,False)
 
     def retry_chest(self,delay):
-        """One short walk without jumps, then two new checks before another E."""
+        """Recheck the same free chest twice, then retry E without moving."""
         p=self.player
         if not self.retry_enabled(delay):return False
-        direction=self.chest_anchor[0]
         attempt=self.chest_retries+1
-        key=direction if attempt%2 else OPPOSITE[direction]
-        diag.event('loot.reposition',attempt=attempt,direction=key,duration_s=.5*attempt)
-        # No paid interaction is allowed once recovery movement has begun.
+        # A delayed reward during recovery must not trigger a paid interaction.
         self.key_checked=True
-        if not self.retry_hold(key,.5*attempt,delay):return False
         for _ in range(2):
             p.stop.wait(.13)
             if not self.retry_enabled(delay):return False
@@ -535,7 +531,7 @@ class RaidRecovery:
             im=p.screen.frame(p.rect)
             if retry_button(im,'completed') or reward_prompt(im) or not self.same_chest(im):
                 return False
-        if not self.retry_hold(18,.10,delay):return False
+        if not self.retry_press_e(delay):return False
         self.chest_retries=attempt
         self.retry_after=time.monotonic()+CHEST_RETRY_S
         diag.event('loot.open_retry',attempt=attempt)
@@ -618,7 +614,7 @@ class RaidRecovery:
         p=self.player
         p.show('Stage '+str(stage)+' complete · checking the button to continue…')
         def action(im):
-            found=finished_stage(im)
+            found=finished_stage(im,getattr(p,'stage_rooms',3))
             return found[1] if found and found[0]==stage else None
         self.find(action,'the completed stage and its button',8,True)
         self.wait_start(boss=stage==3)
@@ -642,7 +638,8 @@ class RaidRecovery:
         streak=0
         live_since=None
         start=time.monotonic()-p.delay
-        finished=((9,9,0),(5,5,0)) if holiday and boss else (() if holiday else ((3,3,0),))
+        rooms=getattr(p,'stage_rooms',3)
+        finished=((9,9,0),(5,5,0)) if holiday and boss else (() if holiday else ((rooms,rooms,0),))
         next_try=start+2.5
         repeated=0
         while not p.stop.is_set():

@@ -45,13 +45,17 @@ def self_test():
                             const recorded = holiday && holiday.parts.length === 5 &&
                                 holiday.parts.slice(0, 3).every(s => s.moves.length > 0) &&
                                 !!document.querySelector('[data-act="select:holiday"]');
-                            return ready && heading && recorded ? heading.textContent.trim() : '';
+                            const marine = typeof db === 'object' && db?.projects?.find(q => q.theme === 'marine');
+                            const shared = marine && marine.parts.length === 6 &&
+                                marine.parts[0].waitRules?.length === 4 && marine.parts[3].moves.length > 0 &&
+                                !!document.querySelector('[data-act="select:marine"]');
+                            return ready && heading && recorded && shared ? heading.textContent.trim() : '';
                         })()""")
                         if response == 'Curse':
                             result.append('ok')
                             break
                 time.sleep(.25)
-            if not result:raise RuntimeError('Could not load Curse and the bundled Holiday route.')
+            if not result:raise RuntimeError('Could not load the Curse, Holiday and Marine routes.')
         except Exception:
             result.append(traceback.format_exc())
         finally:

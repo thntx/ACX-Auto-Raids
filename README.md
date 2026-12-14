@@ -9,9 +9,10 @@ ACX records and plays back game routes on Windows and Linux. It reads the visibl
 | Raid | Editable recordings | Win limit |
 | --- | --- | --- |
 | Curse | One route shared by all three stages, plus the boss approach | 15 per local clock hour |
+| Marine | One route shared by all three stages, plus the boss approach | Part of the same 15 standard wins per local clock hour |
 | Holiday | Rooms 1–4, rooms 5–9 and the boss approach | 25 per day, reset at 09:00 local time by default |
 
-Both routes are included in the app. **New raid** lets you add an independent copy of either template. When upgrading from a version that shipped an empty Holiday, ACX fills that empty template and keeps its ID, selection and preferences. Custom recordings and projects hidden from the current library stay on disk. A later update can refresh a bundled route if its steps still match the installed template.
+Use **Add raid** to create an independent copy of a template. An existing Marine recording stays in your library. If it differs from the bundled route, look for **Marine · ACX**. When upgrading from a version that shipped an empty Holiday, ACX fills that empty template and keeps its ID, selection and preferences. Custom recordings and projects hidden from the current library stay on disk. A later update can refresh a bundled route if its steps still match the installed template.
 
 The interface supports **English, Spanish, Catalan, Portuguese and French**. It follows the system language and light or dark theme by default. Unsupported languages fall back to English. Choose **Settings** to override either preference on this computer. The game reader always looks for English text.
 
@@ -21,7 +22,7 @@ The interface supports **English, Spanish, Catalan, Portuguese and French**. It 
 
 Download the installer ending in `-Setup-Windows-x64.exe` or the portable app ending in `-Windows-x64.exe` from the [latest release](https://github.com/thntx/ACX-Auto-Raids/releases/latest). Both include Python, the application dependencies and the English text recognition model. Install the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) if needed.
 
-The Windows edition targets the desktop RobloxPlayerBeta client. Automated checks exercise the packaged interface, both route templates and recognition of **Raid Completed** on a test image. Live gameplay depends on the window, game layout and capture settings. Watch the first few runs.
+The Windows edition targets the desktop RobloxPlayerBeta client. Automated checks exercise the packaged interface, the route templates and recognition of **Raid Completed** on a test image. Live gameplay depends on the window, game layout and capture settings. Watch the first few runs.
 
 To run from source, install 64-bit Python 3.12 and extract the full archive. Open PowerShell in the folder containing `ACX Auto Raids.py` and run the following commands.
 
@@ -45,10 +46,12 @@ Launch ACX through Python for desktop access. Opening the HTML file directly in 
 
 ## First run
 
-1. Select Curse or Holiday. Open the **RAID 1 › CHEST 4** control below the sequence. Enter the slot numbers shown in **Teams**, counted from 1 to 5 from top to bottom. These settings apply to both raids. Equip your RAID team before starting.
+1. Select Curse, Marine or Holiday. Open the **RAID 1 › CHEST 4** control below the sequence. Enter the slot numbers shown in **Teams**, counted from 1 to 5 from top to bottom. These settings apply to all raids. Equip your RAID team before starting.
 2. Enter the matching raid and keep Roblox visible in the foreground. Curse was recorded in Curse City at Tier 14. ACX leaves your selected difficulty unchanged.
 3. Review the movements and room checkpoints. In Holiday, check that the room 5 approach reaches all the enemies on your setup. You can edit the route or record a replacement.
 4. Press **F7** to start. On Linux, accept the screen sharing prompt if it appears and return to the game. Press **F12** to pause or resume and **F7** to stop.
+
+The bundled **Marine** route has four rooms per stage. The same 14 steps run in each of the three stages, with waits after steps 6, 8, 13 and 14. Each wait ends at zero enemies or when the room has advanced. The boss approach ends with D for 3.3 seconds followed by W for 1.1 seconds. ACX releases W before waiting for the boss room to clear. Resuming at a cleared boss skips the entire approach.
 
 ACX scales recorded points to the game window. Raids automatically repeat and select cards. To change the order of buffs for a raid, open the pencil beside its name and choose **Card priority**. Regular macros have a separate library with their own timing, preview, target window and loop settings.
 
@@ -69,7 +72,7 @@ Open **Shortcuts**, select a binding, press the new combination and save. You ca
 
 ### Record a segment or insert a take
 
-For Curse, record **Route ×3** once. For Holiday, record rooms 1–4 and 5–9 separately. Use **F3** to mark the end of each room. Stop before choosing cards. In **Boss**, record only the approach. ACX handles the chests and the ending for both raids.
+For Curse and Marine, record **Route ×3** once. For Holiday, record rooms 1–4 and 5–9 separately. Use **F3** to mark the end of each room. Stop before choosing cards. In **Boss**, record only the approach. ACX handles the chests and the ending for all raids.
 
 1. Open a macro, route or boss segment. Select **Record** and **Where to insert the take**. Choose the start, the end or an action. A checkpoint between steps gives you a choice of inserting before or after the wait.
 2. Use **F8** to start and stop. If you started directly with the shortcut, you can choose the insertion point after recording.
@@ -93,7 +96,7 @@ When you remove an action, its preceding checkpoint stays with the next remainin
 
 The default delay between ordinary raid movements is **0.1 seconds**. The first movement begins immediately. Change the delay per raid or choose **Use recorded delays**. Key holds, combinations and mouse gestures retain their durations. Combat waits replace the delay at checkpoints. The header shows the base duration. The actual time varies with combat, team changes, cards and buttons.
 
-Every room has a required final checkpoint at **0 enemies**. Curse shares three checkpoints across the three stages. Holiday has four room endings in the first segment and five in the second. ACX adds missing ones at the end for you to reposition. Drag a checkpoint, use the arrows or edit its list position or exact time. An out-of-order marker is highlighted when you try to play.
+Every room has a required final checkpoint at **0 enemies**. Each of the three stages shares the same route. Curse has three room checkpoints and Marine has four. Holiday has four room endings in the first segment and five in the second. ACX adds missing ones at the end for you to reposition. Drag a checkpoint, use the arrows or edit its list position or exact time. An out-of-order marker is highlighted when you try to play.
 
 Use the flag on an action or **+** beside a room ending to add an intermediate checkpoint. Choose a room and a limit from 1 to 99. A limit of 4 means ACX advances with four or fewer enemies. You can move farther into the room and then wait for zero. Only intermediate checkpoints can be removed.
 
@@ -103,7 +106,7 @@ If the visible count stays unchanged above the limit for 10 seconds, ACX holds t
 
 ## Chests and retries
 
-After the boss room clears, ACX equips CHEST and presses **E** even when the prompt is obscured. If the same **E Open Chest** prompt is still visible after five seconds, ACX can move for 0.5 seconds in the last recorded boss direction, release it and check the prompt twice before pressing **E** again. After another five seconds it can reverse for one second. These are the only two recovery attempts and neither includes jumps. Recovery is limited to the first 15 seconds. A missing or changed prompt, a reward, a possible result or an interruption cancels recovery. ACX can still wait for automatic opening and dismiss the reward in an empty area. It requires a result with **Retry** before switching back to RAID. If it cannot verify that screen it stops with CHEST equipped. Check the team before restarting manually.
+After the boss room clears, ACX equips CHEST and presses **E** even when the prompt is obscured. The normal chest never moves the character. If the same **E Open Chest** prompt is still visible after five seconds, ACX checks it twice before pressing **E** again. It can retry twice, with at least five seconds between attempts. Recovery is limited to the first 15 seconds. A missing or changed prompt, a reward, a possible result or an interruption cancels recovery. ACX can still wait for automatic opening and dismiss the reward in an empty area. It requires a result with **Retry** before switching back to RAID. If it cannot verify that screen it stops with CHEST equipped. Check the team before restarting manually.
 
 **Key Chest** is off by default and can be enabled separately for each raid. Each opening spends **one Raid Key**. After dismissing the first reward, ACX presses **H** and looks for **Raid Key** in the visible Inventory grid. It does not scroll or type into the search field. If it sees a key, it closes Inventory, holds **A** for 0.25 seconds and presses **E** once. It skips this attempt if no key is visible, the final panel is already open, normal chest recovery was attempted or the first reward takes more than 15 seconds to appear.
 
@@ -119,7 +122,7 @@ In **Holiday**, click the counter next to the team and delay controls. You can e
 
 ACX takes several readings before moving. It starts at the earliest movement compatible with the visible stage and room. If enemies remain, it starts at the beginning of the room even if an intermediate threshold is already met. A confirmed zero allows it to continue to the next room. It can resume at cards, an advance button, the results screen or the Retry Raid dialog. If it cannot establish a location or transition, it stops.
 
-- On Curse, starting in zone 2 or 3 skips up to the preceding room’s final checkpoint. If a key spans that point, only the remaining hold is played. If the stage title is unclear, ACX uses the shared route and verifies the stage when the cards close.
+- On Curse and Marine, starting in a later zone skips up to the preceding room’s final checkpoint. If a key spans that point, only the remaining hold is played. If the stage title is unclear, ACX uses the shared route and verifies the stage when the cards close.
 - Holiday accepts both a continuous nine-room counter and separate four-room and five-room counters. ACX preserves intermediate waits in the current room.
 
 The counter gives the room number only. Use F12 to resume at the exact same instant. F7 trims the first run only. Subsequent retries use the full route.
@@ -168,7 +171,7 @@ The library, wins and logs live in `%LOCALAPPDATA%\acx-auto-raids` on Windows an
 
 ## Maintaining the bundled routes
 
-The release maintainer can refresh the public templates from a local library containing one named Curse project and one named Holiday project. Run the following in a repository checkout. Keep the source library outside Git.
+The release maintainer can refresh the public templates from a local library containing one named project per template (Curse, Holiday and Marine). Run the following in a repository checkout. Keep the source library outside Git.
 
 ```bash
 python3 packaging/sync_routes.py /path/to/projects.json
@@ -176,6 +179,6 @@ python3 packaging/sync_routes.py /path/to/projects.json --check
 python3 -m unittest discover -s tests -v
 ```
 
-The first command rebuilds the two embedded templates and the inline script hash. The second fails if the templates are stale. Review the diff before publishing. The exporter accepts movement keys (W, A, S, D and Space), timings, step boundaries and room rules. It rejects incomplete routes and unsupported inputs. Chests and retries use the shared app logic. Project IDs, personal settings, unrelated macros, recorded clicks, screenshots and logs are excluded. Node.js is needed to exercise the editor tests.
+The first command rebuilds the embedded templates and the inline script hash. The second fails if the templates are stale. Review the diff before publishing. The exporter accepts movement keys (W, A, S, D and Space), timings, step boundaries and room rules. It rejects incomplete routes and unsupported inputs. Chests and retries use the shared app logic. Project IDs, personal settings, unrelated macros, recorded clicks, screenshots and logs are excluded. Node.js is needed to exercise the editor tests.
 
 The English Tesseract model is distributed with its [attribution notice](app/ocr/legal/tesseract-ocr-eng.txt) and [Apache 2.0 licence](app/ocr/legal/Apache-2.0.txt).

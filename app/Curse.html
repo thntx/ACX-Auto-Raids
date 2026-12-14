@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-d/FXPQrYKaITUaYn3654ZHIP6E7MaiEvXrM5bhQnr0E='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GbmxUahZed2koNnj6HLQYeN0JN6jXGqqrZdFWUXp19w='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ACX Auto Raids</title><style>:root{--ink:#1d2338;--sub:#677087;--rule:#e4e6f0;--accent:#5d4ce3;--soft:#efedff;--base:#f6f7fb;--bg:white}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:14px/1.45 "Ubuntu Sans","Noto Sans",system-ui,sans-serif;background:var(--base);display:flex;min-height:100vh;--rail:216px}
@@ -251,6 +251,7 @@ html[data-theme=dark] .keycap.w{color:#c6bbff;background:var(--soft);border-colo
 html[data-theme=dark] .keycap.c{color:#ffc585;background:#432e1f;border-color:#805032}
 html[data-theme=dark] .keycap.m{color:#73deeb;background:#13383f;border-color:#235966}
 html[data-theme=dark] .badge.curse{color:#ff9e7b;background:#4b2b29}
+html[data-theme=dark] .badge.marine{color:#8ce4dd;background:#12484f}
 html[data-theme=dark] .badge.holiday{color:#8ed2ff;background:#183c5b}
 html[data-theme=dark] #toast{background:#353f61}
 html[data-theme=dark] dialog::backdrop{background:#050814a6}
@@ -268,6 +269,7 @@ html[data-theme=dark] .stageStop.fixedStop .editStop{background:#13332f;border-c
 <body><aside id="rail"></aside><main><div id="updateBanner" role="status" hidden></div><header id="top"></header><article><section id="hero"></section><div id="parts"></div><section id="editor"></section></article></main>
 <dialog id="modal"></dialog><div role="status" id="toast"></div><input hidden type="file" id="file" accept=".json,.macro"><script>
 const curseProject={"name":"Curse","mode":"standard","theme":"curse","rooms":3,"id":"curse","parts":[{"moves":[[0,"KP",30],[1520893,"KR",30],[1639104,"KP",17],[1970013,"KR",17],[2026383,"KP",30],[2714217,"KR",30],[2814778,"KP",17],[3063532,"KR",17],[3140778,"KP",30],[3861210,"KR",30],[3906545,"KP",17],[4271665,"KR",17],[4334905,"KP",30],[4766475,"KR",30],[4885256,"KP",32],[5652319,"KR",32],[5829634,"KP",17],[8668120,"KR",17],[8859456,"KP",30],[11229652,"KR",30],[11587685,"KP",31],[16256157,"KR",31],[16576147,"KP",30],[18593609,"KR",30],[19025424,"KP",17],[28549183,"KR",17],[28911992,"KP",31],[29562418,"KR",31],[29904539,"KP",30],[31462439,"KR",30],[31586694,"KP",17],[32697067,"KR",17],[32913416,"KP",31],[33239685,"KR",31],[33429351,"KP",32],[33976908,"KR",32],[34086631,"KP",17],[38062468,"KR",17],[38062468,"KP",32],[38562468,"KR",32]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false,"cuts":[23787303],"zonePoints":[23787303,33976908,38562468],"waitRules":[[1,0],[2,0],[3,0]]},{"moves":[],"cards":[],"lead":[],"wait":0,"tail":0,"link":true},{"moves":[],"cards":[],"lead":[],"wait":0,"tail":0,"link":true},{"moves":[[0,"KP",31],[2330270,"KR",31],[2391807,"KP",32],[4392696,"KR",32],[4666251,"KP",30],[5280829,"KR",30],[5620993,"KP",17],[9611898,"KR",17]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[[0,"KP",18],[104915,"KR",18]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[],"cards":[],"lead":[],"wait":0,"tail":0,"link":false}],"loop":true,"autoCards":true,"autoZones":true,"keyChest":false};
+const marineProject={"name":"Marine","mode":"standard","theme":"marine","rooms":4,"id":"marine","parts":[{"moves":[[0,"KP",17],[4000000,"KR",17],[4500005,"KP",31],[5167916,"KR",31],[5642082,"KP",32],[8642082,"KR",32],[8767993,"KP",17],[9994706,"KR",17],[10375215,"KP",31],[10598367,"KR",31],[10873248,"KP",30],[12341173,"KR",30],[12502574,"KP",17],[18502574,"KR",17],[18727182,"KP",31],[20149443,"KR",31],[27093881,"KP",32],[31779714,"KR",32],[33305276,"KP",31],[36305276,"KR",31],[36449163,"KP",32],[37949163,"KR",32],[38337768,"KP",30],[38470072,"KR",30],[38792715,"KP",17],[40768278,"KR",17],[48759368,"KP",17],[53877203,"KR",17]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false,"zonePoints":[12341173,20149443,40768278,53877203],"waitRules":[[1,0],[2,0],[3,0],[4,0]]},{"moves":[],"cards":[],"lead":[],"wait":0,"tail":0,"link":true},{"moves":[],"cards":[],"lead":[],"wait":0,"tail":0,"link":true},{"moves":[[0,"KP",30],[4560108,"KR",30],[4667719,"KP",17],[8926851,"KR",17],[9178383,"KP",31],[11209852,"KR",31],[11306776,"KP",32],[14606776,"KR",32],[15193808,"KP",17],[16293808,"KR",17]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[[0,"KP",18],[104915,"KR",18]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[],"cards":[],"lead":[],"wait":0,"tail":0,"link":false}],"loop":true,"autoCards":true,"autoZones":true,"keyChest":false};
 const holidayProject={"name":"Holiday","mode":"holiday","theme":"holiday","rooms":3,"id":"holiday","parts":[{"moves":[[0,"KP",31],[2031000,"KP",30],[4437000,"KR",30],[4453000,"KR",31],[4687000,"KP",17],[5719000,"KP",32],[6734000,"KR",32],[10000000,"KR",17],[10000000,"KP",17],[15343000,"KR",17],[19828000,"KP",32],[20640000,"KP",17],[22062000,"KR",32],[24078000,"KP",30],[25187000,"KR",17],[26125000,"KR",30],[26125000,"KP",17],[31688000,"KR",17],[31688000,"KP",17],[35688000,"KR",17],[41329000,"KP",30],[41704000,"KR",30],[41804000,"KP",17],[43304000,"KR",17]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false,"zonePoints":[10000000,19828000,26125000,31688000,41329000,43304000],"waitRules":[[1,0],[2,5],[2,0],[3,0],[4,6],[4,0]]},{"moves":[[0,"KP",17],[0,"KP",32],[2649949,"KP",57],[2790062,"KR",57],[2893136,"KP",57],[3023159,"KR",57],[3135286,"KP",57],[3246294,"KR",57],[3340553,"KP",57],[3464863,"KR",57],[3577586,"KP",57],[3712397,"KR",57],[4045679,"KP",57],[4165899,"KR",57],[4252630,"KP",57],[4364374,"KR",57],[4460805,"KP",57],[4574790,"KR",57],[4645195,"KP",57],[4773629,"KR",57],[4858459,"KP",57],[4969100,"KR",57],[5050066,"KP",57],[5202994,"KR",57],[5455439,"KP",57],[5554606,"KR",57],[5643107,"KP",57],[5755812,"KR",57],[5849377,"KP",57],[5973687,"KR",57],[6072792,"KP",57],[6162005,"KR",57],[6254676,"KP",57],[6400291,"KR",57],[7469911,"KR",32],[8540132,"KR",17],[8937014,"KP",31],[10521484,"KR",31],[10675692,"KP",30],[11923843,"KP",57],[12050460,"KR",57],[12114922,"KP",57],[12238633,"KR",57],[12324174,"KP",57],[12436892,"KR",57],[12540444,"KP",57],[12629982,"KR",57],[12760080,"KP",57],[12834623,"KR",57],[12942281,"KP",57],[13054430,"KR",57],[13143445,"KP",57],[13257739,"KR",57],[13340729,"KP",57],[13441954,"KR",57],[13523782,"KP",57],[13650022,"KR",57],[14372652,"KP",57],[14446397,"KR",57],[14563056,"KP",57],[14652972,"KR",57],[14752513,"KP",57],[14857755,"KR",57],[14942274,"KR",30],[14942274,"KP",17],[16489197,"KR",17],[16603395,"KP",30],[16975724,"KP",17],[17272587,"KR",30],[17376120,"KR",17],[17476120,"KP",31],[17495642,"KP",32],[18334033,"KR",31],[18369735,"KR",32],[18480037,"KP",30],[18883065,"KP",57],[18990078,"KR",57],[19074657,"KP",57],[19182788,"KR",57],[19550746,"KR",30],[19650746,"KP",17],[20250746,"KR",17],[20250746,"KP",30],[20421899,"KP",57],[20513951,"KR",57],[20602101,"KP",57],[20681902,"KR",57],[20763800,"KP",57],[20841604,"KR",57],[21321455,"KR",30],[22172321,"KP",32],[22972321,"KP",57],[23129694,"KR",57],[23272321,"KP",57],[23401900,"KR",57],[23572321,"KP",57],[23799169,"KR",57],[25281543,"KR",32],[25381543,"KP",17],[25681543,"KR",17],[25934389,"KP",30],[26634389,"KP",57],[26776734,"KR",57],[26934389,"KP",57],[27109885,"KR",57],[27234389,"KP",57],[27369516,"KR",57],[28744889,"KR",30],[28983336,"KP",17],[29332743,"KR",17],[29502023,"KP",32],[30202023,"KP",57],[30385157,"KR",57],[30502023,"KP",57],[30655494,"KR",57],[30802023,"KP",57],[30947620,"KR",57],[32366820,"KR",32],[33040098,"KP",17],[33223944,"KP",57],[33358593,"KR",57],[33540098,"KP",57],[33667549,"KR",57],[33840098,"KP",57],[33935108,"KR",57],[34140098,"KP",57],[34247521,"KR",57],[34440098,"KP",57],[34524254,"KR",57],[34640098,"KR",17],[34740098,"KP",31],[34940098,"KR",31],[35040098,"KP",17],[38440098,"KR",17],[39288226,"KP",30],[42860345,"KR",30],[43027881,"KP",17],[45131291,"KR",17],[45274036,"KP",32],[46539375,"KR",32],[51444021,"KP",17],[55105779,"KR",17],[55438547,"KP",32],[58103241,"KR",32],[63202903,"KP",32],[64534965,"KR",32],[64661739,"KP",32],[65402528,"KR",32],[65697744,"KP",17],[66264519,"KR",17],[66493412,"KP",32],[68262619,"KR",32],[68377265,"KP",17],[69087796,"KR",17],[86000471,"KP",32],[87364606,"KR",32],[87710108,"KP",17],[88934599,"KR",17],[89092258,"KP",32],[93273813,"KR",32],[93634591,"KP",31],[94521097,"KR",31],[108624404,"KP",17],[110567348,"KR",17],[110961291,"KP",32],[113918603,"KR",32],[114263341,"KP",17],[115356792,"KR",17],[115502179,"KP",32],[117707224,"KP",17],[118504327,"KR",17],[119918876,"KP",17],[120183932,"KR",17],[120601264,"KR",32]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false,"zonePoints":[38440098,59492426,71813896,97592942,120601264],"waitRules":[[5,0],[6,0],[7,0],[8,0],[9,0]]},{"moves":[[0,"KP",17],[1906000,"KR",17],[2171000,"KP",32],[3750000,"KR",32],[3953000,"KP",17],[8750000,"KR",17]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[[0,"KP",18],[104915,"KR",18]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[],"cards":[],"lead":[],"wait":0,"tail":0,"link":false}],"loop":true,"autoCards":true,"autoZones":true,"keyChest":false};
 ;
 const paths={
@@ -442,7 +444,7 @@ const labelsByLanguage={
  "Cancel":["Cancelar", "Cancel·la", "Cancelar", "Annuler"],
  "Add raid":["Añadir raid", "Afegeix una raid", "Adicionar raid", "Ajouter un raid"],
  "Template":["Plantilla", "Plantilla", "Modelo", "Modèle"],
- "Curse and Holiday include editable routes. Adding a copy preserves your existing recordings.":["Curse y Holiday incluyen recorridos editables. Al añadir una copia se conservan tus grabaciones actuales.", "Curse i Holiday inclouen recorreguts editables. Afegir una còpia conserva les gravacions actuals.", "Curse e Holiday incluem percursos editáveis. Adicionar uma cópia preserva suas gravações atuais.", "Curse et Holiday incluent des parcours modifiables. L’ajout d’une copie préserve vos enregistrements actuels."],
+ "Curse, Holiday and Marine include editable routes. Adding a copy preserves your existing recordings.":["Curse, Holiday y Marine incluyen recorridos editables. Al añadir una copia se conservan tus grabaciones actuales.", "Curse, Holiday i Marine inclouen recorreguts editables. Afegir una còpia conserva les gravacions actuals.", "Curse, Holiday e Marine incluem percursos editáveis. Adicionar uma cópia preserva suas gravações atuais.", "Curse, Holiday et Marine incluent des parcours modifiables. L’ajout d’une copie préserve vos enregistrements actuels."],
  "Add copy":["Añadir copia", "Afegeix una còpia", "Adicionar cópia", "Ajouter une copie"],
  "Team":["Equipo", "Equip", "Equipe", "Équipe"],
  "Raid teams":["Equipos de las raids", "Equips de les raids", "Equipes de raid", "Équipes de raid"],
@@ -1500,7 +1502,7 @@ function pacingButton(){
 }
 // The same action boundary can end several rooms. Keep a rule per marker,
 // including when multiple markers have the exact same timestamp.
-const roomNumbers=(q,i)=>sharedRoute(q)?[1,2,3]:i===0?[1,2,3,4]:[5,6,7,8,9];
+const roomNumbers=(q,i)=>sharedRoute(q)?(q.theme==='marine'?[1,2,3,4]:[1,2,3]):i===0?[1,2,3,4]:[5,6,7,8,9];
 function roomEntries(s){
  return (s.zonePoints||[]).map((t,j)=>({t,room:s.waitRules[j][0],limit:s.waitRules[j][1]}))
 }
@@ -1537,6 +1539,7 @@ function prepareRooms(q,i){
 function prepareProject(q){
  if(q.single)return q;
  if(sharedRoute(q)){
+  q.rooms=roomNumbers(q,0).length;
   for(const s of q.parts.slice(1,3)){
    s.link=true;
    delete s.zonePoints;delete s.waitRules;delete s.pointRules
@@ -1622,10 +1625,10 @@ function dialog(title,body,foot='',events={},wide=false){
  modal.showModal();
 }
 const actions=(label=T('Save'))=>btn('close',T('Cancel'))+btn('ok',label,'primary');
-const raidTemplates=['curse','holiday'];
+const raidTemplates=['curse','holiday','marine'];
 const visibleProject=q=>macro(q)||raidTemplates.includes(q.theme);
 const raidTitle=k=>k[0].toUpperCase()+k.slice(1);
-const builtIn={curse:curseProject,holiday:holidayProject};
+const builtIn={curse:curseProject,holiday:holidayProject,marine:marineProject};
 function newRaid(k){
  return copy(builtIn[k])
 }
@@ -1638,24 +1641,32 @@ function installTemplates(state){
   const origin=tracking[theme];
   const base=builtIn[theme];
   let q=origin&&state.projects.find(x=>x.id===origin.id&&x.theme===theme&&!x.single);
-  if(first){
+  // A library with existing route tracking can predate Marine.
+  const introduce=theme==='marine'&&!Object.hasOwn(tracking,theme);
+  if(first||introduce){
+   if(introduce){tracking[theme]=null;changed=true}
    const existing=state.projects.filter(x=>x.theme===theme&&!x.single);
    q=existing.find(x=>x.name===base.name);
-   if(!existing.length){
+   // Older versions could hide a personal Marine recording. Preserve it,
+   // including its old timings, and offer the adapted route separately.
+   const custom=introduce&&q&&q.parts.some(s=>s.moves.length)&&
+    JSON.stringify(q.parts)!==JSON.stringify(base.parts);
+   if(!existing.length||custom||introduce&&!q){
     q=newRaid(theme);
+    if(custom)q.name+=' · ACX';
     if(state.projects.some(x=>x.id===q.id))q.id=uid();
     state.projects.push(q);
-   }else if(theme==='holiday'&&q&&q.parts.length===base.parts.length&&
+   }else if((theme==='holiday'||theme==='marine')&&q&&q.parts.length===base.parts.length&&
             q.parts.every(s=>!s.moves.length&&!s.cards.length&&!s.lead.length&&
              !s.wait&&!s.tail&&!s.zonePoints?.length&&!s.cuts?.length)){
-    // Pre-1.1.18 supplied an empty Holiday. Keep the ID, preferences and selection.
+    // Fill only empty legacy templates. Keep IDs, preferences and selection.
     q.parts=copy(base.parts)
    }
   }
   if(!q)continue;
   const previous=JSON.stringify(q.parts);
   const shipped=JSON.stringify(base.parts);
-  if(previous===shipped&&(first||origin&&origin.parts!==shipped)){
+  if(previous===shipped&&(first||introduce||origin&&origin.parts!==shipped)){
    changed=true;
    tracking[theme]={id:q.id,parts:shipped}
   }else if(origin&&previous===origin.parts&&previous!==shipped){
@@ -1671,7 +1682,7 @@ function installTemplates(state){
  return changed
 }
 function templateDialog(){
- dialog(T('Add raid'),H('<div class="stack"><label class="field">Template<select id="template">')+raidTemplates.map(k=>'<option value="'+k+'" '+(k===p.theme?'selected':'')+'>'+raidTitle(k)+'</option>').join('')+H('</select></label><p>Curse and Holiday include editable routes. Adding a copy preserves your existing recordings.</p></div>'),actions(T('Add copy')),{ok:()=>add(newRaid($('#template').value))});
+ dialog(T('Add raid'),H('<div class="stack"><label class="field">Template<select id="template">')+raidTemplates.map(k=>'<option value="'+k+'" '+(k===p.theme?'selected':'')+'>'+raidTitle(k)+'</option>').join('')+H('</select></label><p>Curse, Holiday and Marine include editable routes. Adding a copy preserves your existing recordings.</p></div>'),actions(T('Add copy')),{ok:()=>add(newRaid($('#template').value))});
 }
 function teamSettings(){
  const field=(id,name,detail)=>'<label class="field"><b>'+name+'</b><select id="'+id+'">'+[1,2,3,4,5].map(n=>'<option value="'+n+'" '+(db[id]===n?'selected':'')+H('>Team ')+n+'</option>').join('')+'</select><small>'+detail+'</small></label>';
@@ -1911,7 +1922,7 @@ function updatesDialog(){
   post('updates',{action});
  }
  const interval=H('<label class="field">Automatically check for updates<select id="updateMinutes">')+[5,15,30,60].map(m=>'<option value="'+m+H('">Every ')+m+H(' minutes</option>')).join('')+'</select></label>';
- dialog('ACX Auto Raids',H('<div class="stack"><h3>Version ')+esc(q.version||'1.1.27')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Checking GitHub…'))+'</div>'+interval+H('<p>Signed public releases download and install in the background. You decide when to restart ACX. Recordings and wins are preserved.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
+ dialog('ACX Auto Raids',H('<div class="stack"><h3>Version ')+esc(q.version||'1.2.0')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Checking GitHub…'))+'</div>'+interval+H('<p>Signed public releases download and install in the background. You decide when to restart ACX. Recordings and wins are preserved.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
  const picker=$('#updateMinutes');
  picker.value=[5,15,30,60].includes(db.updateMinutes)?db.updateMinutes:15;
  picker.onchange=()=>{db.updateMinutes=Number(picker.value);save();post('updates',{action:'interval',minutes:db.updateMinutes})};
@@ -3054,7 +3065,7 @@ function playbackPlan(source){
   const bossClear=!q.single&&i===routeCount(q)&&q.parts.slice(i+1).some(s=>s.moves.length);
   const zones=route&&(standard||!!points?.length);
   const visualEnding=hasChest&&i===q.parts.length-1;
-  return {events,visualEnding,...(zones?{waitRules:s.waitRules}:{}),sourceRect:sourceWindow(source,i),duration,cards:route,
+  return {events,visualEnding,...(standard?{stageRooms:q.rooms}:{}),...(zones?{waitRules:s.waitRules}:{}),sourceRect:sourceWindow(source,i),duration,cards:route,
           zones,points:zones?points:null,stageStops:standard,bossClear,
           finalClear:q.mode==='holiday'&&route};
  });

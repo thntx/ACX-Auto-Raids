@@ -67,7 +67,10 @@ def validate(parts):
                 or len(waits)!=len(marks) or len(waits)>65000 or 'zoneLimits' in part
                 or 'pointRules' in part or not (standard or part.get('finalClear'))):
                 raise ValueError('Invalid checkpoints.')
-            first,last=(1,3) if standard else ((1,4) if index==0 else (5,9))
+            stage_rooms=part.get('stageRooms',3)
+            if type(stage_rooms)!=int or stage_rooms not in (3,4):
+                raise ValueError('Invalid standard room count.')
+            first,last=(1,stage_rooms) if standard else ((1,4) if index==0 else (5,9))
             room=first
             for rule in waits:
                 if (not isinstance(rule,list) or len(rule)!=2 or any(type(n)!=int for n in rule)
@@ -182,23 +185,6 @@ def holiday_part(part,room):
     return route_suffix(part,cut) if cut is not None else part
 
 
-def chest_span(events):
-    """Return the inclusive group of chest interactions with all controls up at its edges."""
-    use_key=any(e[1]=='KP' and e[2]==18 for e in events)
-    held=0
-    start=finish=None
-    for i,e in enumerate(events):
-        if not held:boundary=i
-        opening=(e[1]=='KP' and e[2]==18) if use_key else (e[1]=='P' and e[5]=='Left')
-        if opening:
-            if start is None:start=boundary
-            finish=None
-        if e[1] in ('KP','P'):held+=1
-        elif e[1] in ('KR','R'):held-=1
-        if start is not None and finish is None and not held:finish=i
-    return start,finish
-
-
 class CombatWait:
     """Track only confirmed live enemies in one uninterrupted combat wait."""
     def __init__(self,player):
@@ -264,10 +250,18 @@ class Playback(CardSession):
         self.keyboard,self.pointer,self.video=validate(self.parts)
         if msg['mode']=='macro' and self.video:raise ValueError('Macros do not analyse the screen.')
         self.loop=msg.get('loop') is True
+        self.stage_rooms=4 if self.theme=='marine' else 3
         self.routes=2 if msg['mode']=='holiday' else 3
         self.structured=(msg.get('structured') is True and msg['mode'] in ('standard','holiday')
                          and len(self.parts)==self.routes+3)
         self.raid=RaidRecovery(self,msg.get('guard') is True,victories_path) if self.structured else None
+        if self.raid and self.raid.teams:
+            # Standard and Holiday routes share one automatic chest press.
+            # Never run movements or a saved click sequence in this section.
+            chest=self.parts[-2]['events']
+            if (self.parts[-2].get('points') or len(chest)!=2
+                    or chest[0][1:]!=['KP',18] or chest[1][1:]!=['KR',18]):
+                raise ValueError('Automatic chest requires a single E press.')
         if self.raid:
             self.raid.configure(msg.get('raidTeam',1),msg.get('chestTeam',4),msg.get('keyChest',False))
         if self.raid and (self.loop or self.raid.teams or self.parts[-1].get('visualEnding')):
@@ -340,10 +334,7 @@ class Playback(CardSession):
             self.started=True
             if self.raid and self.video:
                 frame=self.screen.frame(self.rect)
-                chest=self.parts[-2]['events']
-                direct_chest=(self.raid.teams and self.parts[-1].get('visualEnding')
-                              and len(chest)==2 and chest[0][1:]==['KP',18]
-                              and chest[1][1:]==['KR',18])
+                direct_chest=self.raid.teams and self.parts[-1].get('visualEnding')
                 if direct_chest and team_panel(frame):
                     frame=self.raid.reveal_chest_room()
                 result=self.raid.result_at(frame)
@@ -370,7 +361,7 @@ class Playback(CardSession):
                 elif self.count==2 and self.parts[0].get('stageStops') and self.parts[0]['cards']:
                     self.pending_stage='standard'
                 elif self.count==2 and self.parts[0]['cards']:
-                    ready=finished_stage(frame)
+                    ready=finished_stage(frame,self.stage_rooms)
                     if ready and self.parts[ready[0]-1]['cards']:self.pending_stage=ready[0]
                     elif not ready and self.offer_on_screen(frame,read_hud(frame,allow_partial=True)):
                         self.pending_offer=True
@@ -545,7 +536,7 @@ class Playback(CardSession):
             self.stop.wait(.17)
 
     def offer_on_screen(self,frame,reading):
-        if reading and (reading[:2]!=(3,3) or reading[2] not in (0,None)):
+        if reading and (reading[:2]!=(self.stage_rooms,self.stage_rooms) or reading[2] not in (0,None)):
             if not offer_header(frame):return False
         # A possible offer is enough to withhold movement. Actual clicks
         # still require the stronger checks in the card monitor.
@@ -560,7 +551,7 @@ class Playback(CardSession):
         self.monitor(self.screen,self.rect,during=active,advance=False)
         self.show('Cards closed · checking the completed stage…')
         def stage(im):
-            found=finished_stage(im)
+            found=finished_stage(im,self.stage_rooms)
             if found:return (found[0],*found[1][1:])
         return self.raid.find(stage,'the completed stage after card selection',12)[0]
 
@@ -571,16 +562,16 @@ class Playback(CardSession):
                    for p in self.parts[1:self.routes])
         def locate(frame):
             hud=read_hud(frame,allow_partial=True)
-            if not hud or hud[:2]==(3,3):
-                ready=finished_stage(frame)
+            if not hud or hud[:2]==(self.stage_rooms,self.stage_rooms):
+                ready=finished_stage(frame,self.stage_rooms)
                 if ready:return (('finished',ready[0]),0,0)
             if self.offer_on_screen(frame,hud):return (('cards',0),0,0)
             if not hud:return None
             room,total,n=hud
             if total==1 and self.raid.live_boss(frame):return (('boss',0),0,0)
-            if total!=3 or not 1<=room<=3 or n is None:return None
+            if total!=self.stage_rooms or not 1<=room<=total or n is None:return None
             if n==0:
-                if room==3:return None
+                if room==total:return None
                 room+=1
             stage=stage_number(frame)
             if not stage and not shared:return None
@@ -666,7 +657,7 @@ class Playback(CardSession):
         numbered=kind in (1,2)
         guard=None
         if point is not None or numbered:
-            totals=(3,) if numbered or self.count==2 else ((4,9) if self.index==0 else (5,9))
+            totals=(self.stage_rooms,) if numbered or self.count==2 else ((4,9) if self.index==0 else (5,9))
             guard=getattr(self,'checkpoint_hud',None)
             if not guard or guard.totals!=totals:
                 guard=self.checkpoint_hud=CheckpointHUD(totals)
@@ -880,7 +871,7 @@ class Playback(CardSession):
         completed=False
         if opening:
             self.raid.begin_loot()
-            completed=self.raid.prepare_chest(self.last_movement)
+            completed=self.raid.prepare_chest(allow_retry=self.last_movement is not None)
         else:
             completed=self.raid.loot_result(final)
         if final or completed:
@@ -928,16 +919,12 @@ class Playback(CardSession):
                            zones=bool(part.get('zones')),markers=part.get('points'),cards=part['cards'],
                            boss=bool(part.get('bossClear')),automatic_ending=bool(part.get('visualEnding')))
                 self.checkpoint_hud=None
-                # Only the chest immediately following a recorded boss route
-                # can use that route's last direction. A fresh start after a clear has none.
+                # Only allow a free-chest retry after a live boss approach.
                 if not (self.raid and self.index==self.routes+1 and start<=self.routes):
                     self.last_movement=None
                 marks=part.get('points') or []
                 sequence=list(timeline(events,marks)) if marks else events
-                first_use=last_use=None
-                attempted=False
-                if self.raid and self.index==self.routes+1 and self.raid.teams:
-                    first_use,last_use=chest_span(sequence)
+                automatic_chest=self.raid and self.index==self.routes+1 and self.raid.teams
                 if self.raid and self.index==self.routes+2:
                     if part.get('visualEnding'):
                         # Legacy presses in saved projects must never be
@@ -974,7 +961,7 @@ class Playback(CardSession):
                     if motion and e[1] in ('KP','KR') and late>.005:
                         self.delay+=late
                         diag.event('timeline.rebased',step=step,late_ms=round(late*1000,2))
-                    if step==first_use and self.chest_step(opening=True):break
+                    if automatic_chest and step==0 and self.chest_step(opening=True):break
                     if e[1]=='ZONE':
                         zone+=1
                         if waits or separate or rules:
@@ -988,16 +975,8 @@ class Playback(CardSession):
                             if early_cards:break
                         else:self.marked_wait(e[0])
                     else:self.event(e)
-                    if first_use is not None and first_use<=step<=last_use:
-                        if (e[1]=='KR' and e[2]==18) or (e[1]=='R' and e[5]=='Left'):
-                            attempted=True
-                        # Check at a rest between groups, never inside a rapid
-                        # series of E presses or a held movement.
-                        final_use=step==last_use
-                        if final_use or (attempted and not self.held and
-                            not (sequence[step+1][1]=='KP' and sequence[step+1][2]==18)):
-                            attempted=False
-                            if self.chest_step(final=final_use):break
+                    if automatic_chest and step==1:
+                        self.chest_step(final=True)
                 if motion:self.raid.finish_scan(wait=True)
                 final=separate or part.get('finalClear')
                 if marks or final:self.end_zones()

@@ -94,6 +94,23 @@ class AdvanceHover(unittest.TestCase):
         self.p.rect=screen.rect
         return screen
 
+    def test_green_scenery_behind_marine_does_not_hide_the_button(self):
+        for size in [(1853,1048),(960,543),(800,637)]:
+            for title in ('Next Stage','Fight Boss',None):
+                im=scene(title,size)
+                # Foliage and the green roof bridge the scan band vertically.
+                # Detect the bright button itself and require its own wording.
+                im.paste((72,166,63),mask=im.getchannel('G').point(lambda g:255 if g==18 else 0))
+                self.assertEqual(labels.bars(im,'green',(.22,.065,.78,.39),.063,.36),[])
+                hit=labels.advance_button(im)
+                if title is None:
+                    self.assertIsNone(hit)
+                    continue
+                self.assertEqual(hit[0],title)
+                self.assertAlmostEqual(hit[1],size[0]/2,delta=2)
+                self.assertAlmostEqual(hit[2],size[1]*.308,delta=2)
+                self.assertIsNone(labels.advance_button(im,'Fight Boss' if title=='Next Stage' else 'Next Stage'))
+
     def test_blurred_and_enlarged_labels_must_still_match(self):
         for size in [(1853,1048),(927,1048),(800,637),(480,380)]:
             for title,other in [('Fight Boss','Next Stage'),('Next Stage','Fight Boss')]:

@@ -9,6 +9,7 @@ def masks(rgb,colour):
     low,sub=ImageChops.darker,ImageChops.subtract
     def above(ch,v):return ch.point([255 if x>=v else 0 for x in range(256)])
     if colour=='green':return low(above(g,132),above(sub(g,b),82))
+    if colour=='bright_green':return low(above(g,188),above(sub(g,b),121))
     if colour in ('yellow','gold'):
         yellow=low(low(above(r,155),above(g,105)),low(above(sub(g,b),70),above(sub(r,b),100)))
         # Next Tier has a lime gradient. Its brightest strip passes the
@@ -190,9 +191,16 @@ def matches(frame,box,labels,levels=(125,165,208),confidence=49):
 def _advance_rects(frame):
     # The green bar can grow on hover, especially in narrow windows.
     w,h=frame.size
-    for x,y,r,b in bars(frame,'green',(.22,.065,.78,.39),.063,.36):
-        if abs((x+r)/2-w/2)<=.07*w and 3.4*(b-y)<=r-x<=.28*w:
-            yield x,y,r,b
+    # Marine's foliage and green roof can join the button to a backdrop
+    # taller than the entire bar. Isolate its bright core in a narrower band.
+    seen=set()
+    for colour,left in (('green',.22),('bright_green',.31),('green',.40)):
+        for box in bars(frame,colour,(left,.065,1-left,.39),.063,.36):
+            x,y,r,b=box
+            if box in seen or abs((x+r)/2-w/2)>.07*w or not 3.4*(b-y)<=r-x<=.28*w:continue
+            if left==.40 and (x<=round(left*w) or r>=round((1-left)*w)):continue
+            seen.add(box)
+            yield box
 
 def _hover_word(frame,box,names):
     """Recover lettering whose contrast changes across the entire hover bar."""
@@ -457,11 +465,11 @@ def stage_number(frame):
     return _stage_title(gray.size,gray.tobytes())
 
 
-def finished_stage(frame):
+def finished_stage(frame,rooms=3):
     """Only resume a standard raid with a clear last room and matching action."""
     from zones import read_hud
     from buffs import transition
-    if read_hud(frame)!=(3,3,0):return None
+    if read_hud(frame)!=(rooms,rooms,0):return None
     button=transition(frame)
     if not button:return None
     n=stage_number(frame)
