@@ -113,12 +113,5 @@ class Controls:
         return {key for key,vk in self.vkeys.items() if vk and u.GetAsyncKeyState(vk)&0x8000}
     def close(self):self.vkeys.clear()
 
-def press_at(dx,dy):
-    """Send a single left-down at the verified absolute desktop position."""
-    flags=0x8000|0x4000|0x0001|0x0002  # absolute, virtual desktop, move, left down
-    data=Input(0,Payload(mouse=Mouse(x=dx,y=dy,flags=flags)))
-    if u.SendInput(1,C.byref(data),C.sizeof(data))!=1:
-        raise OSError('Windows did not accept the button click.')
-
 def left_down():
     return bool(u.GetAsyncKeyState(1)&0x8000)

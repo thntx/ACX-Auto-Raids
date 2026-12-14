@@ -86,7 +86,7 @@ class WindowsVision(unittest.TestCase):
         point=(410,250)
         screenpoint=(self.rect[1]+point[0],self.rect[2]+point[1])
         self.native.cursor.return_value=screenpoint
-        self.native.cursor.side_effect=iter([(0,0)]+[screenpoint]*12)
+        self.native.cursor.side_effect=iter([(0,0)]+[screenpoint]*24)
         self.desktop.frame=Mock(return_value=self.game)
         def click(attempt):
             return self.desktop.click_card(self.rect,self.game.size,point,lambda im:True,attempt)
@@ -98,9 +98,8 @@ class WindowsVision(unittest.TestCase):
             self.native.u.SetCursorPos.assert_called_once_with(*screenpoint)
             self.native.move_pointer.assert_not_called()
             self.native.game_under_pointer.assert_called_with(self.rect[0],screenpoint)
-            self.assertEqual([c.args for c in self.native.send.call_args_list],[(272,True),(272,False),(272,False)])
-            self.native.press_at.assert_called_once_with(*self.cap.normalised_point(
-                screenpoint,self.desktop.origin,self.desktop.size))
+            self.assertEqual([c.args for c in self.native.send.call_args_list],[(272,True),(272,False)]*2)
+            self.native.press_at.assert_not_called()
             self.native.send.reset_mock()
             self.native.game_under_pointer.return_value=False
             with self.assertRaisesRegex(Stop,'covers the card'):click(2)
@@ -126,11 +125,53 @@ class WindowsVision(unittest.TestCase):
             self.assertTrue(self.desktop.click(self.rect,self.game.size,point,lambda im:True))
         absolute=self.cap.normalised_point(screenpoint,self.desktop.origin,self.desktop.size)
         self.native.move_pointer.assert_called_once_with(*absolute)
-        self.native.press_at.assert_called_once_with(*absolute)
-        self.native.send.assert_called_once_with(272,False)
+        self.native.press_at.assert_not_called()
+        self.assertEqual([c.args for c in self.native.send.call_args_list],[(272,True),(272,False)])
         self.assertEqual(self.native.left_down.call_count,3)
         self.assertFalse(self.desktop.pressed)
         self.assertFalse(self.desktop.verified_click)
+
+    def test_physical_retry_samples_on_mixed_dpi_desktop(self):
+        self.desktop.size=(7280,1440)
+        self.window.update(X=530,Y=45,Width=2401,Height=1341)
+        rect=list(self.desktop.active())
+        self.desktop.frame=Mock(return_value=Image.new('RGB',(2401,1341)))
+        self.native.cursor.return_value=(1703,359)
+        self.native.left_down.side_effect=[False,True,False]
+        with patch('card_session.V',lambda sig,values:values),patch.object(self.cap.diag,'event') as log:
+            self.assertTrue(self.desktop.click(rect,(2401,1341),(1173,314),lambda _:True))
+        samples=[row.kwargs for row in log.call_args_list if row.args[0]=='click.sample']
+        self.assertEqual([s['phase'] for s in samples],['before','down','before_up','up'])
+        self.assertTrue(all(s['point']==(1173,314) and s['accepted'] for s in samples))
+        self.native.move_pointer.assert_called_once_with(*self.cap.normalised_point(
+            (1703,359),(-1920,0),(7280,1440)))
+        self.native.press_at.assert_not_called()
+        self.assertEqual([c.args for c in self.native.send.call_args_list],[(272,True),(272,False)])
+
+    def test_drift_at_down_or_release_does_not_leave_a_button_held(self):
+        expected=(self.rect[1]+480,self.rect[2]+155)
+        self.desktop.frame=Mock(return_value=self.game)
+        for sample in (1,2,3,4):
+            self.native.send.reset_mock()
+            points=[expected]*5
+            points[sample]=(expected[0]+87,expected[1])
+            self.native.cursor.side_effect=points
+            with patch('card_session.V',lambda sig,values:values),self.assertRaisesRegex(Stop,'pointer moved'):
+                self.desktop.click(self.rect,self.game.size,(480,155),lambda im:True)
+            sent=[c.args for c in self.native.send.call_args_list]
+            self.assertEqual(sent,[] if sample==1 else [(272,True),(272,False)])
+            self.assertFalse(self.desktop.pressed)
+
+    def test_changed_client_after_hover_cancels_the_press(self):
+        pt=(self.rect[1]+480,self.rect[2]+155)
+        self.desktop.frame=Mock(return_value=self.game)
+        def shifted():
+            self.window['X']+=34
+            return pt
+        self.native.cursor.side_effect=shifted
+        with patch('card_session.V',lambda sig,values:values),self.assertRaises(Stop):
+            self.desktop.click(self.rect,self.game.size,(480,155),lambda im:True)
+        self.native.send.assert_not_called()
 
     def test_cancelled_hover_on_windows_moves_off_without_pressing(self):
         from card_session import AdvanceClick

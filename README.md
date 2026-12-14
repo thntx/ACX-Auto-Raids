@@ -105,7 +105,9 @@ After the boss room clears, ACX equips CHEST and presses **E** even when the pro
 
 **Key Chest** is off by default and can be enabled separately for each raid. Each opening spends **one Raid Key**. After dismissing the first reward, ACX presses **H** and looks for **Raid Key** in the visible Inventory grid. It does not scroll or type into the search field. If it sees a key, it closes Inventory, holds **A** for 0.25 seconds and presses **E** once. It skips this attempt if no key is visible, the final panel is already open, normal chest recovery was attempted or the first reward takes more than 15 seconds to appear.
 
-On **Raid Completed**, ACX dismisses the reward, opens Champions with **C**, equips RAID and closes the menu. It checks the panel again and selects **Retry** between **Return** and **Next Tier**. ACX separates the yellow button from its lime neighbour and verifies both the heading and the button text even on small windows. Resuming on a confirmed victory counts that result once, including across restarts. A partial banner blocks **E** until the result is resolved. It also recognises **Out of Time**. ACX confirms the retry dialog if it appears and checks the first room twice before moving.
+On **Raid Completed**, ACX dismisses the reward, opens Champions with **C**, equips RAID and closes the menu. It checks the panel again and selects **Retry** between **Return** and **Next Tier**. ACX separates the yellow button from its lime neighbour and verifies both the heading and the button text even on small windows. Resuming on a confirmed victory counts that result once, including across restarts. A partial banner blocks **E** until the result is resolved. It also recognises **Out of Time**. ACX aims at the centre of the yellow button on the victory banner and confirms **Retry Raid** if it appears. It checks the first room twice before moving.
+
+A direct load into room 1 can also follow **Next Tier**. Without a verified **Retry Raid** confirmation, ACX continues only when the same explicit tier number is readable on two frames before and after the click. Conflicting tiers stop playback even after a confirmation. If the destination cannot be verified, check the tier in Roblox before resuming. These checks cannot undo a transition already accepted by the game.
 
 Defeats do not count as wins. After 15 standard wins ACX waits at Retry until the next local clock hour. Holiday has no hourly cap. After 25 daily wins, playback stops for the day.
 
@@ -145,6 +147,8 @@ Stop playback and choose **Logs → Export ZIP**. If the application closed, reo
 - `summary.txt` lists sessions, recent changes and warnings.
 - `logs/` contains one JSON event per line with UTC time, session, sequence number and milliseconds since startup. Segment indexes start at zero. During playback or card recognition a trace records active functions every ten seconds.
 - `last-error.jsonl` retains up to 1,500 events around the latest error. They can overlap the main logs.
+
+Windows logs the pointer in physical client pixels immediately before and after button down and up. A verified click sends no second pointer movement on button down. The log also records tier readings and whether Retry was confirmed.
 
 The report includes system and app details, raid settings, playback timing and controls, game-relative clicks, focus changes, capture quality, counters, recognised cards and priorities, teams, chests and retries. It excludes images, arbitrary screen text, window titles and project files. While recording, ACX logs status, markers and counts without copying recorded keystrokes.
 

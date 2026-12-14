@@ -8,7 +8,7 @@ from victories import Victories
 from inventory import read_inventory, panel as inventory_panel
 from labels import (team_control,team_tab,team_panel,timeout_choice,retry_button,confirm_retry,
                     dismiss_results,key_results_close,result_choice,finished_stage,advance_button,
-                    reward_space,reward_prompt,banner_hint,normal_chest_prompt)
+                    reward_space,reward_prompt,banner_hint,normal_chest_prompt,raid_tiers)
 
 # Late rewards are eligible for Retry but not for spending a Raid Key.
 KEY_REWARD_WINDOW_S=15
@@ -18,6 +18,38 @@ MAX_CHEST_RETRIES=2
 
 class TimedOut(Exception):
     """Interrupt the current route, including a combat or card wait."""
+
+
+class RetryDestination:
+    """Compare explicit tier labels across one Retry transition only."""
+    def __init__(self):
+        self.expected=None
+        self.source_reads=0
+        self.destination_reads=0
+        self.confirmed=False
+        self.observed=None
+
+    def observe(self,frame,*,source=False):
+        tiers=raid_tiers(frame)
+        diag.image_event(frame,'retry.tier',source=source,tiers=sorted(tiers),
+                         expected=self.expected,confirmed=self.confirmed)
+        if not tiers:return
+        value=min(tiers)
+        if (len(tiers)!=1 or self.expected not in (None,value)
+                or self.observed not in (None,value)):
+            diag.event('retry.blocked',level='warning',reason='tier_conflict',
+                       expected=self.expected,observed=sorted(tiers))
+            raise Stop('Raid tier changed or is ambiguous. Check the tier before resuming.')
+        if source:
+            self.expected=value
+            self.source_reads+=1
+        else:
+            self.observed=value
+            self.destination_reads+=1
+
+    def verified(self):
+        return self.confirmed or (self.source_reads>=2 and self.destination_reads>=2
+                                   and self.expected==self.observed)
 
 
 class RaidRecovery:
@@ -607,10 +639,11 @@ class RaidRecovery:
         if holiday and not retry:return (room,total) in ((5,9),(1,5))
         return room==1 and total>1
 
-    def wait_start(self,boss=False,holiday=False,retry=False):
+    def wait_start(self,boss=False,holiday=False,retry=False,destination=None):
         p=self.player
         p.show('Waiting for two readings of the live boss in room 1/1…' if boss else 'Waiting for the route to load…')
         streak=0
+        live_since=None
         start=time.monotonic()-p.delay
         finished=((9,9,0),(5,5,0)) if holiday and boss else (() if holiday else ((3,3,0),))
         next_try=start+2.5
@@ -624,14 +657,27 @@ class RaidRecovery:
             good=self.loaded_room(reading,boss,holiday,retry)
             if good and retry:
                 good=not (timeout_choice(frame) or confirm_retry(frame) or retry_button(frame,'completed'))
+            if good and destination:
+                if live_since is None:live_since=time.monotonic()-p.delay
+                destination.observe(frame)
             streak=streak+1 if good else 0
-            if streak>=2:
+            if streak>=2 and destination and not destination.verified():
+                # Never advance solely because the room counter returned to 1.
+                # Allow the in-game title to appear after a direct load.
+                if (destination.source_reads<2 or time.monotonic()-p.delay-live_since>=4):
+                    diag.event('retry.blocked',level='warning',reason='unverified_direct_load',
+                               expected=destination.expected,observed=destination.observed)
+                    raise Stop('Retry was not confirmed. Check the raid tier before resuming.')
+            elif streak>=2:
+                if destination:
+                    diag.event('retry.verified',confirmation=destination.confirmed,
+                               expected=destination.expected,observed=destination.observed)
                 if isinstance(p.screen,Desktop):p.screen.advance_hover=None
                 diag.image_event(frame,'stage.loaded',hud=reading,retries=repeated,boss=boss,retry=retry)
                 self.victories.new_raid()
                 return
             now=time.monotonic()-p.delay
-            if retry and not good and not repeated and now>=next_try:
+            if retry and live_since is None and not good and not repeated and now>=next_try:
                 # The green confirmation itself may have missed the first
                 # click. Only press a second time on the same verified dialog.
                 current=confirm_retry(frame)
@@ -697,18 +743,22 @@ class RaidRecovery:
         self.player.show('Ending · looking for Raid Completed or Out of Time and Retry…')
         return self.find(self.result_at,'the raid result and Retry',420)[0]
 
-    def confirm_or_loaded(self,choose,*,timeout=False):
+    def confirm_or_loaded(self,choose,destination,*,timeout=False):
         """After a verified Retry, the client can show a dialog or load directly."""
         p=self.player
         attempts=3 if timeout else 2
+        transitioned=False
         for attempt in range(attempts):
             again_at=time.monotonic()-p.delay+3
             def next_button(im):
+                nonlocal transitioned
                 confirm=confirm_retry(im)
-                if confirm:return confirm
+                if confirm:
+                    transitioned=True
+                    return confirm
                 retry=choose(im)
                 if retry:
-                    if time.monotonic()-p.delay<again_at:return None
+                    if transitioned or time.monotonic()-p.delay<again_at:return None
                     if attempt==attempts-1:return ('Unchanged',0,0) if timeout else None
                     if not timeout:return retry
                     # The verified yellow button is to the right of centre.
@@ -720,8 +770,10 @@ class RaidRecovery:
                 # Never turn the HUD into a click. A live first room must
                 # replace the result. wait_start checks it again before play.
                 reading=read_hud(im)
-                if (reading and reading[0]==1 and reading[1]>1 and reading[2]>0
+                if (self.loaded_room(reading,False,False,retry=True)
                         and not timeout_choice(im) and not retry_button(im,'completed')):
+                    transitioned=True
+                    destination.observe(im)
                     return ('Loaded',0,0)
             p.show('Retry · waiting for confirmation or first room…' if not attempt else
                    'Retry · checking attempt %d of %d…'%(attempt+1,attempts))
@@ -730,7 +782,9 @@ class RaidRecovery:
             diag.event('retry.response',attempt=attempt+1,detected=state[0],timeout=timeout)
             if state[0]=='Unchanged':
                 raise Stop('Roblox still shows Retry after %d attempts. Press Retry and resume from confirmation.'%attempts)
-            if state[0]!='Retry':return
+            if state[0]!='Retry':
+                destination.confirmed=state[0]=='Confirm'
+                return
 
     def resume_confirmation(self):
         """A previous run may have stopped on the explicit Retry Raid dialog."""
@@ -739,7 +793,9 @@ class RaidRecovery:
             self.wait_limit()
             self.player.show('Retry Raid · checking pending confirmation…')
             self.find(confirm_retry,'Retry Raid confirmation',8,True)
-            self.wait_start(retry=True)
+            destination=RetryDestination()
+            destination.confirmed=True
+            self.wait_start(retry=True,destination=destination)
         finally:
             self.busy=False
             self.next_scan=0
@@ -752,7 +808,12 @@ class RaidRecovery:
         choose=lambda im:retry_button(im,reason)
         try:
             p.show(('Time expired' if reason=='timeout' else 'Raid completed')+' · checking Retry…')
-            self.find(choose,'the result and Retry',12)
+            destination=RetryDestination()
+            def source(im):
+                button=choose(im)
+                if button and p.loop:destination.observe(im,source=True)
+                return button
+            self.find(source,'the result and Retry',12)
             if reason=='completed':self.victories.win()
             if initial and reason=='completed' and self.teams:
                 # F9 after a manual opening: the user may still have CHEST
@@ -765,9 +826,9 @@ class RaidRecovery:
             if p.loop or self.victories.holiday:self.wait_limit()
             if p.loop:
                 self.find(choose,'Retry on the results screen',9,True)
-                self.confirm_or_loaded(choose,timeout=reason=='timeout')
+                self.confirm_or_loaded(choose,destination,timeout=reason=='timeout')
             ready=time.monotonic()-p.delay+tail
-            if p.loop:self.wait_start(retry=True)
+            if p.loop:self.wait_start(retry=True,destination=destination)
             if tail:p.wait_until(ready)
             diag.event("retry.done",reason=reason,loop=p.loop)
         finally:

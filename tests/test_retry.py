@@ -12,7 +12,8 @@ from recovery import RaidRecovery, Stop
 
 
 class Retry(unittest.TestCase):
-    def simulate(self, reason='timeout', *, direct=False, pending=False, missed=False, stuck=False):
+    def simulate(self, reason='timeout', *, direct=False, pending=False, missed=False, stuck=False,
+                 before=14,after=14,blocked=None):
         now=0.
         state='confirm' if pending else reason
         clicks=[]
@@ -44,14 +45,23 @@ class Retry(unittest.TestCase):
         def confirm(im):
             return ('Confirm',690,435) if im.kind=='confirm' else None
         def hud(im):return (1,3,7) if im.kind=='first' else None
+        def tiers(im):
+            value=after if im.kind=='first' else before
+            return {value} if value is not None else set()
         with patch.multiple(recovery, time=SimpleNamespace(monotonic=lambda:now),
-                            read_hud=hud, retry_button=retry, confirm_retry=confirm,
+                            raid_tiers=tiers,read_hud=hud, retry_button=retry, confirm_retry=confirm,
                             timeout_choice=lambda im:retry(im,'timeout')):
             if reason=='timeout' and missed>=3:
                 with self.assertRaisesRegex(Stop,'3 attempts'):raid.restart(reason)
                 self.assertEqual(clicks,[('timeout',(x,590)) for x in (700,687,713)])
                 self.assertFalse(raid.busy)
                 self.assertEqual(raid.victories.status()[0],0)
+                return
+            if blocked:
+                with self.assertRaisesRegex(Stop,blocked):raid.restart(reason)
+                self.assertEqual(len(clicks),1 if direct else 2)
+                self.assertEqual(raid.victories.pending,reason=='completed')
+                self.assertFalse(raid.busy)
                 return
             if stuck:
                 with self.assertRaises(Stop):raid.restart(reason)
@@ -71,6 +81,33 @@ class Retry(unittest.TestCase):
                 for missed in (True,False):
                     with self.subTest(reason=reason,direct=direct,missed=missed):
                         self.simulate(reason,direct=direct,missed=missed)
+
+    def test_direct_load_must_prove_the_tier(self):
+        for before,after in [(None,None),(None,14),(14,None)]:
+            self.simulate('completed',direct=True,before=before,after=after,blocked='not confirmed')
+        self.simulate('completed',direct=True,before=14,after=14)
+        self.simulate('completed',direct=False,before=None,after=None)
+
+    def test_conflicting_tier_even_after_confirmation_stops_before_new_raid(self):
+        for direct in (True,False):
+            self.simulate('completed',direct=direct,before=14,after=15,blocked='tier changed')
+
+    def test_only_explicit_tier_numbers(self):
+        import labels
+        from PIL import Image
+        im=Image.new('RGB',(800,600),'white')
+        def read(*labels_seen):
+            lines=[(title,confidence,(42,55)) for title,confidence in labels_seen]
+            with patch('buffs.read_words',return_value=lines):
+                return labels.raid_tiers(im)
+        self.assertEqual(read(('Curse City (Tier 15)',95)),{15})
+        with patch('buffs.read_words',side_effect=[[('Tier 15',93,(40,50))],[('Tier 45',79,(40,50))]]):
+            self.assertEqual(labels.raid_tiers(im),set())
+        with patch('buffs.read_words',side_effect=[[('Tier 15',93,(40,50))],[('Tier 45',91,(40,50))]]):
+            self.assertEqual(labels.raid_tiers(im),{15,45})
+        self.assertEqual(read(('Tier: 14',90),('Holiday (Tier 15)',85)),{14,15})
+        self.assertEqual(read(('Next Tier 15',91),('Tier 14',52),('1/9',99),('Level 14',97),
+                              ('Tier 9/15',99),('WINS LEFT 15',95)),set())
 
     def test_pending_confirmation(self):
         self.simulate(pending=True)

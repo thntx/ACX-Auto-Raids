@@ -84,7 +84,7 @@ class Results(unittest.TestCase):
                 hovered=im.copy()
                 w,h=round(268*zoom),round(43*zoom)
                 hovered.paste(im.crop((1039,293,1307,336)).resize((w,h)),(1173-w//2,314-h//2))
-                self.assertEqual(labels.retry_button(hovered,'completed'),('Retry',1261,314))
+                self.assertEqual(labels.retry_button(hovered,'completed'),('Retry',1173,314))
             # The neighbouring controls alone are a veto, not a clickable result.
             draw.rectangle((1039,293,1306,335),fill='black')
             self.assertTrue(labels.banner_hint(im))
@@ -95,7 +95,7 @@ class Results(unittest.TestCase):
         ImageDraw.Draw(im).rectangle((412,152,515,170),fill='#ffc200')
         word(im,'raidcompleted',464,115,13)
         word(im,'retry_banner0',456,161,9)
-        self.assertEqual(labels.retry_button(im,'completed'),('Retry',498,161))
+        self.assertEqual(labels.retry_button(im,'completed'),('Retry',464,161))
         self.assertIsNone(labels.result_choice(im,'completed'))
         self.assertIsNone(labels.timeout_choice(im))
 
@@ -230,7 +230,7 @@ class Results(unittest.TestCase):
             wait_until=lambda until:wait(until-now),screen=SimpleNamespace(frame=frame,click=click))
         raid=RaidRecovery(p,True)
         raid.configure(1,4,True)
-        with patch.multiple(recovery,time=SimpleNamespace(monotonic=lambda:now),
+        with patch.multiple(recovery,raid_tiers=lambda im:set(),time=SimpleNamespace(monotonic=lambda:now),
                 team_tab=lambda im,*,retry=False:('Teams',60 if retry else 20,32) if state=='champions' or (unreadable and state=='picker') else None,
                 team_panel=lambda im:state=='picker',team_control=row,
                 retry_button=result,result_choice=(lambda im,why:None) if small else result,

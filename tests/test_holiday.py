@@ -1,4 +1,7 @@
 """Offline checks for editable Holiday room markers. No game input."""
+import hashlib
+import json
+import re
 import sys
 import threading
 import unittest
@@ -12,6 +15,20 @@ from zones import ClearGate
 
 
 class Holiday(unittest.TestCase):
+    def test_bundled_second_route_timing_and_checkpoints(self):
+        html=(Path(__file__).resolve().parents[1]/'app'/'Curse.html').read_text(encoding='utf-8')
+        project=json.loads(re.search(r'^const holidayProject=(.*);$',html,re.M)[1])
+        part=project['parts'][1]
+        moves=part['moves']
+        self.assertEqual(len(moves),170)
+        digest=hashlib.sha256(json.dumps(moves,separators=(',',':')).encode()).hexdigest()
+        self.assertEqual(digest,'ed2da30f0a9214acbf888c3767a94a2f5bf6f356195b797c53cbb1dae071523c')
+        self.assertEqual(moves[98:100],[[25381543,'KP',17],[25681543,'KR',17]])
+        self.assertEqual(part['zonePoints'],[37652209,58704537,71026007,96805053,119813375])
+        self.assertEqual(moves[129],[part['zonePoints'][0],'KR',17])
+        self.assertEqual(part['waitRules'],[[n,0] for n in range(5,10)])
+        self.assertEqual(project['parts'][-1]['moves'],[])
+
     def test_partial_needs_two_fresh_readings_in_target_room(self):
         gate=ClearGate('point',holiday_first=True,point=[3,5])
         for reading in [(2,9,0),(2,9,0),(3,9,6),(3,9,4),None,(3,9,5)]:

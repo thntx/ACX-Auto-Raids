@@ -6,7 +6,7 @@ import time
 from PIL import Image,ImageGrab
 from card_session import CardSession,Desktop,Stop,same_row
 from win_native import (u,active_window,cursor,send,physical_pixels,restore_pixels,
-                        move_pointer,game_under_pointer,press_at,left_down)
+                        move_pointer,game_under_pointer,left_down)
 
 
 def normalised_point(point,origin,size):
@@ -99,10 +99,30 @@ class WindowsDesktop(Desktop):
     def click(self,rect,frame_size,pt,verify):
         # Only verified UI targets. A recorded move uses its own path.
         self.verified_click=True
+        self.click_rect=tuple(rect)
         try:
             return super().click(rect,frame_size,pt,verify)
         finally:
             self.verified_click=False
+
+    def sample_click(self,phase):
+        """Compare physical pixels from the same client, never logical DPI units."""
+        point=cursor()
+        _,x,y,w,h=self.click_rect
+        local=(point[0]-x,point[1]-y)
+        expected=(self.click_point[0]-x,self.click_point[1]-y)
+        error=max(abs(a-b) for a,b in zip(local,expected))
+        unchanged=self.active()==self.click_rect
+        on_game=unchanged and game_under_pointer(self.click_rect[0],point)
+        ok=on_game and 0<=local[0]<w and 0<=local[1]<h and error<=5
+        diag.event('click.sample',phase=phase,point=local,expected=expected,size=(w,h),
+                   error_px=error,unchanged=unchanged,on_game=on_game,accepted=ok,
+                   level='info' if ok else 'warning')
+        if not unchanged:raise Stop('Window changed. Assistant stopped.')
+        if not on_game:
+            item='the card' if self.card_attempt is not None else 'the button'
+            raise Stop('Another window covers '+item+'. Uncover Roblox and resume playback.')
+        if not ok:raise Stop('The pointer moved during the click. Playback stopped.')
 
     def track(self,method):
         if method=='GetPosition':return cursor()
@@ -127,37 +147,34 @@ class WindowsDesktop(Desktop):
             active=self.active()
             if not active:raise Stop('Roblox lost focus.')
             if code==272 and self.verified_click:
-                point=cursor()
-                target=game_under_pointer(active[0],point)
+                self.sample_click('before')
                 card=self.card_attempt is not None
-                diag.event('cards.pointer' if card else 'click.pointer',on_game=target,
-                           attempt=self.card_attempt+1 if card else None,
-                           motion='position' if self.card_attempt==0 else 'absolute')
-                if not target:
-                    item='the card' if card else 'the button'
-                    raise Stop('Another window covers '+item+'. Uncover Roblox and resume playback.')
-                if max(abs(a-b) for a,b in zip(point,self.click_point))>5:
-                    raise Stop('The pointer moved before the click.')
+                diag.event('cards.pointer' if card else 'click.pointer',on_game=True,
+                           attempt=self.card_attempt+1 if card else None,motion='button_only')
                 if left_down():
                     raise Stop('Release the left mouse button and resume playback.')
-                absolute=not card or self.card_attempt>0
-                if absolute:
-                    press_at(*normalised_point(self.click_point,self.origin,self.size))
-                else:send(code,True)
+                # Desktop already moved and verified the pointer on a fresh
+                # frame. A second absolute move here could change the target.
+                send(code,True)
                 self.pressed.add(code)
-                # SendInput success only confirms insertion into the OS queue.
-                # Sample the button separately, then let Desktop release it in finally.
+                self.sample_click('down')
                 self.stop.wait(.035)
                 held=left_down()
-                diag.event('click.state',down=held,expected=True,method='absolute' if absolute else 'button',
+                diag.event('click.state',down=held,expected=True,method='button',
                            level='info' if held else 'warning')
                 return
             send(code,True)
             self.pressed.add(code)
         elif code in self.pressed:
-            send(code,False)
-            self.pressed.remove(code)
-            if code==272 and self.verified_click:
+            verified=code==272 and self.verified_click
+            try:
+                if verified:self.sample_click('before_up')
+            finally:
+                # A cancelled press or lost focus still needs its button-up.
+                send(code,False)
+                self.pressed.remove(code)
+            if verified:
+                self.sample_click('up')
                 self.stop.wait(.025)
                 held=left_down()
                 diag.event('click.state',down=held,expected=False,level='warning' if held else 'info')

@@ -233,6 +233,32 @@ def advance_button(frame,expected=None,*,attempt=0):
                 return names[name],round(x+fraction*d),(y+b)//2
     return None
 
+def raid_tiers(frame):
+    """Only explicit English Tier labels in the raid title or results area.
+
+    Preserve conflicting numbers. A room fraction, XP level or Next Tier
+    button is never evidence of the current tier.
+    """
+    from buffs import read_words,white
+    w,h=frame.size
+    crop=white(frame.crop((round(w*.14),0,round(w*.86),round(.45*h))))
+    if crop.getextrema()[1]<140:return set()
+    # In the game font the leading 1 can resemble a 4 at some scales.
+    # Require two different rasterisations of an explicit tier label.
+    readings=[]
+    for width in (900,1800):
+        ink=crop.resize((width,round(crop.height*width/crop.width)),Image.Resampling.BICUBIC)
+        tiers=set()
+        for line,confidence,_ in read_words(ImageOps.invert(ink),11):
+            if confidence<85 or re.search(r'\b(?:next|previous|unlock|level)\b',line,re.I):continue
+            for match in re.finditer(r'\btier\s*[:#-]?\s*([1-9][0-9]?)\b(?!\s*[/.,]\d)',line,re.I):
+                tiers.add(int(match[1]))
+        readings.append(tiers)
+    union=readings[0]|readings[1]
+    if len(union)>1:return union
+    return readings[0]&readings[1]
+
+
 def confirm_retry(frame):
     """Match both the Retry Raid heading and its own green action button."""
     w,h=frame.size
@@ -309,6 +335,15 @@ def banner_hint(frame):
     return any(victory_bars(frame))
 
 
+def _gold_edges(frame,x,y,r,b):
+    # The centre can contain white text. Require gold inside both ends
+    # instead of accepting a box inferred from the neighbouring buttons.
+    for a,z in ((.08,.22),(.78,.92)):
+        patch=frame.crop((round(x+a*(r-x)),y,round(x+z*(r-x)),b))
+        if masks(patch,'gold').histogram()[255]<.52*patch.width*patch.height:return False
+    return True
+
+
 def banner_choice(frame,reason):
     """The victory and failure banners have different layouts. Avoid Next Tier."""
     w,h=frame.size
@@ -319,6 +354,7 @@ def banner_choice(frame,reason):
         d=r-x
         if not 4.1<d/(b-y)<14:continue
         if victory:
+            if not _gold_edges(frame,x,y,r,b):continue
             u=d/104
         else:
             if not 0.008*d<=x-.50*w<.15*d:continue
@@ -332,13 +368,7 @@ def banner_choice(frame,reason):
         diag.image_event(frame,'vision.retry_banner',box=(x,y,r,b),reason=reason,
                          heading=bool(heading),retry=bool(label))
         if heading and label:
-            hit=round(x+(.83 if victory else .50)*d)
-            if victory:
-                # Reject a point inside a gap or the neighbouring green control.
-                radius=max(1,round(.035*d))
-                patch=frame.crop((hit-radius,y,hit+radius,b))
-                if masks(patch,'gold').histogram()[255]<.35*patch.width*patch.height:continue
-            return ('Retry',hit,(y+b)//2)
+            return ('Retry',round((x+r)/2),(y+b)//2)
     return None
 
 def victory_panel(frame):
@@ -354,7 +384,7 @@ def victory_panel(frame):
         def filled(left,colour):
             patch=frame.crop(box(left,-18,left+70,18))
             return masks(patch,colour).histogram()[255]>.72*patch.width*patch.height
-        if not (filled(405,'yellow') and filled(810,'yellow') and filled(1090,'green')):return None
+        if not (filled(405,'gold') and filled(810,'gold') and filled(1090,'green')):return None
         if not matches(frame,box(-289,-1320,238,-1220),{'raidcompleted'}):return None
         if not matches(frame,box(503,-37,676,45),{'retry'}):return None
         return ('Retry',round(cx+640*scale),round(cy))
@@ -399,7 +429,7 @@ def result_choice(frame,reason):
         if not .005*d<=x-w*.5<.19*d:continue
         if not matches(frame,(x-1.04*d,y-1.16*d,x-.47*d,y-1.07*d),{'raidcompleted','raidcomplete','victory'}):continue
         if matches(frame,(x+.28*d,y+.08*hi,x+.53*d,b-.01*hi),{'retry'}):
-            return ('Retry',round(x+.76*d),(y+b)//2)
+            if _gold_edges(frame,x,y,r,b):return ('Retry',round((x+r)/2),(y+b)//2)
     return None
 
 def retry_button(frame,reason):

@@ -56,7 +56,7 @@ class ChestTests(unittest.TestCase):
         r.equip=Mock(side_effect=equip)
         r.clear_reward=Mock()
         r.try_key_chest=Mock()
-        patcher=patch.multiple(recovery,time=SimpleNamespace(monotonic=lambda:self.now),
+        patcher=patch.multiple(recovery,raid_tiers=lambda im:set(),time=SimpleNamespace(monotonic=lambda:self.now),
             read_hud=lambda im,**kw:(1,1,0) if im!='unknown' else None,
             normal_chest_prompt=lambda im:((800,600),550 if im=='different' else 400,320)
                 if im in ('closed','different','banner','result','reward','menu') else None,
