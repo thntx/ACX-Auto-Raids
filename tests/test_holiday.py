@@ -22,7 +22,7 @@ class Holiday(unittest.TestCase):
         moves=part['moves']
         self.assertEqual(len(moves),174)
         digest=hashlib.sha256(json.dumps(moves,separators=(',',':')).encode()).hexdigest()
-        self.assertEqual(digest,'6aca07546cc197fa612f35539291c378552bae7d821062008a762aa92964cf47')
+        self.assertEqual(digest,'1dde3ab17ce4574ecc63e9c564c13919a87bca2bda1b39f20876f40c277d4257')
         self.assertEqual(moves[98:100],[[25381543,'KP',17],[25681543,'KR',17]])
         self.assertEqual(part['zonePoints'],[38440098,59492426,71813896,97592942,120601264])
         self.assertEqual(moves[118],[33040098,'KP',17])

@@ -65,6 +65,26 @@ class Checkpoints(unittest.TestCase):
         """)
 
     @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
+    def test_holiday_room_five_jump_offsets_during_rightward_move(self):
+        self.editor("""
+        const assert=require('node:assert/strict');
+        db=fresh();
+        for(const stepGap of [null,100000,300000]){
+            const route=newRaid('holiday');
+            route.stepGap=stepGap;
+            const events=playbackPlan(route)[1].events;
+            const start=events[110][0];
+            assert.deepEqual(events.slice(110,118).map(([time,op,key])=>[time-start,op,key]),[
+                [0,'KP',32],
+                [700000,'KP',57],[883134,'KR',57],
+                [1000000,'KP',57],[1153471,'KR',57],
+                [1300000,'KP',57],[1445597,'KR',57],
+                [2864797,'KR',32]
+            ]);
+        }
+        """)
+
+    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
     def test_bundled_routes_are_playable_and_independent(self):
         self.editor("""
         const assert=require('node:assert/strict');
