@@ -9,7 +9,7 @@ ACX records and plays back game routes on Windows and Linux. It reads the visibl
 | Raid | Editable recordings | Win limit |
 | --- | --- | --- |
 | Curse | One route shared by all three stages, plus the boss approach | 15 per local clock hour |
-| Holiday | Rooms 1–4, rooms 5–9 and the boss approach | 25 per local day |
+| Holiday | Rooms 1–4, rooms 5–9 and the boss approach | 25 per day, reset at 09:00 local time by default |
 
 Both routes are included in the app. **New raid** lets you add an independent copy of either template. When upgrading from a version that shipped an empty Holiday, ACX fills that empty template and keeps its ID, selection and preferences. Custom recordings and projects hidden from the current library stay on disk. A later update can refresh a bundled route if its steps still match the installed template.
 
@@ -111,7 +111,9 @@ On **Raid Completed**, ACX dismisses the reward, opens Champions with **C**, equ
 
 A direct load into room 1 can also follow **Next Tier**. Without a verified **Retry Raid** confirmation, ACX continues only when the same explicit tier number is readable on two frames before and after the click. Conflicting tiers stop playback even after a confirmation. ACX stops if the destination cannot be verified. These checks cannot undo a transition already accepted by the game.
 
-Defeats do not count as wins. After 15 standard wins ACX waits at Retry until the next local clock hour. Holiday has no hourly cap. After 25 daily wins, playback stops for the day.
+Defeats do not count as wins. After 15 standard wins ACX waits at Retry until the next local clock hour. Holiday has no hourly cap. After 25 Holiday wins, playback stops until the next daily reset. The default reset is **09:00 local time**, including on days when the clocks change.
+
+In **Holiday**, click the counter next to the team and delay controls. You can edit **Raids remaining** (0–25) and **Daily reset** while playback is stopped. Entering 18 remaining records 7 wins. The time and count are shared by all Holiday routes on this device and survive restarts. Changing the reset time keeps the remaining count shown in the editor.
 
 ### Resume with F7
 

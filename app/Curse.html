@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3O7BunN0J5lWrKFI0GkNThIeCm4YLOdctfqdx1O5h7s='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5IC3ZZwZIpq5Bn+qUpD5NvmhbaQtOkJSxMmKCL9rqTg='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ACX Auto Raids</title><style>:root{--ink:#1d2338;--sub:#677087;--rule:#e4e6f0;--accent:#5d4ce3;--soft:#efedff;--base:#f6f7fb;--bg:white}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:14px/1.45 "Ubuntu Sans","Noto Sans",system-ui,sans-serif;background:var(--base);display:flex;min-height:100vh;--rail:216px}
@@ -187,6 +187,8 @@ input,select{accent-color:var(--accent)}.field input,.field select{width:100%}
 .lootOptions{flex-wrap:wrap;justify-content:space-between;gap:6px 12px;margin:12px 0 0;background:#fff;border:1px solid var(--rule);border-radius:13px;padding:5px 12px 5px 6px}
 .lootOptions button{font-size:13px;height:34px;background:transparent;color:var(--ink);gap:8px;white-space:nowrap}
 .lootOptions button:hover{background:#f3f2fd}
+.lootOptions .holidayCount{font-variant-numeric:tabular-nums;gap:6px}
+.holidayCount b{color:var(--accent);font-size:14px}.holidayCount small{font-size:12px}
 .lootOptions .teamBtn{font-size:11px;letter-spacing:.04em;color:var(--sub)}
 .teamBtn b{font-size:14px;color:var(--ink);padding-left:2px}.teamBtn>svg:first-child{color:var(--accent)}
 .keyGroup{flex-wrap:wrap}.keyPrice{font-size:12px;color:var(--sub);padding-left:3px}
@@ -359,6 +361,16 @@ const defaultBuffs = ["Elemental Fury","Overload","Giant Slayer","Showdown","Fin
 // Source strings are English. The same catalogue order applies to controls and runtime messages.
 const languageColumns={es:0,ca:1,pt:2,fr:3};
 const labelsByLanguage={
+ "Holiday counter":["Contador de Holiday","Comptador de Holiday","Contador de Holiday","Compteur Holiday"],
+ "Raids remaining":["Raids restantes","Raids restants","Raids restantes","Raids restants"],
+ "Daily reset":["Reinicio diario","Reinici diari","Reinício diário","Réinitialisation quotidienne"],
+ "Local time":["Hora local","Hora local","Hora local","Heure locale"],
+ "Applies to all Holiday routes on this device. Only wins count.":["Se aplica a todas las rutas de Holiday de este dispositivo. Solo cuentan las victorias.","S’aplica a tots els recorreguts de Holiday d’aquest dispositiu. Només compten les victòries.","Aplica-se a todas as rotas de Holiday neste dispositivo. Só as vitórias contam.","Ces réglages concernent tous les parcours Holiday sur cet appareil. Seules les victoires comptent."],
+ "Enter a whole number from 0 to 25.":["Introduce un número entero de 0 a 25.","Introdueix un nombre enter de 0 a 25.","Digite um número inteiro de 0 a 25.","Saisissez un nombre entier de 0 à 25."],
+ "Enter a valid reset time.":["Introduce una hora válida.","Introdueix una hora vàlida.","Insira um horário válido.","Saisissez une heure valide."],
+ "Stop playback or recording before editing the counter.":["Detén la reproducción o grabación antes de editar el contador.","Atura la reproducció o la gravació abans d’editar el comptador.","Pare a reprodução ou gravação antes de editar o contador.","Arrêtez la lecture ou l’enregistrement avant de modifier le compteur."],
+ "The counter changed. Reopen it to edit the current value.":["El contador ha cambiado. Vuelve a abrirlo para editar el valor actual.","El comptador ha canviat. Torna’l a obrir per editar el valor actual.","O contador mudou. Abra-o novamente para editar o valor atual.","Le compteur a changé. Rouvrez-le pour modifier la valeur actuelle."],
+ "Holiday counter unavailable.":["Contador de Holiday no disponible.","El comptador de Holiday no està disponible.","Contador de Holiday indisponível.","Compteur Holiday indisponible."],
  "Intermediate":["Intermedia", "Intermèdia", "Intermediária", "Intermédiaire"],
  "Room clear":["Fin de sala", "Fi de sala", "Sala concluída", "Salle terminée"],
  "Intermediate wait":["Espera intermedia", "Espera intermèdia", "Espera intermediária", "Attente intermédiaire"],
@@ -1041,7 +1053,7 @@ const hostMessages={
  "Retry Raid · checking pending confirmation…":["Retry Raid · comprobando la confirmación pendiente…", "Retry Raid · comprovant la confirmació pendent…", "Retry Raid · verificando a confirmação pendente…", "Retry Raid · vérification de la confirmation en attente…"],
  "Retry Raid confirmation":["la confirmación de Retry Raid", "la confirmació de Retry Raid", "confirmação de Retry Raid", "confirmation de Retry Raid"],
  "the result and Retry":["el resultado y Retry", "el resultat i Retry", "o resultado e Retry", "le résultat et Retry"],
- "Holiday · 25 wins today. Playback stopped until tomorrow.":["Holiday · 25 victorias hoy. Reproducción detenida hasta mañana.", "Holiday · 25 victòries avui. Reproducció aturada fins demà.", "Holiday · 25 vitórias hoje. Reprodução interrompida até amanhã.", "Holiday · 25 victoires aujourd’hui. Lecture arrêtée jusqu’à demain."],
+ "Holiday · 25 wins. Playback stopped. Daily reset at":["Holiday · 25 victorias. Reproducción detenida. Reinicio diario a las","Holiday · 25 victòries. Reproducció aturada. Reinici diari a les","Holiday · 25 vitórias. Reprodução parada. Reinício diário às","Holiday · 25 victoires. Lecture arrêtée. Réinitialisation à"],
  "Could not verify":["No se pudo verificar", "No s'ha pogut verificar", "Não foi possível verificar", "Vérification impossible pour"],
  "the cleared boss room or raid result":["la sala del jefe despejada o el resultado de la raid", "la sala del cap buida o el resultat de la raid", "a sala do chefe sem inimigos ou o resultado da raid", "la salle du boss sans ennemis ou le résultat du raid"],
  "Teams · selecting slot":["Teams · seleccionando la posición", "Teams · seleccionant la posició", "Teams · selecionando a posição", "Teams · sélection de l’emplacement"],
@@ -1670,12 +1682,64 @@ function teamSettings(){
   }
  })
 }
+let holidayState=null,holidayTimer;
+const holidayClock=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+function holidayCaption(){
+ if(!holidayState)return T('Holiday counter');
+ const {remaining,reset}=holidayState;
+ return '<b>'+remaining+'/25</b> '+T('Raids remaining')+'<small>· '+holidayClock(reset)+'</small>'+icon('edit',14)
+}
+function holidayButton(){
+ if(!native||p.mode!=='holiday'||p.single)return '';
+ return btn('holidayCounter',holidayCaption(),'holidayCount','',T('Holiday counter'))
+}
+function refreshHoliday(){
+ clearTimeout(holidayTimer);
+ if(native&&p?.mode==='holiday'&&!p.single)post('holidayCounter',{action:'read'})
+}
+function holidayResponse(ev){
+ const editing=modal.open&&$('#holidayRemaining');
+ if(ev.value){
+  holidayState=ev.value;
+  clearTimeout(holidayTimer);
+  const el=$('[data-act="holidayCounter"]');
+  if(el){
+   el.innerHTML=holidayCaption();
+   holidayTimer=setTimeout(refreshHoliday,Math.min(ev.value.refresh,60000))
+  }
+ }
+ if(ev.error){
+  if(editing){
+   $('[data-act="ok"]').disabled=false;
+   $('#err').textContent=ev.error==='busy'?T('Stop playback or recording before editing the counter.'):
+    ev.error==='stale'?T('The counter changed. Reopen it to edit the current value.'):T('Holiday counter unavailable.')
+  }else if(!ev.value){
+   const el=$('[data-act="holidayCounter"]');
+   if(el)el.textContent=T('Holiday counter unavailable.')
+  }
+ }else if(ev.saved&&editing){close();toast(T('Saved locally'))}
+}
+function holidaySettings(){
+ if(!holidayState){refreshHoliday();return}
+ const {period,remaining,reset}=holidayState;
+ dialog(T('Holiday counter'),'<div class="stack"><div class="teamFields">'+
+  '<label class="field">'+T('Raids remaining')+'<input type="number" id="holidayRemaining" min="0" max="25" step="1" value="'+remaining+'"><small>0–25</small></label>'+
+  '<label class="field">'+T('Daily reset')+'<input type="time" id="holidayReset" value="'+holidayClock(reset)+'"><small>'+T('Local time')+'</small></label>'+
+  '</div><p class="small">'+T('Applies to all Holiday routes on this device. Only wins count.')+'</p></div>',actions(),{ok:()=>{
+   const n=$('#holidayRemaining').valueAsNumber,time=$('#holidayReset').value;
+   ok(Number.isInteger(n)&&n>=0&&n<=25,T('Enter a whole number from 0 to 25.'));
+   ok(/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(time),T('Enter a valid reset time.'));
+   const [hours,minutes]=time.split(':').map(Number);
+   $('[data-act="ok"]').disabled=true;
+   post('holidayCounter',{action:'save',remaining:n,reset:hours*60+minutes,previous:[period,remaining,reset]})
+  }})
+}
 function lootOptions(){
  if(macro(p)||p.single)return '';
  const on=p.keyChest===true;
  const team=btn('teams','<span>RAID <b>'+db.raidTeam+'</b></span>'+icon('chev',14)+'<span>CHEST <b>'+db.chestTeam+'</b></span>','teamBtn','settings',T('Set teams for all raids'));
  const toggle='<button type="button" class="keyOption" data-act="keyChest" role="switch" aria-checked="'+on+H('" title="For this raid only. Each chest costs one Raid Key."><span class="lever"></span>Key Chest</button>');
- return '<div class="lootOptions">'+team+pacingButton()+toggle+'</div>'
+ return '<div class="lootOptions">'+team+pacingButton()+holidayButton()+toggle+'</div>'
 }
 function toggleKeyChest(){
  if(p.single||macro(p))return;
@@ -1756,6 +1820,7 @@ function draw(){
   return btn('part:'+i,content+(j<indices.length-1?'<span class="direction">'+icon('chev',14)+'</span>':''),'part '+(part===i?'chosen':''),'',name+' · '+secs(duration))
  }).join('');
  $('#parts').innerHTML='<div class="parts" data-n="'+indices.length+'" style="--n:'+indices.length+'">'+blocks+'</div>'+lootOptions();
+ refreshHoliday();
  drawEditor();
 }
 function heading(g){
@@ -1846,7 +1911,7 @@ function updatesDialog(){
   post('updates',{action});
  }
  const interval=H('<label class="field">Automatically check for updates<select id="updateMinutes">')+[5,15,30,60].map(m=>'<option value="'+m+H('">Every ')+m+H(' minutes</option>')).join('')+'</select></label>';
- dialog('ACX Auto Raids',H('<div class="stack"><h3>Version ')+esc(q.version||'1.1.25')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Checking GitHub…'))+'</div>'+interval+H('<p>Signed public releases download and install in the background. You decide when to restart ACX. Recordings and wins are preserved.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
+ dialog('ACX Auto Raids',H('<div class="stack"><h3>Version ')+esc(q.version||'1.1.26')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Checking GitHub…'))+'</div>'+interval+H('<p>Signed public releases download and install in the background. You decide when to restart ACX. Recordings and wins are preserved.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
  const picker=$('#updateMinutes');
  picker.value=[5,15,30,60].includes(db.updateMinutes)?db.updateMinutes:15;
  picker.onchange=()=>{db.updateMinutes=Number(picker.value);save();post('updates',{action:'interval',minutes:db.updateMinutes})};
@@ -1884,6 +1949,7 @@ function mainAction(a,v){
   case 'new':if(macro(p))newMacro();break;
   case 'templates':templateDialog();break;
   case 'teams':teamSettings();break;
+  case 'holidayCounter':holidaySettings();break;
   case 'keyChest':toggleKeyChest();break;
   case 'restoreCurse':dialog(T('Restore Curse'),H('<p>A copy of the original Curse route will be added. Your changes will be preserved.</p>'),actions(T('Add copy')),{ok:()=>add(copy(curseProject))});break;
   case 'rename':projectDialog(true);break;
@@ -3112,8 +3178,10 @@ function receive(ev){
  if(ev.kind==='window'&&ev.id===p.id){windowTarget=ev.name;draw()}
  if(ev.kind==='shortcut')runShortcut(ev.action);
  if(ev.kind==='player'&&playbackResult)playbackResult(ev);
+ if(ev.kind==='player'&&ev.done)refreshHoliday();
  if(ev.kind==='load')startup(ev.value);
  if(ev.kind==='updates'){updateState=ev;refreshUpdate();if(updateDialogOpen)updatesDialog()}
+ if(ev.kind==='holidayCounter')holidayResponse(ev);
  if(ev.kind==='saved')saved(ev.good);
  if(ev.kind==='import')importText(ev.text);
  if(ev.kind==='message')toast(ev.text);

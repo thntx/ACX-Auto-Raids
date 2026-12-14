@@ -16,6 +16,7 @@ from recorder import Take, TRACKER, TRACKER_PATH
 from shortcuts import Shortcuts
 from portal_access import PortalAccess
 from updates import Updater
+from victories import holiday_command
 
 HERE=Path(__file__).resolve().parent
 PAGE=(HERE/'Curse.html').as_uri()
@@ -221,6 +222,8 @@ class Studio(Gtk.Application):
             elif op=='appearance':
                 self.language=msg.get('language')
                 Gtk.Settings.get_default().set_property('gtk-application-prefer-dark-theme',msg.get('dark') is True)
+            elif op=='holidayCounter':
+                holiday_command(self,msg,STATE.with_name('victorias.json'))
             elif op=='updates':
                 if msg.get('action')=='interval':self.updater.schedule(msg.get('minutes'))
                 else:self.updater.request(msg.get('action'))

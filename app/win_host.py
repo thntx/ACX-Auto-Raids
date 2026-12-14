@@ -7,6 +7,7 @@ from win_native import GLib,active_window,foreground_pid,u,kernel,C,W
 from recorder import Take
 from keymap import Bindings,vkey
 from updates import Updater
+from victories import holiday_command
 import webview
 
 HERE=Path(__file__).resolve().parent
@@ -105,6 +106,8 @@ class PlayerWindow:
                 self.updater.start((library or {}).get('updateMinutes',15))
             elif op=='appearance':
                 self.language=msg.get('language')
+            elif op=='holidayCounter':
+                holiday_command(self,msg,STATE.with_name('victorias.json'))
             elif op=='updates':
                 if msg.get('action')=='interval':self.updater.schedule(msg.get('minutes'))
                 else:self.updater.request(msg.get('action'))

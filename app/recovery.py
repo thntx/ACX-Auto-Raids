@@ -93,7 +93,7 @@ class RaidRecovery:
                 if last is not None:p.show('New hour · checking Retry again…')
                 return
             if self.victories.holiday:
-                raise Stop('Holiday · 25 wins today. Playback stopped until tomorrow.')
+                raise Stop('Holiday · 25 wins. Playback stopped. Daily reset at '+until)
             if p.stop.is_set():raise Stop('Playback stopped.')
             if p.started:p.checkpoint()
             seconds=int(remaining+.999999)
