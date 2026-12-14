@@ -48,7 +48,7 @@ class Retry(unittest.TestCase):
                             read_hud=hud, retry_button=retry, confirm_retry=confirm,
                             timeout_choice=lambda im:retry(im,'timeout')):
             if reason=='timeout' and missed>=3:
-                with self.assertRaisesRegex(Stop,'3 intentos'):raid.restart(reason)
+                with self.assertRaisesRegex(Stop,'3 attempts'):raid.restart(reason)
                 self.assertEqual(clicks,[('timeout',(x,590)) for x in (700,687,713)])
                 self.assertFalse(raid.busy)
                 self.assertEqual(raid.victories.status()[0],0)

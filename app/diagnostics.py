@@ -28,7 +28,7 @@ _files=re.compile(r'acx-\d{8}-\d{12}-[0-9a-f]{8}\.jsonl')
 _CLEAN=re.compile(r'(?i)https?://\S+|(?:[A-Z]:[\\/]|[/]home/|/Users/|/tmp/|\\\\)\S+|\S+@\S+|[\w-]{30,}')
 
 def clean(value):
-    return _CLEAN.sub('[omitido]',str(value).replace('\n',' ').replace('\r',' '))[:280]
+    return _CLEAN.sub('[redacted]',str(value).replace('\n',' ').replace('\r',' '))[:280]
 
 def frames(frame):
     result=[]
@@ -190,11 +190,11 @@ class Journal:
     def export(self,destination):
         dest=Path(destination)
         if dest.suffix.lower()!='.zip' or dest.is_symlink() or self.home.resolve() in dest.resolve().parents:
-            raise ValueError('Destino del informe no válido.')
+            raise ValueError('Invalid report destination.')
         self.put('report.request')
         self.flush()
         files=self.files()
-        if not files:raise OSError('Sin registros')
+        if not files:raise OSError('No logs')
         # Snapshot only our own complete JSON records. Never include a project
         # file or any other file the user may have placed next to the logs.
         def pack(out):
@@ -228,18 +228,18 @@ class Journal:
                                 desc=f"{row['time']}  {sid}  #{row['seq']}  {row['event']}  "+json.dumps(row['data'],ensure_ascii=False)[:420]
                                 tail.append(desc)
                                 if row['level'] in ('error','warning'):alerts.append(desc)
-                    if rows:z.writestr(('ultimo-error.jsonl' if p==last else 'registros/'+p.name),b''.join(rows))
-                summary=[f'ACX Auto Raids v{VERSION} · Diagnóstico', 'Horas UTC. ms indica el tiempo desde el inicio de la aplicación.',
-                    'El archivo ultimo-error.jsonl puede repetir eventos de los registros originales.',
-                    f'Eventos omitidos en la sesión actual por problemas de escritura o cola llena · {self.dropped}',
-                    '', 'SESIONES']
+                    if rows:z.writestr(('last-error.jsonl' if p==last else 'logs/'+p.name),b''.join(rows))
+                summary=[f'ACX Auto Raids v{VERSION} · Diagnostics', 'Times are UTC. Milliseconds are measured from app startup.',
+                    'last-error.jsonl may contain events from the original logs.',
+                    f'Session events omitted due to a write error or full queue · {self.dropped}',
+                    '', 'SESSIONS']
                 for sid,(first,end,n,closed) in sessions.items():
-                    status='activa' if sid==self.session else 'cerrada' if closed else 'sin cierre registrado'
-                    summary.append(f'{sid}   {first} → {end}   {n} eventos   {status}')
-                summary+=['','AVISOS Y ERRORES RECIENTES',*(list(alerts) or ['Sin avisos en los archivos conservados.']),
-                          '','ÚLTIMOS CAMBIOS',*tail,'','EVENTOS POR TIPO']
+                    status='active' if sid==self.session else 'closed' if closed else 'no shutdown recorded'
+                    summary.append(f'{sid}   {first} → {end}   {n} events   {status}')
+                summary+=['','RECENT WARNINGS AND ERRORS',*(list(alerts) or ['No warnings in the retained files.']),
+                          '','LATEST CHANGES',*tail,'','EVENTS BY TYPE']
                 summary.extend(f'{name}   {count}' for name,count in totals.most_common())
-                z.writestr('resumen.txt','\n'.join(summary)+'\n')
+                z.writestr('summary.txt','\n'.join(summary)+'\n')
         _atomic(dest,pack)
         self.put('report.saved',size=dest.stat().st_size)
 
@@ -328,25 +328,25 @@ def command(host,msg):
                 host.send(kind='logInfo',**_current.info())
             else:
                 if host.busy() or (host.card_session and host.card_session.thread.is_alive()):
-                    host.report(kind='report',text='Detén la sesión antes de exportar el registro.')
+                    host.report(kind='report',text='Stop the session before exporting the log.')
                     return True
-                name='ACX-Registro-'+datetime.now().strftime('%Y%m%d-%H%M%S')+'.zip'
+                name='ACX-Log-'+datetime.now().strftime('%Y%m%d-%H%M%S')+'.zip'
                 path=host.choose(True,name)
                 if not path:
-                    host.report(kind='report',text='Exportación cancelada.')
+                    host.report(kind='report',text='Export cancelled.')
                     return True
                 if not path.suffix:path=path.with_suffix('.zip')
                 def save():
                     try:
                         _current.export(path)
-                        host.report(kind='report',text='ZIP guardado. Ya puedes adjuntarlo al chat.',ok=True)
+                        host.report(kind='report',text='ZIP saved. You can attach it to the chat.',ok=True)
                     except Exception:
                         fault('report.export',level='warning')
-                        host.report(kind='report',text='No se pudo guardar. Elige un archivo .zip en otra carpeta.')
+                        host.report(kind='report',text='Could not save. Choose a .zip file in a different folder.')
                 threading.Thread(target=save,daemon=True).start()
         except Exception:
             fault('report.dialog',level='warning')
-            host.report(kind='report',text='El registro no está disponible. Comprueba el espacio y los permisos.')
+            host.report(kind='report',text='Log unavailable. Check disk space and permissions.')
         return True
     if op in ('load','save','play','record','stop','stopPlay','pausePlay','buffStart','screenProbe',
               'buffPng','buffStop','zonePng','import','export','updates','forgetAccess','vision',

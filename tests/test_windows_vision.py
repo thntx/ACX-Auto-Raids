@@ -53,7 +53,7 @@ class WindowsVision(unittest.TestCase):
     def test_uniform_capture_is_not_a_reward_or_card(self):
         with patch.object(self.cap.ImageGrab,'grab',return_value=self.uniform), \
              patch.object(self.cap,'time',SimpleNamespace(monotonic=Mock(side_effect=[0.,4.]))):
-            with self.assertRaisesRegex(Stop,'negra o uniforme'):
+            with self.assertRaisesRegex(Stop,'black or uniform'):
                 self.desktop.frame(self.rect)
         self.assertFalse(offer_header(self.uniform))
         self.native.send.assert_not_called()
@@ -94,7 +94,7 @@ class WindowsVision(unittest.TestCase):
             self.assertEqual([c.args for c in self.native.send.call_args_list],[(272,True),(272,False)]*2)
             self.native.send.reset_mock()
             self.native.game_under_pointer.return_value=False
-            with self.assertRaisesRegex(Stop,'cubre la carta'):click(2)
+            with self.assertRaisesRegex(Stop,'covers the card'):click(2)
             self.assertIsNone(self.desktop.card_attempt)
             self.native.send.assert_not_called()
             self.assertFalse(self.desktop.pressed)

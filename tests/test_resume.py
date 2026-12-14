@@ -82,7 +82,7 @@ class Resume(unittest.TestCase):
         for frame in [(2,None),(2,(1,9,3)),(3,(3,3,0)),(2,(2,3,None))]:
             moves,gates,p=self.simulate([frame])
             self.assertFalse(moves or gates)
-            self.assertIn('No se pudo verificar',p.show.call_args.args[0])
+            self.assertIn('Could not verify',p.show.call_args.args[0])
 
     def test_shared_route_unknown_title_rechecks_stage_after_cards(self):
         moves,gates,p=self.simulate([(None,(3,3,7))])

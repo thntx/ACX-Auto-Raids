@@ -17,46 +17,46 @@ LIMIT=86400_000_000
 
 def validate(parts):
     if not isinstance(parts,list) or not 1<=len(parts)<=6:
-        raise ValueError('Número de tramos no válido.')
+        raise ValueError('Invalid section count.')
     total=0
     keyboard=pointer=video=False
     for index,part in enumerate(parts):
         events=part['events']
         if part.get('sourceRect') is not None and not valid_rect(part['sourceRect']):
-            raise ValueError('Referencia de ventana no válida.')
-        if not isinstance(events,list) or len(events)>65000:raise ValueError('Tramo demasiado largo.')
+            raise ValueError('Invalid window reference.')
+        if not isinstance(events,list) or len(events)>65000:raise ValueError('Section too long.')
         duration=part['duration']
-        if type(duration)!=int or duration<0 or type(part['cards'])!=bool:raise ValueError('Tiempo no válido.')
+        if type(duration)!=int or duration<0 or type(part['cards'])!=bool:raise ValueError('Invalid time.')
         for key in ('stageStops','finalClear','bossClear'):
-            if type(part.get(key,False))!=bool:raise ValueError('Espera de combate no válida.')
+            if type(part.get(key,False))!=bool:raise ValueError('Invalid combat wait.')
         if part.get('bossClear') and (part['cards'] or part.get('zones') or part.get('finalClear') or part.get('stageStops')):
-            raise ValueError('El jefe necesita un tramo aparte.')
+            raise ValueError('The boss needs a separate section.')
         video |= bool(part['cards'] or part.get('zones') is True or part.get('bossClear') or part.get('finalClear'))
         total+=duration
         held=set()
         prev=0
         for e in events:
             t,op,*args=e
-            if type(t)!=int or not prev<=t<=duration:raise ValueError('Tiempo de acción no válido.')
+            if type(t)!=int or not prev<=t<=duration:raise ValueError('Invalid action time.')
             prev=t
             if op in ('KP','KR'):
                 if len(args)!=1 or type(args[0])!=int or args[0] not in GAME_KEYS:
-                    raise ValueError('Tecla no admitida.')
+                    raise ValueError('Unsupported key.')
                 keyboard=True
                 key=args[0]
             elif op in ('M','P','R'):
                 if (len(args)!=(3 if op=='M' else 4) or args[0]!='abs'
                     or any(type(v)!=int or abs(v)>65535 for v in args[1:3])):
-                    raise ValueError('Coordenadas no válidas.')
+                    raise ValueError('Invalid coordinates.')
                 pointer=True
                 if op=='M':continue
                 key=MOUSE[args[3]]
-            else:raise ValueError('Acción no permitida.')
+            else:raise ValueError('Action not allowed.')
             down=op in ('KP','P')
-            if down==(key in held):raise ValueError('Pulsación sin pareja.')
+            if down==(key in held):raise ValueError('Unpaired key press.')
             if down:held.add(key)
             else:held.remove(key)
-        if held:raise ValueError('Falta soltar un control.')
+        if held:raise ValueError('A control is still held.')
         marks=part.get('points')
         waits=part.get('waitRules')
         if 'waitRules' in part:
@@ -66,46 +66,46 @@ def validate(parts):
                 or not isinstance(waits,list) or not waits or not isinstance(marks,list)
                 or len(waits)!=len(marks) or len(waits)>65000 or 'zoneLimits' in part
                 or 'pointRules' in part or not (standard or part.get('finalClear'))):
-                raise ValueError('Puntos de espera no válidos.')
+                raise ValueError('Invalid checkpoints.')
             first,last=(1,3) if standard else ((1,4) if index==0 else (5,9))
             room=first
             for rule in waits:
                 if (not isinstance(rule,list) or len(rule)!=2 or any(type(n)!=int for n in rule)
                     or rule[0]!=room or room>last or not 0<=rule[1]<=99):
-                    raise ValueError('Revisa la sala y los enemigos del punto de espera.')
+                    raise ValueError('Check the room and enemy count at the checkpoint.')
                 if rule[1]==0:room+=1
-            if room!=last+1:raise ValueError('Puntos de espera no válidos.')
+            if room!=last+1:raise ValueError('Invalid checkpoints.')
         elif part.get('stageStops') and (not isinstance(marks,list) or len(marks)!=2
                                     or not all(type(t)==int and 0<t<prev for t in marks)):
-            raise ValueError('El recorrido requiere dos separadores entre movimientos.')
+            raise ValueError('The route needs two checkpoints between movements.')
         if 'zoneLimits' in part:
             limits=part['zoneLimits']
             if (not part.get('stageStops') or not isinstance(limits,list) or len(limits)!=2 or
                     any(type(n)!=int or not 0<=n<=99 for n in limits)):
-                raise ValueError('Revisa los límites de las dos zonas.')
+                raise ValueError('Check the two zone limits.')
         if marks is not None:
             if (not isinstance(marks,list) or not events or not marks
                 or part.get('zones') is not True
                 or not all(type(t)==int and 0<=t<=prev for t in marks)
                 or sorted(marks if waits else set(marks))!=marks):
-                raise ValueError('Puntos de espera no válidos.')
+                raise ValueError('Invalid checkpoints.')
             mouse=set()
             for item in timeline(events,marks):
                 if item[1]=='P':mouse.add(item[5])
                 elif item[1]=='R':mouse.discard(item[5])
-                elif item[1]=='ZONE' and mouse:raise ValueError('Hay un punto dentro de un clic.')
+                elif item[1]=='ZONE' and mouse:raise ValueError('A checkpoint is inside a click.')
         if 'pointRules' in part:
             rules=part['pointRules']
             if (not isinstance(rules,dict) or index>1 or len(parts)!=5 or not marks
                     or not part.get('finalClear') or part.get('stageStops')):
-                raise ValueError('Los límites necesitan puntos de espera de Holiday.')
+                raise ValueError('Limits require Holiday checkpoints.')
             keys={str(t) for t in marks}
             for t,rule in rules.items():
                 if (t not in keys or type(rule)!=list or len(rule)!=2
                     or any(type(n)!=int for n in rule) or not 0<=rule[1]<=99
                     or (rule[0]!=0 and rule[0] not in (range(1,5) if index==0 else range(5,10)))):
-                    raise ValueError('Revisa la sala y los enemigos del punto de espera.')
-    if not (keyboard or pointer) or total>LIMIT:raise ValueError('No hay acciones válidas.')
+                    raise ValueError('Check the room and enemy count at the checkpoint.')
+    if not (keyboard or pointer) or total>LIMIT:raise ValueError('No valid actions.')
     return keyboard,pointer or video,video
 
 
@@ -132,7 +132,7 @@ def route_suffix(part,cut,*,passed=None):
         # validate() excludes markers in mouse drags.
     events=[[0,'KP',key] for key in held]
     events.extend([t-cut,*action] for t,*action in stream)
-    if not events and passed is None:raise Stop('No hay movimientos después del separador. Revisa el final del tramo.')
+    if not events and passed is None:raise Stop('No movement after the checkpoint. Check the end of the section.')
     points=part['points']
     marks=([t-cut for t in points if t>cut] if passed is None else
            [t-cut for t in points[passed:]])
@@ -160,7 +160,7 @@ def room_suffix(part,room):
 def holiday_part(part,room):
     """Keep the first possible movement in the live room, including partial waits."""
     if not part['events']:
-        raise Stop('Holiday · falta grabar el recorrido de la sala %d.'%room)
+        raise Stop('Holiday · record the path for room %d.'%room)
     first,last=(1,4) if room<=4 else (5,9)
     if room==first:return part
     if part.get("waitRules"):return room_suffix(part,room)
@@ -175,7 +175,7 @@ def holiday_part(part,room):
         if not limit and not target and t<part['events'][-1][0]:latest=min(last-1,latest)
         target=target or latest
         if not first<=target<=latest:
-            raise Stop('Holiday · revisa el orden de los separadores de las salas %d–%d.'%(first,last))
+            raise Stop('Holiday · check checkpoint order in rooms %d–%d.'%(first,last))
         following=target
         if target<room and cut is None and t<part['events'][-1][0]:
             cut=t
@@ -254,7 +254,7 @@ class Playback(CardSession):
         super().__init__(msg['token'],msg['mode'],msg['order'],send)
         self.parts=msg['parts']
         self.keyboard,self.pointer,self.video=validate(self.parts)
-        if msg['mode']=='macro' and self.video:raise ValueError('Una macro no analiza la pantalla.')
+        if msg['mode']=='macro' and self.video:raise ValueError('Macros do not analyse the screen.')
         self.loop=msg.get('loop') is True
         self.routes=2 if msg['mode']=='holiday' else 3
         self.structured=(msg.get('structured') is True and msg['mode'] in ('standard','holiday')
@@ -308,23 +308,23 @@ class Playback(CardSession):
                    key_chest=self.raid.key_chest if self.raid else False,priority=self.order if self.raid else None)
         self.screen=None
         outcome='stopped'
-        reason='Reproducción detenida.'
+        reason='Playback stopped.'
         try:
             if self.raid:self.raid.wait_limit()
-            self.show('Preparando la reproducción…')
+            self.show('Preparing playback…')
             self.screen=self.acquire_screen(self.window,keyboard=self.keyboard,pointer=self.pointer,video=self.video)
-            self.show('Activa la ventana elegida en los próximos 30 segundos.')
+            self.show('Focus the selected window within 30 seconds.')
             deadline=time.monotonic()+30
             while not self.stop.wait(.07):
                 self.screen.check()
                 self.rect=self.screen.active()
                 if self.rect:break
-                if time.monotonic()>=deadline:raise Stop('La ventana elegida no está en primer plano.')
+                if time.monotonic()>=deadline:raise Stop('The selected window is not in the foreground.')
             self.screen.check()
             if is_game(self.window):self.rect=list(self.rect)
             diag.event('window.ready',size=self.rect[3:],desktop=getattr(self.screen,'size',None),game=is_game(self.window))
             self.preflight()
-            self.show('Ventana lista. La reproducción empieza en un segundo.')
+            self.show('Window ready. Playback starts in one second.')
             self.wait_until(time.monotonic()+1)
             self.started=True
             if self.raid and self.video:
@@ -343,16 +343,16 @@ class Playback(CardSession):
                     # on top of the results screen. restart rechecks the UI.
                     self.raid.restart(result[0],initial=True)
                 elif direct_chest and read_hud(frame,allow_partial=True)==(1,1,0):
-                    if result:raise Stop('La raid ya terminó. Activa Bucle para reintentar.')
+                    if result:raise Stop('Raid already finished. Enable looping to retry.')
                     self.pending_stage='chest'
                 elif self.parts[self.routes]['events'] and self.raid.live_boss(frame):
-                    self.show('Sala 1/1 · comprobando si el jefe ya está en pantalla…')
+                    self.show('Room 1/1 · checking if the boss is already visible…')
                     self.wait_until(time.monotonic()+.2-self.delay)
                     if not self.raid.live_boss(self.screen.frame(self.rect)):
-                        raise Stop('La sala del jefe ha cambiado. Reanuda la reproducción cuando se vea la sala 1/1.')
+                        raise Stop('Boss room changed. Resume when room 1/1 is visible.')
                     self.pending_stage='boss'
                 elif self.count==2 and self.parts[0].get('stageStops') and self.parts[0]['cards']:
-                    if result:raise Stop('La raid ya terminó. Activa Bucle para reintentar.')
+                    if result:raise Stop('Raid already finished. Enable looping to retry.')
                     self.pending_stage='standard'
                 elif self.count==2 and self.parts[0]['cards']:
                     ready=finished_stage(frame)
@@ -362,27 +362,27 @@ class Playback(CardSession):
                 elif self.count==3 and any(p['cards'] for p in self.parts[:self.routes]):
                     # Resolve Holiday inside play() so a timeout during the
                     # initial card or boss check uses normal retry handling.
-                    if result:raise Stop('La raid ya terminó. Activa Bucle para reintentar.')
+                    if result:raise Stop('Raid already finished. Enable looping to retry.')
                     self.pending_stage='holiday'
                 if not result:
                     self.raid.victories.new_raid()
             if self.raid and self.loop:self.screen.observer=self.raid.observe
             self.play()
             outcome='complete'
-            reason='Reproducción terminada.'
+            reason='Playback finished.'
         except Stop as e:
             if not self.stop.is_set():
                 outcome='blocked'
                 diag.fault('playback',e)
-            reason='Reproducción detenida.' if self.stop.is_set() else str(e).replace('Asistente','Reproductor')
+            reason='Playback stopped.' if self.stop.is_set() else str(e).replace('Assistant stopped.', 'Playback stopped.')
         except GLib.Error as e:
             outcome='error'
             diag.fault('playback.platform',e)
-            reason='Error de GNOME. '+str(e)[:130]
+            reason='GNOME error. '+str(e)[:130]
         except Exception as e:
             outcome='error'
             diag.fault('playback',e)
-            reason='No se pudo reproducir. '+str(e)[:130]
+            reason='Playback failed. '+str(e)[:130]
         finally:
             self.started=False
             if self.screen:
@@ -398,7 +398,7 @@ class Playback(CardSession):
         ox,oy=self.screen.origin
         sw,sh=self.screen.size
         if x<ox or y<oy or x+w>ox+sw or y+h>oy+sh:
-            raise Stop('Coloca toda la ventana en el monitor que has compartido.')
+            raise Stop('Move the entire window to the shared display.')
         for part in self.parts:
             if self.raid and part.get('visualEnding'):continue
             for e in part['events']:
@@ -409,9 +409,9 @@ class Playback(CardSession):
         source=part.get('sourceRect') if is_game(self.window) else None
         if source:
             try:return project(point,source,(x,y,w,h))
-            except ValueError as exc:raise Stop('Revisa el tamaño de referencia del tramo. '+str(exc)) from exc
+            except ValueError as exc:raise Stop('Check the reference size for this section. '+str(exc)) from exc
         if not (x<=point[0]<x+w and y<=point[1]<y+h):
-            raise Stop('El punto está fuera de la ventana. Revisa la referencia de la grabación.')
+            raise Stop('Point outside the window. Check the recording reference.')
         return point
 
     def button(self,key,down):
@@ -441,7 +441,7 @@ class Playback(CardSession):
                 if self.stop.wait(.009):self.screen.check()
                 ax,ay=self.screen.track('GetPosition')
                 if abs(ax-x)<=5 and abs(ay-y)<=5:return
-            raise Stop('El cursor no llegó al punto grabado. Se canceló el clic.')
+            raise Stop('The pointer missed the recorded point. Click cancelled.')
 
     @property
     def waiting(self):
@@ -483,11 +483,11 @@ class Playback(CardSession):
         if self.points.enter(time.monotonic()):
             self.checkpoint()
         elif self.points.sample is None:
-            self.show('No se pudo leer el contador en el punto de %.2f s. Continúa el recorrido.'%(t/1e6))
+            self.show('Could not read the counter at %.2f s. Continuing the route.'%(t/1e6))
 
     def finish_boss(self):
         """Read the live boss room at the boundary, never latch an earlier zero."""
-        if self.held:raise Stop('Hay controles pulsados al terminar el recorrido del jefe.')
+        if self.held:raise Stop('Controls still held at the end of the boss route.')
         self.skip_zone.clear()
         diag.event('boss.wait')
         gate=ClearGate('boss')
@@ -516,14 +516,14 @@ class Playback(CardSession):
                         gate.observe(None)
                         first=None
                         continue
-                    self.show('Sala 1/1 despejada · iniciando el recorrido de cofres.')
+                    self.show('Room 1/1 cleared · starting chest route.')
                     return
-                status='confirmando cero enemigos'
+                status='confirming zero enemies'
             else:
                 first=None
-                status=('enemigos restantes · %d'%sample[2] if sample and sample[:2]==(1,1)
-                        and sample[2] is not None else 'esperando el contador de la sala 1/1')
-            if status!=previous:self.show('Jefe · '+status+'. Cofres bloqueados.')
+                status=('enemies remaining · %d'%sample[2] if sample and sample[:2]==(1,1)
+                        and sample[2] is not None else 'waiting for the room 1/1 counter')
+            if status!=previous:self.show('Boss · '+status+'. Chests locked.')
             previous=status
             self.stop.wait(.17)
 
@@ -541,15 +541,15 @@ class Playback(CardSession):
             self.checkpoint()
             return True
         self.monitor(self.screen,self.rect,during=active,advance=False)
-        self.show('Cartas cerradas · comprobando la etapa que acaba de terminar…')
+        self.show('Cards closed · checking the completed stage…')
         def stage(im):
             found=finished_stage(im)
             if found:return (found[0],*found[1][1:])
-        return self.raid.find(stage,'la etapa completada después de las cartas',12)[0]
+        return self.raid.find(stage,'the completed stage after card selection',12)[0]
 
     def resume_standard(self):
         """Use a stable location, never elapsed recording time or an isolated digit."""
-        self.show('Comprobando la etapa y la zona de la raid…')
+        self.show('Checking raid stage and zone…')
         shared=all(p['events']==self.parts[0]['events'] and p.get('points')==self.parts[0].get('points')
                    for p in self.parts[1:self.routes])
         def locate(frame):
@@ -570,7 +570,7 @@ class Playback(CardSession):
             # The first field of a vision match is compared exactly. Never
             # compare stage/room as pixel coordinates with a click tolerance.
             return (('route',stage,room),0,0)
-        target=self.raid.find(locate,'la etapa, la zona o las cartas',35,stable=.32)[0]
+        target=self.raid.find(locate,'the stage, zone or cards',35,stable=.32)[0]
         diag.event('standard.resume',target=target)
         if target[0]=='boss':return self.routes,None
         if target[0] in ('cards','finished'):
@@ -582,19 +582,19 @@ class Playback(CardSession):
         index=(stage or 1)-1
         part=self.parts[index]
         if not part.get('stageStops') or not part.get('events'):
-            raise Stop('Revisa el recorrido y los dos separadores de la etapa detectada.')
+            raise Stop('Check the route and both checkpoints for the detected stage.')
         if room>1:
             part=room_suffix(part,room) if part.get('waitRules') else route_suffix(part,part['points'][room-2])
         if not stage:
             # The three paths are identical. Resolve the real stage after
             # the cards, before deciding between Next Stage and Fight Boss.
             part=dict(part,checkStage=True)
-        self.show(('Etapa %d'%stage if stage else 'Recorrido compartido')+' · retomando en la zona %d.'%room)
+        self.show(('Stage %d'%stage if stage else 'Shared route')+' · resuming in zone %d.'%room)
         return index,part
 
     def resume_holiday(self):
         """The first offer loads room five directly. Only the last leads to Fight Boss."""
-        self.show('Holiday · comprobando sala, cartas y acceso al jefe…')
+        self.show('Holiday · checking room, cards and boss access…')
         chosen=False
         def locate(frame):
             hud=read_hud(frame,allow_partial=True)
@@ -622,7 +622,7 @@ class Playback(CardSession):
             self.checkpoint()
             return True
         while True:
-            target=self.raid.find(locate,'la sala, las cartas o Fight Boss de Holiday',35,
+            target=self.raid.find(locate,'the room, cards or Fight Boss in Holiday',35,
                                   press=lambda hit:hit[0]=='Fight Boss',stable=.32)[0]
             diag.event('holiday.resume',target=target,after_cards=chosen)
             if target=='cards':
@@ -630,7 +630,7 @@ class Playback(CardSession):
                 # If a manual choice wins the race, locate can recognise
                 # the next screen. find still verifies it before any action.
                 self.monitor(self.screen,self.rect,during=active,advance=False,passed=locate)
-                self.show('Holiday · esperando la sala 5 o Fight Boss…')
+                self.show('Holiday · waiting for room 5 or Fight Boss…')
                 continue
             if target=='Fight Boss':
                 self.raid.wait_start(boss=True,holiday=True)
@@ -638,7 +638,7 @@ class Playback(CardSession):
             if target=='boss':return self.routes,None
             index=int(target>=5)
             part=holiday_part(self.parts[index],target)
-            self.show('Holiday · retomando desde la sala %d.'%target)
+            self.show('Holiday · resuming from room %d.'%target)
             return index,part
 
     def wait_clear(self,kind,point=None):
@@ -673,13 +673,13 @@ class Playback(CardSession):
         old_delay=self.delay
         held=self.held.copy()
         self.release()
-        if self.held:raise Stop('No se pudieron soltar todos los controles.')
+        if self.held:raise Stop('Some controls could not be released.')
         if point is not None:
             room,limit=point
-            title=(('Zona ' if numbered else 'Sala ')+str(room) if room else 'Sala actual')+' · objetivo ≤ '+str(limit)
+            title=(('Zone ' if numbered else 'Room ')+str(room) if room else 'Current room')+' · target ≤ '+str(limit)
         else:
-            title=('Final de etapa · esperando a que se despeje la sala' if kind=='final' else
-                   'Zona %d · esperando a que se despeje la sala'%kind)
+            title=('End of stage · waiting for the room to clear' if kind=='final' else
+                   'Zone %d · waiting for the room to clear'%kind)
         previous=None
         last_offer=None
         while True:
@@ -709,7 +709,7 @@ class Playback(CardSession):
                              offer=offer,streak=gate.streak,elapsed_ms=round((time.monotonic()-before)*1000))
             if (numbered or point is not None or overlay) and offer and offer==last_offer:
                 self.delay=old_delay+time.monotonic()-before
-                self.show('Cartas confirmadas. Final del recorrido.')
+                self.show('Cards confirmed. Route finished.')
                 return True
             last_offer=offer
             cleared=gate.observe(reading,offer)
@@ -731,13 +731,13 @@ class Playback(CardSession):
                 retry=getattr(self.screen,'retry_capture',None)
                 if retry:retry()
             if reading and reading[1]>1:
-                state='Sala %d/%d'%reading[:2]
-                state+=' · Quedan %d'%reading[2] if reading[2] is not None else ' · Leyendo enemigos'
+                state='Room %d/%d'%reading[:2]
+                state+=' · Remaining %d'%reading[2] if reading[2] is not None else ' · Reading enemies'
             else:
-                state='Comprobando los indicadores'
+                state='Checking counters'
             if guard and guard.limit and gate.streak:
-                state+=' · Confirmando %d/%d'%(gate.streak,gate.required)
-            status=title+' · '+state+'. Usa el atajo de espera para omitir.'
+                state+=' · Confirming %d/%d'%(gate.streak,gate.required)
+            status=title+' · '+state+'. Use the wait shortcut to skip.'
             if status!=previous:self.show(status)
             previous=status
             self.stop.wait(.15)
@@ -752,7 +752,7 @@ class Playback(CardSession):
         # Combat extends the route without consuming any of the movement or
         # card budget. Include any manual pause exactly once.
         self.delay=old_delay+(time.monotonic()-before)
-        self.show('Reproducción reanudada.')
+        self.show('Playback resumed.')
 
     def checkpoint(self):
         self.screen.check_focus(self.rect)
@@ -763,7 +763,7 @@ class Playback(CardSession):
         before=time.monotonic()
         down=self.held.copy()
         self.release()
-        if self.held:raise Stop('No se pudieron soltar todos los controles.')
+        if self.held:raise Stop('Some controls could not be released.')
         previous=None
         combat=CombatWait(self)
         observed=None
@@ -771,8 +771,8 @@ class Playback(CardSession):
             zone=self.waiting
             state=(self.paused.is_set(),zone)
             if state!=previous:
-                if state[0]:self.show('En pausa. Los controles están sueltos.')
-                elif zone:self.show('Sala %d/%d · esperando a que no queden enemigos. Usa el atajo de espera para omitir.'%zone)
+                if state[0]:self.show('Paused. All controls released.')
+                elif zone:self.show('Room %d/%d · waiting until no enemies remain. Use the wait shortcut to skip.'%zone)
                 previous=state
             if self.zone_error:raise self.zone_error
             # Older recordings use a separate HUD watcher. Only the player
@@ -794,7 +794,7 @@ class Playback(CardSession):
             self.screen.check_focus(self.rect)
             self.button(key,True)
         self.delay+=time.monotonic()-before
-        self.show('Reproducción reanudada.')
+        self.show('Playback resumed.')
 
     def wait_until(self,end):
         while True:
@@ -810,7 +810,7 @@ class Playback(CardSession):
                      and self.index==self.routes+1)
             if opening:
                 if self.raid.slot!=self.raid.chest_slot:
-                    raise Stop('Cofres · no se confirmó el equipo CHEST.')
+                    raise Stop('Chests · CHEST team not confirmed.')
                 self.screen.check_focus(self.rect)
             self.button(e[2],op=='KP')
             if op=='KP' and e[2] in OPPOSITE:self.last_movement=e[2]
@@ -829,7 +829,7 @@ class Playback(CardSession):
                     previous=tuple(self.rect)
                     self.motion(self.last_point,op=='P')
                     self.screen.check_focus(self.rect)
-                    if previous!=tuple(self.rect):raise Stop('La ventana sigue moviéndose. Se canceló el clic.')
+                    if previous!=tuple(self.rect):raise Stop('Window still moving. Click cancelled.')
                 self.button(MOUSE[e[5]],op=='P')
 
     def play(self):
@@ -842,8 +842,8 @@ class Playback(CardSession):
                 diag.event('raid.timeout',level='warning',lap=self.lap,part=self.index)
                 self.release()
                 self.end_zones()
-                if self.held:raise Stop('No se pudieron soltar todos los controles.')
-                if not self.raid or not self.loop:raise Stop('Se agotó el tiempo.')
+                if self.held:raise Stop('Some controls could not be released.')
+                if not self.raid or not self.loop:raise Stop('Time ran out.')
                 self.skip_zone.clear()
                 self.zone_error=None
                 self.delay=0
@@ -852,18 +852,18 @@ class Playback(CardSession):
     def chest_step(self,opening=False,final=False):
         # Freeze the recording during visual checks as well as team changes.
         # Never stretch a key press or replay a burst of overdue input.
-        if self.held:raise Stop('Hay controles pulsados al comprobar el cofre.')
+        if self.held:raise Stop('Controls still held while checking the chest.')
         before=time.monotonic()-self.delay
         completed=False
         if opening:
             self.raid.begin_loot()
             self.raid.equip(self.raid.chest_slot)
-            if self.raid.slot!=self.raid.chest_slot:raise Stop('No se confirmó el equipo CHEST. Cofre bloqueado.')
+            if self.raid.slot!=self.raid.chest_slot:raise Stop('CHEST team not confirmed. Chest locked.')
         else:
             completed=self.raid.loot_result(final)
             if final or completed:
                 self.raid.restore_combat()
-                if self.raid.slot!=self.raid.raid_slot:raise Stop('No se confirmó el equipo RAID. Ending bloqueado.')
+                if self.raid.slot!=self.raid.raid_slot:raise Stop('RAID team not confirmed. Ending locked.')
         self.delay=time.monotonic()-before
         self.checkpoint()
         return completed
@@ -917,14 +917,14 @@ class Playback(CardSession):
                     if part.get('visualEnding'):
                         # Legacy presses in saved projects must never be
                         # replayed on an unknown result screen or on Next Tier.
-                        self.show('Ending · esperando el resultado de la raid…')
+                        self.show('Ending · waiting for the raid result…')
                         first=next((e[0] for e in events if e[1]=='P'),0)
                         self.wait_until(base+first/1e6)
                         reason=self.raid.wait_result() if self.loop else 'completed'
                         tail=(part['duration']-(events[-1][0] if events else 0))/1e6
                         self.raid.restart(reason,tail=tail if reason=='completed' else 0)
                         continue
-                self.show('Jefe · ejecutando el recorrido grabado.' if self.index==self.routes and self.raid else 'Reproduciendo…')
+                self.show('Boss · playing recorded route.' if self.index==self.routes and self.raid else 'Playing…')
                 rules=part.get('pointRules')
                 waits=part.get('waitRules')
                 separate=part.get('stageStops')
@@ -1001,7 +1001,7 @@ class Playback(CardSession):
                 if part.get('bossClear'):
                     remaining=end+self.delay-time.monotonic()
                     if remaining>.1:
-                        self.show('Jefe · pausa grabada de %.2f s antes de leer el contador.'%remaining)
+                        self.show('Boss · recorded pause of %.2f s before reading the counter.'%remaining)
                 self.wait_until(end)
                 if part.get('bossClear'):self.finish_boss()
                 base=max(end,time.monotonic()-self.delay)

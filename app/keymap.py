@@ -31,19 +31,19 @@ def vkey(key,user32):
 class Bindings:
     def __init__(self,preset='classic',custom=None):
         data=custom if preset=='custom' else PRESETS.get(preset)
-        if not isinstance(data,dict):raise ValueError('Perfil de atajos no válido.')
+        if not isinstance(data,dict):raise ValueError('Invalid shortcut profile.')
         self.lookup={}
         self.previous=None
         self.suppressed=set()
         for action in ACTIONS:
             value=data.get(action)
             if value in ('',None):continue
-            if not isinstance(value,str) or len(value)>60:raise ValueError('Atajo no válido.')
+            if not isinstance(value,str) or len(value)>60:raise ValueError('Invalid shortcut.')
             *mods,name=value.split('+')
             if name not in CODES or len(set(mods))!=len(mods) or not set(mods)<=MODIFIERS.keys():
-                raise ValueError('Tecla no admitida.')
+                raise ValueError('Unsupported key.')
             pair=(CODES[name],frozenset(mods))
-            if pair in self.lookup:raise ValueError('Atajo repetido.')
+            if pair in self.lookup:raise ValueError('Duplicate shortcut.')
             self.lookup[pair]=action
         self.keys={k for k,_ in self.lookup}
         self.watch=tuple(sorted(self.keys|MOD_CODES)) if self.keys else ()

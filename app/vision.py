@@ -11,11 +11,11 @@ ROOT=Path(__file__).resolve().parent/'ocr'
 
 def scan(path):
     if path.stat().st_size>10000000:
-        raise ValueError('El PNG debe ocupar menos de 10 MB.')
+        raise ValueError('PNG must be smaller than 10 MB.')
     raw=path.read_bytes()
     with Image.open(io.BytesIO(raw),formats=('PNG',)) as image:
         w,h=image.size
-        if w*h>12500000:raise ValueError('La imagen supera 12,5 megapíxeles.')
+        if w*h>12500000:raise ValueError('Image exceeds 12.5 megapixels.')
         image.verify()
     from text_reader import tsv
     with Image.open(io.BytesIO(raw)) as im:

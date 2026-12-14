@@ -19,7 +19,7 @@ def _tsv(image,psm):
         from tesserocr import PyTessBaseAPI
     except ImportError:
         exe=shutil.which('tesseract')
-        if not exe:raise RuntimeError('Instala Tesseract o las dependencias de requirements-windows.txt.')
+        if not exe:raise RuntimeError('Install Tesseract or the dependencies in requirements-windows.txt.')
         stream=io.BytesIO()
         image.save(stream,'PNG',compress_level=1)
         return subprocess.run([exe,'stdin','stdout','-l','eng','--psm',str(psm),'-c','tessedit_create_tsv=1'],

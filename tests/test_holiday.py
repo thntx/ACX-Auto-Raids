@@ -153,7 +153,7 @@ class HolidayResume(unittest.TestCase):
         for hud in (None,(9,9,0),(4,9,0),(1,3,7)):
             actions,reason=self.simulate(hud)
             self.assertEqual(actions,[])
-            self.assertIn('No se pudo verificar',reason)
+            self.assertIn('Could not verify',reason)
 
     def test_confirmed_room_without_markers_uses_start_of_its_segment(self):
         for hud in ((6,9,3),(2,5,3)):

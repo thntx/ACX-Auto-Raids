@@ -25,7 +25,7 @@ class Distribution(unittest.TestCase):
         project=json.loads(re.search(r'^const curseProject=(.*);$',script,re.M)[1])
         self.assertEqual(project['name'],'Curse')
         self.assertEqual(len(project['parts']),6)
-        self.assertEqual(len(project['parts'][0]['zonePoints']),2)
+        self.assertEqual(len(project['parts'][0]['zonePoints']),3)
         self.assertEqual([e[2] for e in project['parts'][-2]['moves'] if e[1]=='KP'],[18])
         self.assertTrue(project['loop'])
         self.assertFalse(any(APP.rglob('projects.json')))

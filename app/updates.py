@@ -9,7 +9,7 @@ STORE=(Path(os.environ['LOCALAPPDATA']) if os.name=='nt' else Path(os.environ.ge
 MAX=32*1024*1024
 def number(version):
     if not isinstance(version,str) or not re.fullmatch(r'(?:0|[1-9][0-9]{0,5})(?:\.(?:0|[1-9][0-9]{0,5})){2}',version):
-        raise ValueError('Versión no válida')
+        raise ValueError('Invalid version')
     return tuple(map(int,version.split('.')))
 
 def fetch(url,limit):
@@ -17,7 +17,7 @@ def fetch(url,limit):
     with urllib.request.urlopen(req,timeout=12) as res:
         if not res.geturl().startswith('https://'):raise ValueError('URL')
         data=res.read(limit+1)
-        if len(data)>limit:raise ValueError('Tamaño')
+        if len(data)>limit:raise ValueError('Size')
         return data
 
 def latest():
@@ -27,12 +27,12 @@ def latest():
     if not tag.startswith('v') or number(tag[1:])<=number(VERSION):return None
     names={f['name'] for f in info['assets'] if f.get('state')=='uploaded'}
     archive='ACX-Auto-Raids-'+tag+'.zip'
-    if not {archive,archive+'.sig'}<=names:raise ValueError('Faltan archivos de la versión.')
+    if not {archive,archive+'.sig'}<=names:raise ValueError('Missing release files.')
     return tag[1:]
 
 def install(ver):
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-    if number(ver)<=number(VERSION):raise ValueError('Versión anterior.')
+    if number(ver)<=number(VERSION):raise ValueError('Older version.')
     url='https://github.com/'+REPO+'/releases/download/v'+ver+'/ACX-Auto-Raids-v'+ver+'.zip'
     signature=fetch(url+'.sig',64)
     data=fetch(url,MAX)
@@ -43,18 +43,18 @@ def install(ver):
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             files=archive.infolist()
-            if len(files)>300 or sum(f.file_size for f in files)>MAX*3:raise ValueError('Tamaño')
+            if len(files)>300 or sum(f.file_size for f in files)>MAX*3:raise ValueError('Size')
             for f in files:
                 name=f.filename.split('/')
                 if (len(name)<2 or name[0]!='ACX-Auto-Raids' or stat.S_ISLNK(f.external_attr>>16)
                     or any(not re.fullmatch(r'[A-Za-z0-9_ .-]+',n) or n.endswith((' ','.')) for n in name)):
-                    raise ValueError('Ruta')
+                    raise ValueError('Invalid package path')
                 path=work.joinpath(*name[1:])
                 path.parent.mkdir(parents=True,exist_ok=True)
                 with path.open('xb') as stream:stream.write(archive.read(f))
         for filename in ['ACX Auto Raids.py','app/version.py','app/studio.py','app/win_host.py','app/Curse.html','app/updates.py','app/ocr/eng.traineddata']:
-            if not (work/filename).is_file():raise ValueError('Paquete incompleto')
-        if (work/'app/version.py').read_text(encoding='utf-8').strip()!="VERSION = '"+ver+"'":raise ValueError('Versión')
+            if not (work/filename).is_file():raise ValueError('Incomplete package')
+        if (work/'app/version.py').read_text(encoding='utf-8').strip()!="VERSION = '"+ver+"'":raise ValueError('Version')
         work.rename(dst)
         return dst
     finally:
@@ -104,7 +104,7 @@ class Updater:
         if not self.lock.acquire(False):return
         diag.event("update.start",automatic=action=='auto',interval=self.minutes)
         def work():
-            msg='Ya tienes la última versión.'
+            msg='You have the latest version.'
             try:
                 if action!='install':
                     self.available=latest()
@@ -114,11 +114,11 @@ class Updater:
                     install(candidate)
                     self.ready=candidate
                 self.available=None
-                if self.ready:msg='Versión '+self.ready+' instalada. Reinicia ACX para usarla.'
+                if self.ready:msg='Version '+self.ready+' installed. Restart ACX to use it.'
             except Exception:
                 diag.fault('update',level='warning')
-                msg=('No se pudo instalar la actualización. Se volverá a intentar automáticamente.'
-                     if self.available else 'No se pudo comprobar GitHub. Se volverá a intentar automáticamente.')
+                msg=('Could not install update. Will retry automatically.'
+                     if self.available else 'Could not check GitHub. Will retry automatically.')
             finally:
                 self.lock.release()
             diag.event('update.finish',available=self.available,ready=self.ready)
@@ -131,10 +131,10 @@ class Updater:
     def prepare_restart(self,host):
         if (host.busy() or (host.card_session and host.card_session.thread.is_alive())
                 or getattr(host,'choosing',False)):
-            host.send(kind='message',text='Termina la sesión antes de reiniciar ACX.')
+            host.send(kind='message',text='Finish the session before restarting ACX.')
             return False
         if not self.ready or not (STORE/self.ready/'ACX Auto Raids.py').is_file():
-            host.send(kind='message',text='No hay una actualización lista para reiniciar.')
+            host.send(kind='message',text='No update ready to restart.')
             return False
         self.restart=True
         return True

@@ -24,7 +24,7 @@ class Victories:
                         or type(row.get('count')) is not int or row['count']<0
                         or type(row.get('pending')) is not bool):raise ValueError()
             except (OSError,ValueError) as exc:
-                raise ValueError('No se puede leer el contador de victorias. Revisa '+self.path.name) from exc
+                raise ValueError('Cannot read the win counter. Check '+self.path.name) from exc
 
     def _period(self,now):
         # Include the UTC offset so both local hours at the autumn clock
@@ -40,13 +40,13 @@ class Victories:
         return count,remaining,time.strftime('%H:%M',time.localtime(now+remaining))
 
     def label(self):
-        return '%d/%d victorias %s'%(self.status()[0],self.limit,'hoy' if self.holiday else 'esta hora')
+        return '%d/%d wins %s'%(self.status()[0],self.limit,'today' if self.holiday else 'this hour')
 
     def _save(self,entry):
         updated={**self.data,self.group:entry}
         if self.path:
             self.path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
-            fd,name=tempfile.mkstemp(prefix='.victorias-',dir=self.path.parent)
+            fd,name=tempfile.mkstemp(prefix='.wins-',dir=self.path.parent)
             try:
                 with os.fdopen(fd,'w',encoding='utf-8') as out:
                     json.dump(updated,out,ensure_ascii=False)

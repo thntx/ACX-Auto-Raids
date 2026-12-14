@@ -35,10 +35,10 @@ class JournalTests(unittest.TestCase):
         self.assertLessEqual(len(list(fresh.home.glob('acx-*.jsonl'))),3)
         fresh.export(self.dest)
         with zipfile.ZipFile(self.dest) as z:
-            failure=[json.loads(line) for line in z.read('ultimo-error.jsonl').splitlines()]
+            failure=[json.loads(line) for line in z.read('last-error.jsonl').splitlines()]
             self.assertEqual(failure[-2]['event'],'cards.scan')
             self.assertEqual(failure[-1]['session'],log.session)
-            self.assertIn(fresh.session,z.read('resumen.txt').decode())
+            self.assertIn(fresh.session,z.read('summary.txt').decode())
             self.assertIsNone(z.testzip())
 
     def test_no_project_files_raw_inputs_or_exception_strings(self):
@@ -58,8 +58,8 @@ class JournalTests(unittest.TestCase):
         with zipfile.ZipFile(self.dest) as z:
             for name in z.namelist():
                 self.assertNotIn(sample,z.read(name).decode())
-                self.assertTrue(name.endswith('.jsonl') or name=='resumen.txt')
-            self.assertIn('RuntimeError',z.read('ultimo-error.jsonl').decode())
+                self.assertTrue(name.endswith('.jsonl') or name=='summary.txt')
+            self.assertIn('RuntimeError',z.read('last-error.jsonl').decode())
         self.assertNotIn('private.example',diag.clean('user@private.example'))
         self.assertNotIn('private.example',diag.clean('https://private.example/abc'))
 

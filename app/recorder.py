@@ -54,7 +54,7 @@ class Controls:
                 if fd is not None:
                     os.close(fd)
         if not self.fds:
-            raise OSError('Sin acceso a controles')
+            raise OSError('Controls unavailable')
 
     def down(self):
         result = 0
@@ -104,13 +104,13 @@ class Take:
             return self.step()
         except GLib.Error:
             diag.fault("record.tick")
-            return self.finish('No se pudo consultar la ventana activa. Comprueba la extensión de GNOME de CrossMacro.')
+            return self.finish('Could not check active window. Check the CrossMacro GNOME extension.')
         except OSError:
             diag.fault("record.tick")
-            return self.finish('No se pudieron leer los controles. Puedes usar el panel de prueba.')
+            return self.finish('Could not read controls. Try the test panel.')
         except Exception:
             diag.fault("record.tick")
-            return self.finish('Se interrumpió la toma. Revisa las acciones antes de guardar.')
+            return self.finish('Recording interrupted. Review actions before saving.')
 
     def step(self):
         w = json.loads(self.call('GetActiveWindow')[0])
@@ -118,7 +118,7 @@ class Take:
         window=getattr(self,'window',None)
         if self.target is None:
             if now - self.start >= 15:
-                return self.finish('La ventana elegida no se activó en 15 segundos.')
+                return self.finish('Selected window did not become active within 15 seconds.')
             if not focused(w,window):
                 return True
             self.target = w['Address']
@@ -129,12 +129,12 @@ class Take:
             if self.bindings:keys.update(self.bindings.watch)
             self.controls = Controls(keys)
         if not focused(w,window) or w['Address'] != self.target:
-            return self.finish('Toma detenida al cambiar de ventana.')
+            return self.finish('Recording stopped on window change.')
         state = self.controls.down()
         if self.bindings:state=self.bindings.recorded(state)
         state.intersection_update(CONTROLS)
         if now-self.start >= 600 or len(self.events) >= 30000:
-            return self.finish('Se alcanzó el límite de la toma.')
+            return self.finish('Recording limit reached.')
         # Ignore the click used to put the target window in front.
         if not self.idle:
             self.idle = not state
@@ -149,7 +149,7 @@ class Take:
             position = self.call('GetPosition')
             x,y = position
             if not (w['X'] <= x < w['X']+w['Width'] and w['Y'] <= y < w['Y']+w['Height']):
-                return self.finish('El puntero salió de la ventana durante un clic.')
+                return self.finish('The pointer left the window during a click.')
             if getattr(self,'source_rect',None):
                 from geometry import project
                 current=[w[k] for k in ('X','Y','Width','Height')]
@@ -165,7 +165,7 @@ class Take:
         self.prev = state
         if now-self.feedback > .25:
             self.feedback=now
-            self.send(kind='record', token=self.token, time=t, message='Grabando')
+            self.send(kind='record', token=self.token, time=t, message='Recording')
         return True
 
     def mark(self):
@@ -174,7 +174,7 @@ class Take:
         t=round((time.monotonic()-self.zero)*1e6)
         self.points.append(t)
         diag.event('record.marker',time_us=t,number=len(self.points))
-        self.send(kind='record', token=self.token,time=t,message='Punto de espera añadido',
+        self.send(kind='record', token=self.token,time=t,message='Checkpoint added',
                   pointCount=len(self.points))
 
     def edge(self,t,k,down):

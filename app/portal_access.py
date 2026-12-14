@@ -49,7 +49,7 @@ class PortalAccess:
         diag.event('portal.request',keyboard=keyboard,pointer=pointer,video=video)
         types=int(keyboard) | (2 if pointer else 0)
         with self.lock:
-            if self.closed:raise Stop('Raid Studio se ha cerrado.')
+            if self.closed:raise Stop('Raid Studio closed.')
             d,self.idle=self.idle,None
         if d:
             if not d.cancelled and d.types&types==types:

@@ -10,9 +10,9 @@ def valid_rect(box):
 
 def project(point,source,destination):
     if not valid_rect(source) or not valid_rect(destination):
-        raise ValueError('Tamaño de ventana no válido.')
+        raise ValueError('Invalid window size.')
     def axis(p,start,n,left,m):
         if not start<=p<start+n:
-            raise ValueError('El punto queda fuera de su ventana de referencia.')
+            raise ValueError('Point outside the reference window.')
         return left+((p-start)*(m-1)+(n-1)//2)//(n-1)
     return tuple(axis(point[i],source[i],source[i+2],destination[i],destination[i+2]) for i in (0,1))

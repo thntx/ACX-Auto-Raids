@@ -30,8 +30,8 @@ class RaidRecovery:
 
     def configure(self,raid_slot,chest_slot,key_chest):
         if any(type(n)!=int or not 1<=n<=5 for n in (raid_slot,chest_slot)):
-            raise ValueError('Elige dos posiciones de Teams entre 1 y 5.')
-        if type(key_chest)!=bool:raise ValueError('Opción Key Chest no válida.')
+            raise ValueError('Choose two team slots from 1 to 5.')
+        if type(key_chest)!=bool:raise ValueError('Invalid Key Chest option.')
         self.raid_slot=raid_slot
         self.chest_slot=chest_slot
         self.key_chest=key_chest
@@ -50,16 +50,16 @@ class RaidRecovery:
             count,remaining,until=self.victories.status()
             if last is None:diag.event("limit.check",count=count,limit=self.victories.limit,holiday=self.victories.holiday)
             if count<self.victories.limit:
-                if last is not None:p.show('Nueva hora · volviendo a comprobar Retry…')
+                if last is not None:p.show('New hour · checking Retry again…')
                 return
             if self.victories.holiday:
-                raise Stop('Holiday · 25 victorias hoy. Reproducción detenida hasta mañana.')
-            if p.stop.is_set():raise Stop('Reproducción detenida.')
+                raise Stop('Holiday · 25 wins today. Playback stopped until tomorrow.')
+            if p.stop.is_set():raise Stop('Playback stopped.')
             if p.started:p.checkpoint()
             seconds=int(remaining+.999999)
             if last!=seconds:
                 last=seconds
-                p.show('15 victorias · esperando a las '+until+' antes de Retry · %d:%02d'%(last//60,last%60))
+                p.show('15 wins · waiting until '+until+' before Retry · %d:%02d'%(last//60,last%60))
             p.stop.wait(min(.5,remaining))
 
     def observe(self,frame):
@@ -150,14 +150,14 @@ class RaidRecovery:
                         if repeat:self.repeat_unchanged(repeat,current,description,frame.size)
                         return current
                 except PointerMiss as exc:
-                    raise Stop('Al intentar pulsar '+description+' · '+str(exc)) from exc
+                    raise Stop('When trying to press '+description+' · '+str(exc)) from exc
                 current=None
             previous=current
             p.stop.wait(.13)
         diag.event('vision.expired',target=description,cancelled=p.stop.is_set(),optional=optional,
                    level='info' if optional or p.stop.is_set() else 'warning')
         if optional and not p.stop.is_set():return None
-        raise Stop('No se pudo verificar '+description+'. Reproducción detenida.')
+        raise Stop('Could not verify '+description+'. Playback stopped.')
 
     def inventory(self):
         p=self.player
@@ -184,13 +184,13 @@ class RaidRecovery:
     def reveal_chest_room(self):
         """F9 on a picker left open after an interrupted chest attempt."""
         p=self.player
-        p.show('Teams abierto · comprobando la sala antes de reanudar Cofres…')
+        p.show('Teams open · checking room before resuming chests…')
         # The menu hides the counters. First close it without choosing a
         # team, then require a fresh result or the cleared boss room.
         self.busy=True
         try:
             def close(im):return team_control(im,'close')
-            self.find(close,'el cierre de Teams al reanudar',5,True,repeat=close)
+            self.find(close,'closing Teams on resume',5,True,repeat=close)
             visible=None
             def room(im):
                 nonlocal visible
@@ -202,10 +202,10 @@ class RaidRecovery:
             def after_close(im):
                 if team_panel(im):return None
                 return team_tab(im) or room(im)
-            state=self.find(after_close,'la salida de Teams',6,stable=.3)
+            state=self.find(after_close,'exit from Teams',6,stable=.3)
             if state[0]=='Teams':
                 self.inventory()
-                self.find(room,'la sala del jefe despejada o el resultado de la raid',8,stable=.4)
+                self.find(room,'the cleared boss room or raid result',8,stable=.4)
             return visible
         finally:
             self.busy=False
@@ -215,20 +215,20 @@ class RaidRecovery:
         if not self.teams:return
         p=self.player
         started=time.monotonic()-p.delay
-        label='la posición '+str(slot)+' de Teams'
-        p.show('Teams · seleccionando la posición '+str(slot)+(' para abrir el cofre…' if slot==self.chest_slot else ' para continuar…'))
+        label='slot '+str(slot)+' in Teams'
+        p.show('Teams · selecting slot '+str(slot)+(' to open the chest…' if slot==self.chest_slot else ' to continue…'))
         def view(im):return self.team_view(im,slot)
         def menu(im):
             if team_panel(im):return ('Panel',0,0)
             return team_tab(im)
-        state=self.find(view,'la pantalla de juego o el inventario para '+label,10,stable=.28)
+        state=self.find(view,'gameplay or inventory for '+label,10,stable=.28)
         if state[0]=='Game':
             self.inventory()
-            state=self.find(menu,'la apertura del inventario para '+label,7)
+            state=self.find(menu,'opening the inventory for '+label,7)
         def row(im):return team_control(im,slot)
         opened=state[0]=='Teams'
         if opened:
-            self.find(team_tab,'el botón Teams para '+label,6,True)
+            self.find(team_tab,'the Teams button for '+label,6,True)
 
         def inspect(im):
             found=row(im)
@@ -245,7 +245,7 @@ class RaidRecovery:
                 return team_tab(im)
             # Retry a missed opening once while the tab remains visible. find()
             # rechecks the tab on a fresh frame immediately before pressing.
-            retry=self.find(still_closed,'el botón Teams para '+label,1.3,True,stable=.38,optional=True)
+            retry=self.find(still_closed,'the Teams button for '+label,1.3,True,stable=.38,optional=True)
             diag.event('team.open_retry',slot=slot,clicked=bool(retry))
         if not state:state=self.find(inspect,label,6)
 
@@ -259,34 +259,34 @@ class RaidRecovery:
             self.slot=None
             if slot==self.chest_slot:self.restore_pending=True
             self.find(available,label,5,True,repeat=available)
-            p.show('Teams · comprobando el cambio a la posición '+str(slot)+'…')
+            p.show('Teams · verifying switch to slot '+str(slot)+'…')
             # A verified row click may return directly to the inventory.
             # A visible picker still requires its green mark. Never reopen it.
             def after_equip(im):
                 return selected(im) if team_panel(im) else team_tab(im)
-            state=self.find(after_equip,'el cambio a '+label,7,stable=.3)
+            state=self.find(after_equip,'switching to '+label,7,stable=.3)
         self.slot=slot
         diag.event("team.equipped",slot=slot,proof=state[0])
         self.restore_pending=slot==self.chest_slot
         if state[0]=='Equipped':
             def close(im):return team_control(im,'close') if selected(im) else None
-            self.find(close,'el cierre del selector tras confirmar '+label,5,True,repeat=close)
+            self.find(close,'closing the picker after confirming '+label,5,True,repeat=close)
             state=self.find(lambda im:None if team_panel(im) else view(im),
-                            'la salida del selector de '+label,7,stable=.32)
+                            'leaving the picker for '+label,7,stable=.32)
         if state[0]=='Teams':
             self.inventory()
         def back(im):
             state=view(im)
             return state if state and state[0]=='Game' else None
-        self.find(back,'la vuelta al juego después de '+label,10,stable=.45)
+        self.find(back,'the return to gameplay after '+label,10,stable=.45)
         if hasattr(p,'measure'):p.measure('team',time.monotonic()-p.delay-started)
-        p.show('Teams · posición '+str(slot)+' equipada.')
+        p.show('Teams · slot '+str(slot)+' equipped.')
 
     def tap(self,key,seconds=.09):
         """One short key hold, safe even if F9 cancels during the press."""
         p=self.player
         p.checkpoint()
-        if p.held:raise Stop('Se esperaba que todos los controles estuvieran sueltos.')
+        if p.held:raise Stop('All controls must be released.')
         p.button(key,True)
         try:p.stop.wait(seconds)
         finally:p.button(key,False)
@@ -295,17 +295,17 @@ class RaidRecovery:
     def clear_reward(self):
         """Dismiss the reward in an empty area, keeping the results open."""
         p=self.player
-        p.show('Equipo CHEST · cerrando la recompensa…')
+        p.show('CHEST team · dismissing reward…')
         # Empty space on the scoreboard is not proof of an open reward.
         def still_open(im):return reward_space(im) if reward_prompt(im) else None
-        self.find(reward_space,'una zona libre para cerrar la recompensa',5,True,repeat=still_open)
+        self.find(reward_space,'an empty area to dismiss the reward',5,True,repeat=still_open)
         p.wait_until(time.monotonic()-p.delay+.5)
 
     def try_key_chest(self):
         """Offer one paid interaction per clear, only after seeing the key."""
         p=self.player
         if not self.key_chest or self.first_attempt_at is None or self.key_attempted:return
-        if self.slot!=self.chest_slot or p.held:raise Stop('Key Chest · equipo o controles sin verificar.')
+        if self.slot!=self.chest_slot or p.held:raise Stop('Key Chest · team or controls unverified.')
         def outside(im):
             if inventory_panel(im) or team_panel(im) or team_tab(im) or confirm_retry(im):return None
             if result_choice(im,'completed'):return ('Results',0,0)
@@ -313,29 +313,29 @@ class RaidRecovery:
             # The boss room and first reward were already confirmed. The
             # HUD may still be covered while we check Inventory with H.
             return ('Game',0,0)
-        state=self.find(outside,'el cierre de la recompensa',5,stable=.15,optional=True)
+        state=self.find(outside,'reward dismissal',5,stable=.15,optional=True)
         if not state or state[0]!='Game':
-            p.show('Key Chest · partida terminada o pantalla sin confirmar. Se omite la llave.')
+            p.show('Key Chest · game finished or screen unconfirmed. Skipping key.')
             return
-        p.show('Key Chest · buscando Raid Key en el inventario…')
+        p.show('Key Chest · looking for Raid Key in inventory…')
         self.tap(35)  # H
         def items(im):
             found=read_inventory(im)
             diag.image_event(im,"key.inventory",readable=found is not None,found=found)
             if found is not None:return ('Key' if found else 'Empty',0,0)
-        item=self.find(items,'el inventario de objetos',8,stable=.55,optional=True)
+        item=self.find(items,'the inventory',8,stable=.55,optional=True)
         im=p.screen.frame(p.rect)
         if not inventory_panel(im):
-            p.show('No se pudo confirmar el inventario. Se omite Key Chest.')
+            p.show('Inventory not confirmed. Skipping Key Chest.')
             return
         ready=bool(item and item[0]=='Key' and read_inventory(im) is True)
         self.tap(35)
-        state=self.find(outside,'la vuelta al juego tras cerrar Inventory',10,stable=.2)
+        state=self.find(outside,'the return to gameplay after closing Inventory',10,stable=.2)
         if state[0]=='Results':return
         if not ready:
-            p.show('No se ha visto Raid Key. Continuando sin gastar una llave.')
+            p.show('Raid Key not detected. Continuing without spending a key.')
             return
-        p.show('Raid Key confirmada · acercándose al segundo cofre…')
+        p.show('Raid Key confirmed · approaching second chest…')
         self.tap(30,.25)  # A
         p.wait_until(time.monotonic()-p.delay+.12)
         # A terminal panel may have appeared while moving. Never issue
@@ -348,7 +348,7 @@ class RaidRecovery:
         self.key_attempted=True
         diag.event("key.open_attempt",team=self.slot,confirmed=ready)
         self.tap(18)  # E, never repeat a paid action
-        p.show('Key Chest · comprobando el resultado antes de volver a RAID…')
+        p.show('Key Chest · checking the result before returning to RAID…')
         # The first chest's small Retry banner can persist during the
         # second opening animation. Prefer a new reward or the final panel.
         banner_after=time.monotonic()-p.delay+5
@@ -359,24 +359,24 @@ class RaidRecovery:
             if key_results_close(im):return ('Key results',0,0)
             if time.monotonic()-p.delay>=banner_after and retry_button(im,'completed'):
                 return ('Retry',0,0)
-        state=self.find(after,'la recompensa o el resultado del segundo cofre',15,stable=.3,optional=True)
+        state=self.find(after,'the reward or result of the second chest',15,stable=.3,optional=True)
         diag.event('key.outcome',result=state[0] if state else 'pending')
         if state and state[0]=='Key results':
             # Legacy two-button popup without a recognised victory title.
-            self.find(key_results_close,'la X del resultado del segundo cofre',5,True,repeat=key_results_close)
+            self.find(key_results_close,'close button on the second chest result',5,True,repeat=key_results_close)
         elif state:
             self.clear_reward()
 
     def loot_result(self,final):
         """Never restore the combat slot on a timer, an empty room or a reward alone."""
         p=self.player
-        if p.held or self.slot!=self.chest_slot:raise Stop('Cofres · revisa el equipo CHEST y los controles.')
-        if final:p.show('Equipo CHEST · esperando la apertura o Retry…')
+        if p.held or self.slot!=self.chest_slot:raise Stop('Chests · check CHEST team and controls.')
+        if final:p.show('CHEST team · waiting for opening or Retry…')
         def outcome(im):
             found=retry_button(im,'completed')
             if found:return found
             if reward_prompt(im):return ('Reward',0,0)
-        result=self.find(outcome,'la recompensa o Retry',420 if final else 1.15,optional=not final)
+        result=self.find(outcome,'the reward or Retry',420 if final else 1.15,optional=not final)
         if not result:return False
         elapsed=None if self.first_attempt_at is None else time.monotonic()-self.first_attempt_at
         diag.event('loot.outcome',result=result[0],slot=self.slot,key_enabled=self.key_chest,elapsed_s=elapsed)
@@ -398,28 +398,28 @@ class RaidRecovery:
             return True
         if not final and result[0]!='Retry':
             return bool(self.find(lambda im:retry_button(im,'completed'),
-                                  'la victoria',1.2,optional=True))
+                                  'victory',1.2,optional=True))
         return True
 
     def restore_combat(self,reason='completed',*,initial=False):
         # A timeout before the chest must never open the inventory.
         if not self.teams or not self.restore_pending:return
         p=self.player
-        p.show('Equipo CHEST · esperando Retry para volver al equipo RAID…')
+        p.show('CHEST team · waiting for Retry before switching back to RAID…')
         def ready(im):
             button=retry_button(im,reason)
             if button and result_choice(im,reason):return button
             if reason=='completed' and reward_prompt(im):return ('Reward',0,0)
             return button
-        state=self.find(ready,'Retry antes del cambio de equipo',420,stable=.12)
+        state=self.find(ready,'Retry before switching teams',420,stable=.12)
         if state[0]=='Reward':
             self.clear_reward()
             self.find(lambda im:retry_button(im,reason) if not reward_prompt(im) else None,
-                      'Retry tras cerrar la recompensa',420,stable=.12)
+                      'Retry after dismissing the reward',420,stable=.12)
         if reason=='completed' and not initial:self.victories.win()
         if reason=='timeout' and result_choice(p.screen.frame(p.rect),reason):
             def close(im):return dismiss_results(im,reason)
-            self.find(close,'el cierre de Results',5,True,repeat=close)
+            self.find(close,'Results closing',5,True,repeat=close)
         if self.chest_slot!=self.raid_slot:
             self.equip(self.raid_slot)
         else:
@@ -427,11 +427,11 @@ class RaidRecovery:
 
     def resume_stage(self,stage):
         p=self.player
-        p.show('Etapa '+str(stage)+' completada · comprobando el botón para continuar…')
+        p.show('Stage '+str(stage)+' complete · checking the button to continue…')
         def action(im):
             found=finished_stage(im)
             return found[1] if found and found[0]==stage else None
-        self.find(action,'la etapa completada y su botón',8,True)
+        self.find(action,'the completed stage and its button',8,True)
         self.wait_start(boss=stage==3)
 
     @staticmethod
@@ -449,7 +449,7 @@ class RaidRecovery:
 
     def wait_start(self,boss=False,holiday=False,retry=False):
         p=self.player
-        p.show('Esperando dos lecturas del jefe vivo en la sala 1/1…' if boss else 'Esperando a que se cargue el recorrido…')
+        p.show('Waiting for two readings of the live boss in room 1/1…' if boss else 'Waiting for the route to load…')
         streak=0
         start=time.monotonic()-p.delay
         finished=((9,9,0),(5,5,0)) if holiday and boss else (() if holiday else ((3,3,0),))
@@ -481,7 +481,7 @@ class RaidRecovery:
                                 and same_button(current,confirm_retry(im)))
                     if p.screen.click(p.rect,frame.size,current[1:],verify):
                         repeated+=1
-                        p.show('Confirmación de Retry repetida · esperando la primera sala…')
+                        p.show('Retry confirmed again · waiting for first room…')
                     next_try=time.monotonic()-p.delay+2.5
                     current=None
                 previous=current
@@ -508,7 +508,7 @@ class RaidRecovery:
                                 and same_button(current,locate(im)))
                     if advance.press(p.screen,p.rect,frame,current,verify,lambda:time.monotonic()-p.delay):
                         repeated+=1
-                        p.show(target+' · esperando la carga…')
+                        p.show(target+' · waiting for loading…')
                     next_try=time.monotonic()-p.delay+2.5
                     current=None
                 previous=current
@@ -516,13 +516,13 @@ class RaidRecovery:
                 target='Fight Boss' if boss else 'Next Stage'
                 if advance_button(frame,target):
                     diag.image_event(frame,'stage.unconfirmed',expected=target,attempts=3,level='warning')
-                    p.show('El botón sigue visible. Pulsa '+target+' en Roblox para continuar.')
+                    p.show('The button is still visible. Press '+target+' in Roblox to continue.')
                 next_try=float('inf')
             else:previous=None
             if time.monotonic()-p.delay-start>45:
-                raise Stop('No se ha confirmado la carga del recorrido. No se enviaron movimientos.')
+                raise Stop('Route loading not confirmed. No movement sent.')
             p.stop.wait(.16)
-        raise Stop('Reproducción detenida.')
+        raise Stop('Playback stopped.')
 
     @staticmethod
     def result_at(frame):
@@ -534,8 +534,8 @@ class RaidRecovery:
         return None
 
     def wait_result(self):
-        self.player.show('Ending · buscando Raid Completed u Out of Time y su botón Retry…')
-        return self.find(self.result_at,'el resultado de la raid y Retry',420)[0]
+        self.player.show('Ending · looking for Raid Completed or Out of Time and Retry…')
+        return self.find(self.result_at,'the raid result and Retry',420)[0]
 
     def confirm_or_loaded(self,choose,*,timeout=False):
         """After a verified Retry, the client can show a dialog or load directly."""
@@ -563,13 +563,13 @@ class RaidRecovery:
                 if (reading and reading[0]==1 and reading[1]>1 and reading[2]>0
                         and not timeout_choice(im) and not retry_button(im,'completed')):
                     return ('Loaded',0,0)
-            p.show('Retry · esperando confirmación o la primera sala…' if not attempt else
-                   'Retry · comprobando el intento %d de %d…'%(attempt+1,attempts))
-            state=self.find(next_button,'Retry Raid y su confirmación o la primera sala',30,
+            p.show('Retry · waiting for confirmation or first room…' if not attempt else
+                   'Retry · checking attempt %d of %d…'%(attempt+1,attempts))
+            state=self.find(next_button,'Retry Raid and confirmation or the first room',30,
                             press=lambda hit:hit[0] in ('Retry','Confirm'))
             diag.event('retry.response',attempt=attempt+1,detected=state[0],timeout=timeout)
             if state[0]=='Unchanged':
-                raise Stop('Roblox sigue mostrando Retry tras %d intentos. Pulsa Retry y reanuda desde la confirmación.'%attempts)
+                raise Stop('Roblox still shows Retry after %d attempts. Press Retry and resume from confirmation.'%attempts)
             if state[0]!='Retry':return
 
     def resume_confirmation(self):
@@ -577,8 +577,8 @@ class RaidRecovery:
         self.busy=True
         try:
             self.wait_limit()
-            self.player.show('Retry Raid · comprobando la confirmación pendiente…')
-            self.find(confirm_retry,'la confirmación de Retry Raid',8,True)
+            self.player.show('Retry Raid · checking pending confirmation…')
+            self.find(confirm_retry,'Retry Raid confirmation',8,True)
             self.wait_start(retry=True)
         finally:
             self.busy=False
@@ -591,8 +591,8 @@ class RaidRecovery:
         diag.event('retry.begin',reason=reason,initial=initial,loop=p.loop,tail_s=tail)
         choose=lambda im:retry_button(im,reason)
         try:
-            p.show(('Tiempo agotado' if reason=='timeout' else 'Raid completada')+' · comprobando Retry…')
-            self.find(choose,'el resultado y Retry',12)
+            p.show(('Time expired' if reason=='timeout' else 'Raid completed')+' · checking Retry…')
+            self.find(choose,'the result and Retry',12)
             if reason=='completed' and not initial:self.victories.win()
             if initial and reason=='completed' and self.teams:
                 # F9 after a manual opening: the user may still have CHEST
@@ -602,7 +602,7 @@ class RaidRecovery:
             self.restore_combat(reason,initial=initial)
             if p.loop or self.victories.holiday:self.wait_limit()
             if p.loop:
-                self.find(choose,'Retry en el resultado',9,True)
+                self.find(choose,'Retry on the results screen',9,True)
                 self.confirm_or_loaded(choose,timeout=reason=='timeout')
             ready=time.monotonic()-p.delay+tail
             if p.loop:self.wait_start(retry=True)

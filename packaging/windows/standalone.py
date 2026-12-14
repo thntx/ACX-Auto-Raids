@@ -41,13 +41,17 @@ def self_test():
                             const heading = document.querySelector('#hero h1');
                             const ready = !!document.querySelector('[data-act="play"]') &&
                                           !!document.querySelector('[data-act="updates"]');
-                            return ready && heading ? heading.textContent.trim() : '';
+                            const holiday = typeof db === 'object' && db?.projects?.find(q => q.theme === 'holiday');
+                            const recorded = holiday && holiday.parts.length === 5 &&
+                                holiday.parts.slice(0, 3).every(s => s.moves.length > 0) &&
+                                !!document.querySelector('[data-act="select:holiday"]');
+                            return ready && heading && recorded ? heading.textContent.trim() : '';
                         })()""")
                         if response == 'Curse':
                             result.append('ok')
                             break
                 time.sleep(.25)
-            if not result:raise RuntimeError('The Curse player did not load.')
+            if not result:raise RuntimeError('Could not load Curse and the bundled Holiday route.')
         except Exception:
             result.append(traceback.format_exc())
         finally:
@@ -78,7 +82,7 @@ def main():
         log = folder / 'startup.log'
         log.write_text(traceback.format_exc(), encoding='utf-8')
         ctypes.windll.user32.MessageBoxW(None,
-            'No se pudo iniciar ACX Auto Raids. Comprueba que tienes Microsoft Edge WebView2 Runtime.\n\nRegistro local en ' + str(log),
+            'ACX Auto Raids could not start. Check that Microsoft Edge WebView2 Runtime is installed.\n\nLocal log at ' + str(log),
             'ACX Auto Raids', 16)
         return 1
     return 0

@@ -47,8 +47,8 @@ class Desktop:
         self.cancelled=False
 
     def check(self):
-        if self.stop.is_set():raise Stop('Asistente detenido.')
-        if self.cancelled:raise Stop('Se cerró el permiso de pantalla.')
+        if self.stop.is_set():raise Stop('Assistant stopped.')
+        if self.cancelled:raise Stop('Screen access was closed.')
 
     def call(self,api,method,params=None,path=PATH,timeout=3000,target=BUS):
         return self.bus.call_sync(target,path,api,method,params,None,
@@ -80,12 +80,12 @@ class Desktop:
             elif method=='Start':params=V('(osa{sv})',(self.session,'',options))
             else:params=V('(oa{sv})',(self.session,options))
             path=self.call(api,method,params)[0]
-            if path!=expected:raise Stop('El portal no devolvió la solicitud esperada.')
+            if path!=expected:raise Stop('Unexpected portal response.')
             deadline=time.monotonic()+90
             while not ready.wait(.1):
                 self.check()
-                if time.monotonic()>deadline:raise Stop('No se confirmó el permiso a tiempo.')
-            if len(response)!=2 or response[0]:raise Stop('Permiso cancelado o no disponible.')
+                if time.monotonic()>deadline:raise Stop('Permission was not confirmed in time.')
+            if len(response)!=2 or response[0]:raise Stop('Permission cancelled or unavailable.')
             return response[1]
         finally:
             self.bus.signal_unsubscribe(sub)
@@ -106,17 +106,17 @@ class Desktop:
         if pointer:self.request(SC,'SelectSources',{'types':V('u',1),'multiple':V('b',False),'cursor_mode':V('u',1)})
         result=self.request(RD,'Start',{})
         if result.get('devices',0)&types!=types:
-            raise Stop('GNOME no autorizó todos los controles solicitados.')
+            raise Stop('GNOME did not allow all requested controls.')
         if access:self.restorable=access.remember(types,result.get('restore_token'))
         if not pointer:return
         if len(result.get('streams',[]))!=1:
-            raise Stop('Se necesita compartir una sola pantalla y autorizar el puntero.')
+            raise Stop('Share just one screen and allow pointer access.')
         self.node,props=result['streams'][0]
         self.origin=props.get('position',(0,0))
         self.size=props.get('logical_size',props.get('size'))
         if not self.size:
             self.size=self.track('GetResolution')
-        if min(self.size)<=0:raise Stop('No se pudo determinar la escala del monitor.')
+        if min(self.size)<=0:raise Stop('Could not determine display scale.')
         self.props=props
         if video:self.start_capture()
 
@@ -125,7 +125,7 @@ class Desktop:
         if self.pipe:
             self.sink.emit('try-pull-sample',0)
             if self.pipe.set_state(Gst.State.PLAYING)==Gst.StateChangeReturn.FAILURE:
-                raise Stop('No se pudo reanudar la captura del monitor.')
+                raise Stop('Unable to resume screen capture.')
             return
         props=self.props
         result,fds=self.bus.call_with_unix_fd_list_sync(BUS,PATH,SC,'OpenPipeWireRemote',
@@ -140,17 +140,17 @@ class Desktop:
         else:source.set_property('path',str(self.node))
         self.sink=self.pipe.get_by_name('frames')
         if self.pipe.set_state(Gst.State.PLAYING)==Gst.StateChangeReturn.FAILURE:
-            raise Stop('No se pudo iniciar la captura del monitor.')
+            raise Stop('Could not start screen capture.')
 
     def check_focus(self,rect):
         self.check()
         active=self.active()
         if not active or active[0]!=rect[0]:
             diag.event('window.focus_lost',level='warning')
-            raise Stop('Se cambió de ventana. Asistente detenido.')
+            raise Stop('Window changed. Assistant stopped.')
         if tuple(active)!=tuple(rect):
             if not isinstance(rect,list) or not is_game(getattr(self,'target',None)):
-                raise Stop('La ventana de la macro cambió de tamaño o posición.')
+                raise Stop('The macro window moved or changed size.')
             diag.event("window.changed",old_size=rect[3:],size=active[3:])
             rect[:]=active
         if getattr(self,'size',None):
@@ -158,7 +158,7 @@ class Desktop:
             ox,oy=self.origin
             sw,sh=self.size
             if min(w,h)<2 or x<ox or y<oy or x+w>ox+sw or y+h>oy+sh:
-                raise Stop('Mantén toda la ventana dentro del monitor compartido.')
+                raise Stop('Keep the whole window inside the shared display.')
 
     def frame(self,rect):
         began=time.monotonic()
@@ -167,16 +167,16 @@ class Desktop:
         snapshot=tuple(rect)
         _,x,y,w,h=snapshot;x-=ox;y-=oy
         if x<0 or y<0 or x+w>lw or y+h>lh:
-            raise Stop('Coloca todo Roblox dentro del monitor que has compartido.')
+            raise Stop('Keep all of Roblox inside the shared display.')
         end=time.monotonic()+4
         while True:
             sample=self.sink.emit('try-pull-sample',200*Gst.MSECOND)
             if sample:break
             self.check_focus(rect)
-            if time.monotonic()>end:raise Stop('No se recibieron imágenes. Revisa el monitor compartido.')
+            if time.monotonic()>end:raise Stop('No frames received. Check the shared display.')
         s=sample.get_caps().get_structure(0)
         fw,fh=s.get_value('width'),s.get_value('height')
-        if abs(fw/fh-lw/lh)>.04:raise Stop('La proporción de la captura no coincide con la del monitor.')
+        if abs(fw/fh-lw/lh)>.04:raise Stop('The capture and display aspect ratios differ.')
         b=sample.get_buffer()
         stride=(fw*3+3)&~3
         im=Image.frombytes('RGB',(fw,fh),bytes(b.extract_dup(0,b.get_size())),'raw','RGB',stride,1)
@@ -229,7 +229,7 @@ class Desktop:
         if getattr(self,'frame_rect',snapshot)!=snapshot:return False
         _,x,y,w,h=rect
         gx=x+pt[0]*w/frame_size[0];gy=y+pt[1]*h/frame_size[1]
-        if not (x+5<gx<x+w-5 and y+5<gy<y+h-5):raise Stop('Punto fuera de Roblox.')
+        if not (x+5<gx<x+w-5 and y+5<gy<y+h-5):raise Stop('Point outside Roblox.')
         px=gx-self.origin[0];py=gy-self.origin[1]
         motion=V('(oa{sv}udd)',(self.session,{},self.node,px,py))
         # A compositor update can lag behind a delivered motion. Reposition
@@ -268,7 +268,7 @@ class Desktop:
             if distance<=5:break
             if attempt<2:self.stop.wait(.06)
         else:
-            raise PointerMiss('El cursor quedó a %.0f px tras tres intentos. No se pulsó.'%distance)
+            raise PointerMiss('Pointer missed by %.0f px after three attempts. Click cancelled.'%distance)
         self.check()
         try:
             self.call(RD,'NotifyPointerButton',V('(oa{sv}iu)',(self.session,{},272,1)))
@@ -385,11 +385,11 @@ class CardSession:
     def run(self):
         diag.begin('cards',count=self.count,priority=self.order)
         screen=None
-        reason='Asistente detenido.'
+        reason='Assistant stopped.'
         try:
-            self.show('Conectando al monitor de Roblox…')
+            self.show('Connecting to the Roblox display…')
             screen=self.acquire_screen()
-            self.show('Pon Roblox en primer plano en los próximos 30 segundos.')
+            self.show('Focus Roblox within 30 seconds.')
             deadline=time.monotonic()+30
             while not self.stop.wait(.15):
                 screen.check()
@@ -397,16 +397,16 @@ class CardSession:
                 if rect:
                     self.monitor(screen,list(rect))
                     break
-                if time.monotonic()>deadline:raise Stop('Roblox no está en primer plano.')
+                if time.monotonic()>deadline:raise Stop('Roblox is not in the foreground.')
         except Stop as e:
             if not self.stop.is_set():diag.fault('cards',e)
             reason=str(e)
         except GLib.Error as e:
             diag.fault('cards.platform',e)
-            reason='No se pudo acceder al escritorio. '+str(e.message)[:135]
+            reason='Unable to access the desktop. '+str(e.message)[:135]
         except Exception as e:
             diag.fault('cards',e)
-            reason='Fallo de lectura. '+str(e)[:135]
+            reason='Read failed. '+str(e)[:135]
         finally:
             if screen:self.release_screen(screen)
             diag.end(cancelled=self.stop.is_set())
@@ -434,12 +434,12 @@ class CardSession:
                         and not getattr(self,'paused',self.stop).is_set())
             sent=advance_click.press(screen,rect,frame,button,verify,clock)
             if not sent and advance_click.misses==3:
-                self.show('No se pudo confirmar el botón. Pulsa '+button[0]+' en Roblox para continuar.')
+                self.show('Could not verify the button. Press '+button[0]+' in Roblox to continue.')
             return sent
         partial_streak=0
         saw_cards=False
         saw_titles=False
-        self.show('Activo · esperando '+str(self.count)+' cartas en Roblox.')
+        self.show('Active · waiting '+str(self.count)+' cards in Roblox.')
         while not self.stop.wait(.24):
             if during and not during():return
             frame=screen.frame(rect)
@@ -462,12 +462,12 @@ class CardSession:
                 retry=getattr(screen,'retry_capture',None)
                 if retry:retry()
             if integrated and now-phase_start>35:
-                if mode=='advance':issue='Falta el botón de avance'
-                elif mode=='chosen':issue='La oferta sigue visible tras el clic'
-                elif saw_titles:issue='La selección cambió antes de confirmar el clic'
-                elif saw_cards:issue='Se ven las cartas pero no se leen los títulos'
-                else:issue='No se localizan las cartas'
-                raise Stop(f'{issue} en 35 s · {frame.width} × {frame.height}.')
+                if mode=='advance':issue='Advance button missing'
+                elif mode=='chosen':issue='The offer is still visible after clicking'
+                elif saw_titles:issue='Selection changed before the click was confirmed'
+                elif saw_cards:issue='Cards are visible but titles are unreadable'
+                else:issue='Cannot locate cards'
+                raise Stop(f'{issue} in 35 s · {frame.width} × {frame.height}.')
             if integrated and not advance and mode=='scan' and not boxes:
                 # The user may already have picked the card while resuming.
                 if passed and passed(frame):return
@@ -484,7 +484,7 @@ class CardSession:
                 if same_button(previous_button,button):
                     if press(frame,button):
                         if integrated and hasattr(self,'measure'):self.measure('button',clock()-phase_start)
-                        self.show(button[0]+' · esperando la carga…')
+                        self.show(button[0]+' · waiting for loading…')
                         return
                     button=None
                 previous_button=button
@@ -498,10 +498,10 @@ class CardSession:
                         if getattr(self,'raid',None) and self.loop:
                             if not notified:
                                 diag.image_event(frame,'cards.unconfirmed',attempts=attempts,level='warning')
-                                self.show('La oferta sigue abierta. Elige la carta en Roblox para continuar.')
+                                self.show('Offer still open. Choose a card in Roblox to continue.')
                                 notified=True
                             continue
-                        raise Stop('La oferta sigue abierta. No se confirmó la elección en Roblox.')
+                        raise Stop('Offer still open. Selection not confirmed in Roblox.')
                     again=inspect_cards(frame,self.count,self.order,boxes,recover=integrated)
                     if not refined_offer(pending,again):
                         prev=None
@@ -515,7 +515,7 @@ class CardSession:
                         diag.image_event(frame,'cards.refined',previous=pending['chosen'],chosen=again['chosen'])
                     pending=again
                     pt=card_point(again)
-                    self.show('La carta sigue visible. Reintentando · '+again['cards'][again['chosen']]['name'])
+                    self.show('Card still visible. Retrying · '+again['cards'][again['chosen']]['name'])
                     if self.press_card(screen,rect,frame,again,pt,during,attempts):
                         attempts+=1
                         clicked_at=clock()
@@ -526,7 +526,7 @@ class CardSession:
                 missing+=1
                 if missing<2:continue
                 if integrated and hasattr(self,'measure'):self.measure('cards',clock()-opened)
-                self.show('Oferta cerrada · '+pending['cards'][pending['chosen']]['name'])
+                self.show('Offer closed · '+pending['cards'][pending['chosen']]['name'])
                 if not advance:return
                 mode='advance';prev=None;advance_since=phase_start=now
             if mode=='advance':
@@ -536,7 +536,7 @@ class CardSession:
                     continue
                 if not during and now-advance_since>18:
                     mode='scan';prev=None
-                    self.show('Esperando la siguiente elección.')
+                    self.show('Waiting for the next choice.')
                     continue
                 if not advance_click.ready(now):
                     prev=None
@@ -546,7 +546,7 @@ class CardSession:
                 if same_button(prev,button):
                     if press(frame,button):
                         if integrated and hasattr(self,'measure'):self.measure('button',clock()-phase_start)
-                        self.show(button[0]+' · esperando la siguiente elección.')
+                        self.show(button[0]+' · waiting for the next choice.')
                         if during:return
                         advance_click=AdvanceClick()
                         mode='scan'
@@ -562,7 +562,7 @@ class CardSession:
             recover=integrated and now-seen_since>=2
             result=inspect_cards(frame,self.count,self.order,boxes,recover=recover)
             if not result or (not result.get('partial') and all(card['name']==UNKNOWN for card in result['cards'])):
-                self.show('Cartas detectadas. Esperando títulos legibles…')
+                self.show('Cards detected. Waiting for readable titles…')
                 prev=None
                 partial_streak=0
                 continue
@@ -574,10 +574,10 @@ class CardSession:
             if result.get('partial'):
                 partial_streak+=1
                 if partial_streak<3 or now-seen_since<3:continue
-                self.show('Oferta estable · aplicando la prioridad de carta desconocida.')
+                self.show('Stable selection · using unknown card priority.')
             card=result['cards'][result['chosen']]
             if self.press_card(screen,rect,frame,result,card_point(result),during):
-                self.show('Clic enviado · '+card['name']+' · esperando el cierre de la oferta.',result=result)
+                self.show('Click sent · '+card['name']+' · waiting for the offer to close.',result=result)
                 pending=result
                 attempts=1
                 notified=False
@@ -585,7 +585,7 @@ class CardSession:
                 rearm=clicked_at+3
             prev=None
 
-        if self.stop.is_set():raise Stop('Reproducción detenida.')
+        if self.stop.is_set():raise Stop('Playback stopped.')
 
     def press_card(self,screen,rect,frame,result,pt,during,attempt=0):
         def confirm(new):

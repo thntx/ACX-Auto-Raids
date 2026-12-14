@@ -23,7 +23,7 @@ OCR=HERE/'ocr'
 
 def order_of(order):
     if not isinstance(order,list) or len(order)!=len(NAMES) or sorted(order)!=sorted(NAMES):
-        raise ValueError('Orden de cartas incompleto.')
+        raise ValueError('Incomplete card priorities.')
     return order
 
 
@@ -226,7 +226,7 @@ def title(frame,box,*,normalise=False):
     if fill<.012 or fill>.54 or not ink or ink[2]-ink[0]<w*.12:return None
     if abs((ink[0]+ink[2])*.5-w*.5)>.115*w:return None
     hit=score(bright.filter(ImageFilter.GaussianBlur(max(.5,w*.006))))
-    if hit:return (hit[0],round(hit[1],3),'forma')
+    if hit:return (hit[0],round(hit[1],3),'shape')
     text=bright.resize((520,round(bright.height*520/w)),Image.Resampling.BICUBIC)
     return identify_title(text.tobytes(),text.size)
 
@@ -246,10 +246,10 @@ def classify(words):
     name,confidence,_=words[0]
     for known in NAMES:
         if code(name)==code(known) and confidence>=34:
-            return (known,round(confidence/100,2),'texto')
+            return (known,round(confidence/100,2),'text')
     # A new, readable English label is distinct from a frame with no legible title.
     if confidence>=74 and re.fullmatch(r"[A-Za-z][A-Za-z '’-]{2,36}",name) and code(name) not in ('buy','continue','cancel','purchase','retry','return','nextstage','fightboss'):
-        return (UNKNOWN,round(confidence/100,2),'nuevo')
+        return (UNKNOWN,round(confidence/100,2),'new')
     return None
 
 
@@ -296,7 +296,7 @@ def inspect_cards(frame,count,order,boxes=None,*,recover=False):
                 if alternate and alternate[0]!=UNKNOWN:
                     read=alternate
                     break
-            if not read:read=(UNKNOWN,0,'sin título')
+            if not read:read=(UNKNOWN,0,'untitled')
         if read is None:
             diag.image_event(frame,'cards.unreadable',box=box,header=anchored,recovery=recover)
             return None
@@ -310,9 +310,9 @@ def inspect_cards(frame,count,order,boxes=None,*,recover=False):
 
 
 def inspect_png(path,count,order):
-    if path.stat().st_size>10000000:raise ValueError('PNG demasiado grande')
+    if path.stat().st_size>10000000:raise ValueError('PNG is too large')
     with Image.open(path,formats=('PNG',)) as image:
-        if image.width*image.height>12500000:raise ValueError('Demasiados píxeles')
+        if image.width*image.height>12500000:raise ValueError('Too many pixels')
         frame=image.convert('RGB')
     return inspect_cards(frame,count,order)
 

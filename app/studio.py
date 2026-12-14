@@ -99,7 +99,7 @@ class Studio(Gtk.Application):
         if self.card_session:self.card_session.stop.set()
         self.access.clear(shutdown=True)
         if self.take:
-            self.take.finish('Cierre',False)
+            self.take.finish('Closed',False)
         self.window=None
 
     def busy(self):
@@ -112,11 +112,11 @@ class Studio(Gtk.Application):
     def shortcut(self,action):
         diag.event('shortcut',action=action)
         if action=='unavailable':
-            self.send(kind='message',text='Atajos en Sober no disponibles. Revisa la extensión y el teclado.')
+            self.send(kind='message',text='Shortcuts in Sober unavailable. Check the extension and keyboard.')
             return
         if getattr(self,'choosing',False):return
         if self.take and not self.take.done:
-            if action=='record':self.take.finish('Toma detenida con el atajo de grabación.')
+            if action=='record':self.take.finish('Recording stopped using the recording shortcut.')
             elif action=='skip':self.take.mark()
             return
         if self.player and self.player.thread.is_alive():
@@ -139,8 +139,23 @@ class Studio(Gtk.Application):
         scheme=self.desktop.get_string('color-scheme')
         return {'prefer-dark':True,'prefer-light':False,'default':False}.get(scheme)
 
-    def label(self,es,en,ca):
-        return {'es':es,'ca':ca}.get(self.language,en)
+    def label(self,english):
+        translations = {
+            'Cancel': ['Cancelar', 'Cancel·la', 'Cancelar', 'Annuler'],
+            'Choose': ['Elegir', 'Tria', 'Escolher', 'Choisir'],
+            'Sober · default': ['Sober · predeterminado', 'Sober · per defecte', 'Sober · padrão', 'Sober · par défaut'],
+            'Macro window': ['Ventana de la macro', 'Finestra de la macro', 'Janela da macro', 'Fenêtre de la macro'],
+            'Export a copy': ['Exportar una copia', 'Exporta una còpia', 'Exportar uma cópia', 'Exporter une copie'],
+            'Import a copy': ['Importar una copia', 'Importa una còpia', 'Importar uma cópia', 'Importer une copie'],
+            'Export': ['Exportar', 'Exporta', 'Exportar', 'Exporter'],
+            'Import': ['Importar', 'Importa', 'Importar', 'Importer'],
+            'Recording and playback only work while this window is in the foreground.': ['Solo se grabará o reproducirá con esta ventana en primer plano.', 'Només es gravarà o reproduirà amb aquesta finestra en primer pla.', 'A gravação e a reprodução só funcionam com esta janela em primeiro plano.', 'L’enregistrement et la lecture nécessitent que cette fenêtre soit au premier plan.'],
+            'Selection resets when switching macros or closing the app.': ['La selección se restablece al cambiar de macro o cerrar la aplicación.', "La selecció es restableix en canviar de macro o tancar l'aplicació.", 'A seleção é redefinida ao mudar de macro ou fechar o aplicativo.', 'La sélection est réinitialisée si vous changez de macro ou fermez l’application.'],
+            'PNG screenshot': ['Captura PNG', 'Captura PNG', 'Captura de tela PNG', 'Capture d’écran PNG'],
+            'Projects and recordings': ['Proyectos y grabaciones', 'Projectes i gravacions', 'Projetos e gravações', 'Projets et enregistrements'],
+        }
+        index = {'es': 0, 'ca': 1, 'pt': 2, 'fr': 3}.get(self.language)
+        return english if index is None else translations[english][index]
 
     def pick_window(self,project):
         bus=Gio.bus_get_sync(Gio.BusType.SESSION,None)
@@ -148,20 +163,20 @@ class Studio(Gtk.Application):
             Gio.DBusCallFlags.NO_AUTO_START,500,None).unpack()[0])
         choices=[None]+[w for w in windows if w.get('Class') and w.get('Pid')!=os.getpid()
                          and w.get('Address') and not w.get('IsHidden')]
-        dialog=Gtk.Dialog(title=self.label('Ventana de la macro','Macro window','Finestra de la macro'),transient_for=self.window,modal=True)
-        dialog.add_button(self.label('Cancelar','Cancel','Cancel·la'),Gtk.ResponseType.CANCEL)
-        dialog.add_button(self.label('Elegir','Choose','Tria'),Gtk.ResponseType.OK)
+        dialog=Gtk.Dialog(title=self.label('Macro window'),transient_for=self.window,modal=True)
+        dialog.add_button(self.label('Cancel'),Gtk.ResponseType.CANCEL)
+        dialog.add_button(self.label('Choose'),Gtk.ResponseType.OK)
         area=dialog.get_content_area()
         area.set_border_width(18)
         area.set_spacing(12)
-        area.add(Gtk.Label(label=self.label('Solo se grabará o reproducirá con esta ventana en primer plano.','Recording and playback only work while this window is in the foreground.','Només es gravarà o reproduirà amb aquesta finestra en primer pla.')))
+        area.add(Gtk.Label(label=self.label('Recording and playback only work while this window is in the foreground.')))
         combo=Gtk.ComboBoxText()
-        combo.append_text(self.label('Sober · predeterminado','Sober · default','Sober · per defecte'))
+        combo.append_text(self.label('Sober · default'))
         for w in choices[1:]:
             combo.append_text(w['Class']+' · '+str(w.get('Title',''))[:46])
         combo.set_active(0)
         area.add(combo)
-        area.add(Gtk.Label(label=self.label('La selección se restablece al cambiar de macro o cerrar la aplicación.','Selection resets when switching macros or closing the app.',"La selecció es restableix en canviar de macro o tancar l'aplicació.")))
+        area.add(Gtk.Label(label=self.label('Selection resets when switching macros or closing the app.')))
         self.choosing=True
         try:
             dialog.show_all()
@@ -174,15 +189,15 @@ class Studio(Gtk.Application):
             self.choosing=False
 
     def choose(self,save,name=None,png=False):
-        d=Gtk.FileChooserNative.new(self.label('Exportar una copia','Export a copy','Exporta una còpia') if save else self.label('Importar una copia','Import a copy','Importa una còpia'),self.window,
+        d=Gtk.FileChooserNative.new(self.label('Export a copy') if save else self.label('Import a copy'),self.window,
             Gtk.FileChooserAction.SAVE if save else Gtk.FileChooserAction.OPEN,
-            self.label('Exportar','Export','Exporta') if save else self.label('Importar','Import','Importa'),self.label('Cancelar','Cancel','Cancel·la'))
+            self.label('Export') if save else self.label('Import'),self.label('Cancel'))
         if save:
             d.set_do_overwrite_confirmation(True)
             d.set_current_name(Path(name).name)
         else:
             filt=Gtk.FileFilter()
-            filt.set_name(self.label('Captura PNG','PNG screenshot','Captura PNG') if png else self.label('Proyectos y grabaciones','Projects and recordings','Projectes i gravacions'))
+            filt.set_name(self.label('PNG screenshot') if png else self.label('Projects and recordings'))
             for pattern in (('*.png','*.PNG') if png else ('*.json','*.macro')):
                 filt.add_pattern(pattern)
             d.add_filter(filt)
@@ -227,14 +242,14 @@ class Studio(Gtk.Application):
                 if os.getenv('RAID_TEST_ISOLATED')!='1':self.shortcuts.configure(msg.get('preset','classic'),msg.get('bindings'))
             elif op=='forgetAccess':
                 if self.busy() or (self.card_session and self.card_session.thread.is_alive()):
-                    self.send(kind='message',text='Detén la reproducción antes de desconectar GNOME.')
+                    self.send(kind='message',text='Stop playback before disconnecting GNOME.')
                     return
                 self.access.clear()
-                self.send(kind='message',text='Permiso olvidado. GNOME lo pedirá la próxima vez.')
+                self.send(kind='message',text='Permission forgotten. GNOME will ask again next time.')
             elif op=='play':
                 from playback import Playback
                 if self.busy() or (self.card_session and self.card_session.thread.is_alive()):
-                    self.send(kind='player',token=msg['token'],done=True,text='Termina primero la otra sesión.')
+                    self.send(kind='player',token=msg['token'],done=True,text='Finish the other session first.')
                     return
                 self.player=Playback(msg,self.send,self.target if msg.get("mode")=="macro" else None,
                                      victories_path=STATE.with_name('victorias.json'))
@@ -246,50 +261,50 @@ class Studio(Gtk.Application):
                     else:self.player.toggle_pause()
             elif op=='record':
                 if self.busy() or (self.card_session and self.card_session.thread.is_alive()):
-                    self.send(kind='record',token=msg['token'],done=True,events=[],reason='Termina primero la otra sesión.')
+                    self.send(kind='record',token=msg['token'],done=True,events=[],reason='Finish the other session first.')
                     return
                 self.take=Take(msg['token'],self.send,self.target)
                 self.take.bindings=self.shortcuts.bindings
                 self.take.stage=msg.get('stage') is True
                 self.take.shared=msg.get('shared') is True
             elif op=='stop' and self.take and self.take.token==msg['token']:
-                self.take.finish('Grabación detenida.')
+                self.take.finish('Recording stopped.')
             elif op=='zonePng':
                 path=self.choose(False,png=True)
                 if path:
                     from PIL import Image
                     from zones import read_hud
-                    text='No se distinguen los tres indicadores superiores. Prueba con la ventana de juego completa.'
+                    text='Cannot read the three top counters. Try showing the entire game window.'
                     try:
                         if path.stat().st_size>10000000:raise ValueError()
                         with Image.open(path,formats=('PNG',)) as frame:
                             if frame.width*frame.height>12500000:raise ValueError()
                             value=read_hud(frame.convert('RGB'))
-                        if value:text='Sala %d/%d · Enemigos restantes · %d'%value
-                    except Exception:text='Usa un PNG de hasta 10 MB y 12,5 megapíxeles.'
+                        if value:text='Room %d/%d · Remaining enemies · %d'%value
+                    except Exception:text='Use a PNG up to 10 MB and 12.5 megapixels.'
                     self.send(kind='zoneRead',text=text)
             elif op=='buffPng':
                 path=self.choose(False,png=True)
                 if path:
                     token=msg['token']
-                    self.send(kind='buffPng',token=token,text='Buscando las cartas…')
+                    self.send(kind='buffPng',token=token,text='Looking for cards…')
                     def read_cards():
                         from buffs import inspect_png
                         try:
                             result=inspect_png(path,msg['count'],msg['order'])
-                            text='Lectura de la captura. No se ha pulsado nada.' if result else 'No se distingue la fila completa. Usa un PNG de toda el área del juego con los títulos en inglés visibles.'
+                            text='Screenshot analysed. No clicks sent.' if result else 'Cannot see the full row. Use a PNG of the entire game with English titles.'
                         except Exception:
                             diag.fault("vision.file")
-                            text='No se pudo analizar la captura.';result=None
+                            text='Could not analyse screenshot.';result=None
                         GLib.idle_add(lambda:self.send(kind='buffPng',token=token,text=text,result=result))
                     Thread(target=read_cards,daemon=True).start()
             elif op=='buffStart':
                 from card_session import CardSession
                 if self.card_session and self.card_session.thread.is_alive():
-                    self.send(kind='buffLive',token=msg['token'],done=True,text='La sesión anterior aún se está cerrando.')
+                    self.send(kind='buffLive',token=msg['token'],done=True,text='Previous session is still closing.')
                     return
                 if self.busy():
-                    self.send(kind='buffLive',token=msg['token'],done=True,text='Termina primero la grabación o la reproducción.')
+                    self.send(kind='buffLive',token=msg['token'],done=True,text='Finish recording or playback first.')
                     return
                 self.card_session=CardSession(msg['token'],msg['mode'],msg['order'],self.send)
                 self.card_session.access=self.access
@@ -301,14 +316,14 @@ class Studio(Gtk.Application):
                 path=self.choose(False,png=True)
                 if path:
                     token=msg['token']
-                    self.send(kind='vision',token=token,status='Leyendo el texto en inglés…')
+                    self.send(kind='vision',token=token,status='Reading English text…')
                     def read_image():
                         try:
                             from vision import scan
                             result=dict(data=scan(path))
                         except Exception:
                             diag.fault("vision.file")
-                            result=dict(status='No se pudo analizar el PNG. Usa una imagen de hasta 10 MB y 12,5 megapíxeles.')
+                            result=dict(status='Cannot analyse PNG. Use an image up to 10 MB and 12.5 megapixels.')
                         GLib.idle_add(lambda:self.send(kind='vision',token=token,**result))
                     Thread(target=read_image,daemon=True).start()
             elif op=='import':
@@ -320,21 +335,21 @@ class Studio(Gtk.Application):
                 path=self.choose(True,msg['name'])
                 if path:
                     if path.suffix not in ('.json','.macro') or path.resolve()==STATE.resolve():
-                        self.send(kind='message',text='Usa un archivo nuevo con extensión .json o .macro.')
+                        self.send(kind='message',text='Use a new .json or .macro file.')
                         return
                     atomic(path,msg['text'])
-                    self.send(kind='message',text='Copia exportada · '+path.name)
+                    self.send(kind='message',text='Copy exported · '+path.name)
         except Exception as exc:
             diag.fault('host.command',exc)
             if op=='play':
-                error=str(exc) if isinstance(exc,ValueError) else 'Revisa las acciones de la raid y los permisos de GNOME.'
+                error=str(exc) if isinstance(exc,ValueError) else 'Check raid actions and GNOME permissions.'
                 self.send(kind='player',token=msg.get('token'),done=True,text=error)
-            elif op=='buffStart':self.send(kind='buffLive',token=msg.get('token'),done=True,text='Error al iniciar el asistente de cartas.')
-            elif op=='record':self.send(kind='record',token=msg.get('token'),done=True,events=[],reason='No se pudo iniciar la grabación.')
+            elif op=='buffStart':self.send(kind='buffLive',token=msg.get('token'),done=True,text='Could not start card assistant.')
+            elif op=='record':self.send(kind='record',token=msg.get('token'),done=True,events=[],reason='Could not start recording.')
             elif op=='save':self.send(kind='saved',good=False)
             elif op=='load':
-                self.view.load_plain_text('No se pudo leer el proyecto guardado. Se conserva el archivo original en '+str(STATE))
-            else:self.send(kind='message',text='No se pudo completar la operación. Comprueba el formato, el tamaño y los permisos del archivo.')
+                self.view.load_plain_text('Could not read the saved project. Original preserved at '+str(STATE))
+            else:self.send(kind='message',text='Operation failed. Check file format, size and permissions.')
 
 if __name__=='__main__':
     os.umask(0o077)
