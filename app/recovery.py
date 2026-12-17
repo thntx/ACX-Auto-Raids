@@ -4,7 +4,7 @@ import time
 import threading
 from card_session import Desktop, PointerMiss, ReleaseDrift, Stop, same_button, click_allowed, press_advance
 from zones import read_hud
-from victories import Victories
+from victories import DailyChest, Victories
 from inventory import read_inventory, panel as inventory_panel
 from labels import (team_control,team_tab,team_panel,timeout_choice,retry_button,confirm_retry,
                     dismiss_results,key_results_close,result_choice,finished_stage,advance_button,
@@ -57,6 +57,9 @@ class RaidRecovery:
         self.player=player
         self.teams=teams
         self.victories=Victories(path=victories_path,holiday=getattr(player,'count',2)==3)
+        theme=getattr(player,'theme',None)
+        self.daily=DailyChest(victories_path,theme) if (victories_path and teams
+            and not self.victories.holiday and theme in ('curse','marine')) else None
         self.configure(1,4,False)
         self.slot=None
         self.restore_pending=False
@@ -416,10 +419,20 @@ class RaidRecovery:
             diag.image_event(frame,'loot.anchor',armed=bool(marker))
         return False
 
-    def try_key_chest(self):
-        """Offer one paid interaction per clear, only after seeing the key."""
+    def daily_period(self):
+        if not self.daily:return None
+        try:
+            state=self.daily.snapshot()
+            if state['status']=='available':return state['period']
+        except OSError:
+            diag.fault('daily.chest')
+        return None
+
+    def try_key_chest(self,free_day=None):
+        """Use today's free attempt first. Paid attempts require the inventory check."""
         p=self.player
-        if not self.key_chest or self.first_attempt_at is None or self.key_attempted or self.chest_retries:return
+        if self.first_attempt_at is None or self.key_attempted:return
+        if free_day is None and (not self.key_chest or self.chest_retries):return
         if self.slot!=self.chest_slot or p.held:raise Stop('Key Chest · team or controls unverified.')
         def outside(im):
             if inventory_panel(im) or team_panel(im) or team_tab(im) or confirm_retry(im):return None
@@ -432,25 +445,29 @@ class RaidRecovery:
         if not state or state[0]!='Game':
             p.show('Key Chest · game finished or screen unconfirmed. Skipping key.')
             return
-        p.show('Key Chest · looking for Raid Key in inventory…')
-        self.tap(35)  # H
-        def items(im):
-            found=read_inventory(im)
-            diag.image_event(im,"key.inventory",readable=found is not None,found=found)
-            if found is not None:return ('Key' if found else 'Empty',0,0)
-        item=self.find(items,'the inventory',8,stable=.55,optional=True)
-        im=p.screen.frame(p.rect)
-        if not inventory_panel(im):
-            p.show('Inventory not confirmed. Skipping Key Chest.')
-            return
-        ready=bool(item and item[0]=='Key' and read_inventory(im) is True)
-        self.tap(35)
-        state=self.find(outside,'the return to gameplay after closing Inventory',10,stable=.2)
-        if state[0]=='Results':return
-        if not ready:
-            p.show('Raid Key not detected. Continuing without spending a key.')
-            return
-        p.show('Raid Key confirmed · approaching second chest…')
+        if free_day is not None:
+            if self.daily_period()!=free_day:return
+            p.show('Free chest · approaching second chest…')
+        else:
+            p.show('Key Chest · looking for Raid Key in inventory…')
+            self.tap(35)  # H
+            def items(im):
+                found=read_inventory(im)
+                diag.image_event(im,"key.inventory",readable=found is not None,found=found)
+                if found is not None:return ('Key' if found else 'Empty',0,0)
+            item=self.find(items,'the inventory',8,stable=.55,optional=True)
+            im=p.screen.frame(p.rect)
+            if not inventory_panel(im):
+                p.show('Inventory not confirmed. Skipping Key Chest.')
+                return
+            ready=bool(item and item[0]=='Key' and read_inventory(im) is True)
+            self.tap(35)
+            state=self.find(outside,'the return to gameplay after closing Inventory',10,stable=.2)
+            if state[0]=='Results':return
+            if not ready:
+                p.show('Raid Key not detected. Continuing without spending a key.')
+                return
+            p.show('Raid Key confirmed · approaching second chest…')
         self.tap(30,.25)  # A
         p.wait_until(time.monotonic()-p.delay+.12)
         # A terminal panel may have appeared while moving. Never issue
@@ -460,9 +477,17 @@ class RaidRecovery:
                 or team_tab(im) or confirm_retry(im) or reward_prompt(im)):
             diag.event('key.skip',reason='overlay')
             return
+        p.checkpoint()
+        if free_day is not None:
+            # Persist before E, even if the second reward is never observed.
+            try:
+                if not self.daily.reserve(free_day):return
+            except OSError:
+                diag.fault('daily.chest')
+                return
         self.key_attempted=True
-        diag.event("key.open_attempt",team=self.slot,confirmed=ready)
-        self.tap(18)  # E, never repeat a paid action
+        diag.event("key.open_attempt",team=self.slot,confirmed=free_day is None,free=free_day is not None)
+        self.tap(18)  # Never repeat a second-chest interaction.
         p.show('Key Chest · checking the result before returning to RAID…')
         # The first chest's small Retry banner can persist during the
         # second opening animation. Prefer a new reward or the final panel.
@@ -522,8 +547,6 @@ class RaidRecovery:
         p=self.player
         if not self.retry_enabled(delay):return False
         attempt=self.chest_retries+1
-        # A delayed reward during recovery must not trigger a paid interaction.
-        self.key_checked=True
         for _ in range(2):
             p.stop.wait(.13)
             if not self.retry_enabled(delay):return False
@@ -573,15 +596,19 @@ class RaidRecovery:
         finished=bool(result_choice(frame,'completed'))
         if not (team_panel(frame) or team_tab(frame)):
             self.clear_reward()
-        if self.key_chest and elapsed is not None and not self.key_checked:
+        if elapsed is not None and not self.key_checked:
             self.key_checked=True
-            # A late reward can be the game's automatic timeout opening.
-            # Do not spend a key for it or after manual completion.
-            if finished or elapsed>KEY_REWARD_WINDOW_S:
-                diag.event('key.skip',reason='results' if finished else 'late_reward')
-            else:
-                self.try_key_chest()
-            return True
+            free_day=self.daily_period()
+            if finished:
+                diag.event('key.skip',reason='results')
+            elif free_day is not None:
+                self.try_key_chest(free_day)
+            elif self.key_chest and not self.chest_retries:
+                if elapsed>KEY_REWARD_WINDOW_S:
+                    diag.event('key.skip',reason='late_reward')
+                else:
+                    self.try_key_chest()
+
         if not final and result[0]!='Retry':
             return bool(self.find(lambda im:retry_button(im,'completed'),
                                   'victory',1.2,optional=True))

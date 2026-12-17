@@ -184,11 +184,11 @@ class Checkpoints(unittest.TestCase):
         """)
 
     @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
-    def test_existing_libraries_receive_marine_once_without_losing_edits(self):
+    def test_existing_libraries_never_gain_extra_raids_on_update(self):
         self.editor("""
         const assert=require('node:assert/strict');
         for(const kind of ['absent','empty','edited','copy']){
-            db=fresh();db.bundledRoutes={};db.chestTeam=3;
+            db=fresh();db.projects.pop();db.bundledRoutes={};db.chestTeam=3;
             const q=fixture('marine');
             if(kind==='copy')q.name='Private';
             if(kind==='edited'||kind==='copy')q.parts[0].moves=[[0,'KP',17],[300000,'KR',17]];
@@ -197,17 +197,51 @@ class Checkpoints(unittest.TestCase):
             assert.ok(installTemplates(db));
             assert.equal(db.current,selected);
             assert.equal(db.chestTeam,3);
-            const freshMarine=db.projects.find(x=>x.id===db.bundledRoutes.marine.id);
-            assert.deepEqual(freshMarine.parts,marineProject.parts);
-            if(kind==='empty')assert.equal(freshMarine.id,q.id);
-            else assert.equal(JSON.stringify(q),before);
+            assert.equal(db.projects.length,kind==='absent'?2:3);
+            if(kind==='empty'){
+                assert.equal(db.bundledRoutes.marine.id,q.id);
+                assert.deepEqual(q.parts,marineProject.parts);
+            }else assert.equal(JSON.stringify(q),before);
             assert.equal(installTemplates(db),false);
-            const edited=++freshMarine.parts[0].moves[1][0];
-            installTemplates(db);
-            assert.equal(freshMarine.parts[0].moves[1][0],edited);
-            db.projects=db.projects.filter(x=>x.id!==freshMarine.id);
+            db.projects=db.projects.filter(x=>x.theme!=='marine');
             assert.equal(installTemplates(db),false);
+            assert.equal(db.projects.length,2);
         }
+        """)
+
+    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
+    def test_reset_in_place_preserves_settings_and_undo(self):
+        self.editor("""
+        const assert=require('node:assert/strict');
+        db=fresh();installTemplates(db);
+        draw=save=toast=close=()=>{};
+        for(const theme of raidTemplates){
+            p=db.projects.find(q=>q.theme===theme);
+            p.name='My route';p.keyChest=true;p.stepGap=333000;
+            p.buffOrder=copy(defaultBuffs).reverse();
+            p.parts[0].moves[1][0]++;
+            p.parts[routeCount(p)].moves[1][0]++;
+            p.parts[0].zonePoints[0]--;
+            const prior=copy(p),baseline=copy(builtIn[theme]);
+            undo=[];redo=[];
+            const count=db.projects.length;
+            assert.equal(hasDailyChest(p),theme!=='holiday');
+            assert.ok(transportButtons().includes('resetRoute'));
+            commit(resetRoute);
+            assert.equal(db.projects.length,count);
+            assert.equal(p.id,prior.id);
+            assert.equal(p.name,prior.name);
+            assert.equal(p.keyChest,true);
+            assert.deepEqual(p.buffOrder,prior.buffOrder);
+            assert.equal(p.stepGap,baseline.stepGap);
+            assert.deepEqual(p.parts,baseline.parts);
+            historyStep(undo,redo);
+            assert.deepEqual(p,prior);
+            assert.deepEqual(builtIn[theme],baseline);
+        }
+        p=macroProject('Macro');
+        assert.equal(hasDailyChest(p),false);
+        assert.ok(!transportButtons().includes('resetRoute'));
         """)
 
     @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
@@ -216,7 +250,7 @@ class Checkpoints(unittest.TestCase):
         const assert=require('node:assert/strict');
         const q=fixture('holiday');q.keyChest=true;q.stepGap=300000;
         db={...fresh(),raidTemplatesV2:true,roomWaitsV1:true,current:q.id};
-        db.projects.push(q);
+        db.projects[1]=q;
         const manual=fixture('holiday');
         manual.parts[0].moves=[[0,'KP',17],[230000,'KR',17]];
         const previous=JSON.stringify(manual);

@@ -149,3 +149,64 @@ def holiday_command(host,msg,path):
     except (OSError,ValueError):
         diag.fault('holiday.counter')
         host.send(kind='holidayCounter',error='counter')
+
+
+class DailyChest:
+    """One local attempt per standard raid type and 09:00 game day."""
+    def __init__(self,path,theme,clock=time.time):
+        if theme not in ('curse','marine'):raise ValueError('Unsupported free chest')
+        self.folder=Path(path).parent/'daily-chests'
+        self.theme=theme
+        self.clock=clock
+
+    def _marker(self,period):
+        return self.folder/(self.theme+'-'+period)
+
+    def snapshot(self):
+        now=self.clock()
+        day,end=Victories._day(now,DEFAULT_RESET)
+        try:
+            value=self._marker(day).read_bytes()
+            # Even a partial write counts as an attempt after a crash.
+            status='skipped' if value==b'skipped' else 'attempted'
+        except FileNotFoundError:
+            status='available'
+        return dict(period=day,status=status,refresh=int((end-now)*1000)+100)
+
+    def _record(self,period,value):
+        self.folder.mkdir(parents=True,exist_ok=True,mode=0o700)
+        if self.snapshot()['period']!=period:return False
+        # The exclusive create also protects against a second open app.
+        try:
+            with self._marker(period).open('xb') as f:
+                f.write(value)
+                f.flush()
+                os.fsync(f.fileno())
+        except FileExistsError:
+            return False
+        return self.snapshot()['period']==period
+
+    def reserve(self,period):
+        return self._record(period,b'attempted')
+
+    def toggle(self,period,status):
+        current=self.snapshot()
+        if current['period']!=period or current['status']!=status:return False
+        if status=='available':return self._record(period,b'skipped')
+        if status!='skipped':return False
+        self._marker(period).unlink()
+        return True
+
+
+def daily_chest_command(host,msg,path):
+    theme=msg.get('theme')
+    try:
+        chest=DailyChest(path,theme)
+        error=None
+        if msg.get('action')=='toggle':
+            if host.busy() or not chest.toggle(msg.get('period'),msg.get('status')):
+                error='stale'
+        host.send(kind='dailyChest',theme=theme,value=chest.snapshot(),error=error)
+    except (OSError,ValueError):
+        diag.fault('daily.chest')
+        host.send(kind='dailyChest',theme=theme,error='storage')

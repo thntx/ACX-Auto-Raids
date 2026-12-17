@@ -1,6 +1,8 @@
 """Offline simulations. No game window, OS input or paid interactions."""
 import sys
 import threading
+import tempfile
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -13,7 +15,7 @@ import labels
 import recovery
 from playback import Playback
 from recovery import RaidRecovery, Stop
-from victories import Victories
+from victories import Victories,DailyChest,daily_chest_command
 from zones import ClearGate
 
 
@@ -73,7 +75,7 @@ class Loot(unittest.TestCase):
                 self.assertIsNotNone(p.raid.first_attempt_at)
 
     def simulate(self,*,enabled=True,key=True,attempt=True,late=False,manual=False,modal=False,
-                 same=False,ambiguous=False,cancel=False):
+                 same=False,ambiguous=False,cancel=False,theme=None,path=None,free=False):
         now=0.
         state='result' if manual else 'reward'
         second_at=None
@@ -123,7 +125,9 @@ class Loot(unittest.TestCase):
         p=SimpleNamespace(loop=True,stop=stop,delay=0,paused=threading.Event(),rect=None,
             held=held,button=button,show=lambda *_:None,checkpoint=checkpoint,
             wait_until=lambda until:wait(until-now),screen=SimpleNamespace(frame=frame,click=click))
-        r=RaidRecovery(p,True)
+        p.theme=theme
+        p.count=3 if theme=='holiday' else 2
+        r=RaidRecovery(p,True,path)
         r.configure(5 if same else 2,5,enabled)
         r.slot=5
         r.restore_pending=True
@@ -158,9 +162,9 @@ class Loot(unittest.TestCase):
             r.restore_combat()
             r.restore_combat()
         expected=['result' if manual else 'reward']
-        if enabled and attempt and not (manual or late):
-            expected.extend([35,35])
-            if key and not ambiguous:
+        if attempt and not manual and (free or (enabled and not late)):
+            if not free:expected.extend([35,35])
+            if free or (key and not ambiguous):
                 expected.append(30)
                 if modal!='during_move':
                     expected.extend([18,'extra' if modal=='extra' else 'result' if modal else 'second'])
@@ -186,3 +190,50 @@ class Loot(unittest.TestCase):
         self.simulate(ambiguous=True)
     def test_stop_releases_a(self):
         self.simulate(cancel=True)
+
+
+    def test_daily_chest_shared_across_profiles_but_separate_per_theme(self):
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/'wins.json'
+            self.simulate(theme='marine',path=path,enabled=False,manual=True)
+            self.simulate(theme='marine',path=path,enabled=False,modal='during_move',free=True)
+            self.simulate(theme='marine',path=path,key=False,enabled=False,free=True)
+            self.simulate(theme='marine',path=path,enabled=False)
+            self.simulate(theme='marine',path=path,enabled=True)
+            self.simulate(theme='curse',path=path,key=False,free=True)
+            self.simulate(theme='curse',path=path,key=False)
+            self.simulate(theme='holiday',path=path,enabled=False)
+            self.simulate(theme='holiday',path=path,enabled=True)
+
+    def test_daily_opt_out_does_not_change_paid_setting(self):
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/'wins.json'
+            values=[]
+            host=SimpleNamespace(busy=lambda:False,send=lambda **ev:values.append(ev))
+            daily_chest_command(host,dict(theme='curse',action='read'),path)
+            current=values[-1]['value']
+            daily_chest_command(host,dict(theme='curse',action='toggle',**current),path)
+            self.assertEqual(values[-1]['value']['status'],'skipped')
+            self.simulate(theme='curse',path=path,enabled=False)
+            self.simulate(theme='curse',path=path,enabled=True)
+            self.simulate(theme='marine',path=path,enabled=False,late=True,free=True)
+
+    def test_reset_at_nine_and_no_duplicate_attempt(self):
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/'wins.json'
+            now=time.mktime((2026,12,17,8,59,59,0,0,-1))
+            ch=DailyChest(path,'marine',lambda:now)
+            day=ch.snapshot()['period']
+            self.assertEqual(day,'2026-12-16')
+            self.assertTrue(ch.toggle(day,'available'))
+            self.assertFalse(ch.reserve(day))
+            self.assertTrue(ch.toggle(day,'skipped'))
+            self.assertTrue(ch.reserve(day))
+            self.assertFalse(ch.toggle(day,'attempted'))
+            self.assertFalse(ch.reserve(day))
+            now+=1
+            self.assertEqual(ch.snapshot()['status'],'available')
+            self.assertFalse(ch.reserve(day))
+            self.assertTrue(ch.reserve('2026-12-17'))
+            self.assertFalse(ch.reserve('2026-12-17'))
+            with self.assertRaises(ValueError):DailyChest(path,'holiday')

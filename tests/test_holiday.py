@@ -22,14 +22,17 @@ class Holiday(unittest.TestCase):
         moves=part['moves']
         self.assertEqual(len(moves),174)
         digest=hashlib.sha256(json.dumps(moves,separators=(',',':')).encode()).hexdigest()
-        self.assertEqual(digest,'1dde3ab17ce4574ecc63e9c564c13919a87bca2bda1b39f20876f40c277d4257')
+        self.assertEqual(digest,'5dedb25122857c239bd9dfdee26400376b4dcaa94075cc329ef93115ed93189b')
         self.assertEqual(moves[98:100],[[25381543,'KP',17],[25681543,'KR',17]])
-        self.assertEqual(part['zonePoints'],[38440098,59492426,71813896,97592942,120601264])
+        self.assertEqual(part['zonePoints'],[39788226,59520307,71841777,97620823,120629145])
         self.assertEqual(moves[118],[33040098,'KP',17])
         self.assertEqual(moves[129:134],[
             [34640098,'KR',17],[34740098,'KP',31],[34940098,'KR',31],
-            [35040098,'KP',17],[part['zonePoints'][0],'KR',17]])
+            [35040098,'KP',17],[38440098,'KR',17]])
         self.assertEqual(moves[133][0]-moves[132][0],3400000)
+        self.assertEqual(part['cuts'],[part['zonePoints'][0]])
+        self.assertEqual(moves[134:136],[[39288226,'KP',30],[42888226,'KR',30]])
+        self.assertEqual(part['cuts'][0]-moves[134][0],500000)
         self.assertEqual(part['waitRules'],[[n,0] for n in range(5,10)])
         self.assertEqual(project['parts'][-1]['moves'],[])
 
