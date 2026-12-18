@@ -295,9 +295,17 @@ def same_offer(a,b):
 
 
 def same_row(a,b):
-    if not same_offer(a,b):return False
-    return all(x['name']==y['name'] and max(abs(x[k]-y[k]) for k in ('x','y','width'))<=max(6,x['width']*.04)
-               for x,y in zip(a['cards'],b['cards']))
+    # Only the selected card needs a stable centre. Animated borders on
+    # neighbouring cards do not change the click target.
+    if not a or not b or len(a['cards'])!=len(b['cards']) or a['chosen']!=b['chosen']:return False
+    x,y=(row['cards'][row['chosen']] for row in (a,b))
+    return (x['name']==y['name'] and
+            max(abs(x[k]-y[k]) for k in ('x','y'))<=max(6,min(x['width'],y['width'])*.10))
+
+
+def clear_offer(row):
+    return bool(row and not row.get('partial') and row['cards'] and
+                all(c['name']!=UNKNOWN and c.get('confidence',0)>=.90 for c in row['cards']))
 
 
 def refined_offer(before,after):
@@ -428,7 +436,11 @@ class CardSession:
         saw_cards=False
         saw_titles=False
         self.show('Active · waiting '+str(self.count)+' cards in Roblox.')
-        while not self.stop.wait(.24):
+        # On resume read immediately, using a fresh frame in case the user
+        # selected a card during the handoff from the room detector.
+        interval=.24 if advance else 0
+        while not self.stop.wait(interval):
+            interval=.24
             if during and not during():return
             frame=screen.frame(rect)
             boxes=bounds(frame,self.count)
@@ -521,7 +533,7 @@ class CardSession:
                 partial_streak=0
                 continue
             if seen_since is None:seen_since=now
-            recover=integrated and now-seen_since>=2
+            recover=integrated and now-phase_start>=2
             result=inspect_cards(frame,self.count,self.order,boxes,recover=recover)
             if not result or (not result.get('partial') and all(card['name']==UNKNOWN for card in result['cards'])):
                 self.show('Cards detected. Waiting for readable titles…')
@@ -529,7 +541,7 @@ class CardSession:
                 partial_streak=0
                 continue
             saw_titles=True
-            if not same_row(prev,result):
+            if not clear_offer(result) and not same_row(prev,result):
                 prev=result
                 partial_streak=1
                 continue

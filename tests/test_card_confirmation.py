@@ -101,3 +101,40 @@ class CardConfirmation(unittest.TestCase):
         frame=SimpleNamespace(size=(900,620))
         screen=SimpleNamespace(click=lambda r,size,p,allowed:allowed())
         self.assertFalse(session.press_card(screen,None,frame,offer('Overtime'),(250,280),1))
+
+    def test_holiday_animated_edges_do_not_block_overload(self):
+        def row(left,confidence):
+            return dict(chosen=1,cards=[
+                dict(name='Brace',x=518,y=524,width=376,confidence=.97),
+                dict(name='Overload',x=926,y=524,width=377,confidence=.956),
+                dict(name='Second Wind',x=(left+1523)//2,y=524,width=1523-left,confidence=confidence)])
+        first,second=row(1126,.9),row(1147,.969)
+        self.assertTrue(cards.same_row(first,second))
+        self.assertFalse(cards.same_row(first,dict(second,chosen=2)))
+        self.assertFalse(cards.same_row(offer('Overtime'),offer('Overtime',shift=80)))
+        for confidence,reads in ((.9,1),(.72,2)):
+            with self.subTest(confidence=confidence):
+                session=cards.CardSession('test','holiday',NAMES,lambda **kw:None)
+                session.raid=True
+                session.show=lambda *a,**kw:None
+                session.stop.wait=lambda _:False
+                frame=SimpleNamespace(size=(1853,1048))
+                clicks=[]
+                def click(rect,size,pt,allowed):
+                    self.assertTrue(allowed())
+                    clicks.append(pt)
+                    return True
+                screen=SimpleNamespace(frame=lambda _:frame,click=click)
+                boxes=iter([True]*reads+[False,False])
+                results=iter([row(1126,confidence),row(1147,confidence)])
+                with patch.multiple(cards,bounds=lambda *_:next(boxes),
+                                    inspect_cards=lambda *a,**kw:next(results)):
+                    session.monitor(screen,None,during=lambda:True,advance=False)
+                self.assertEqual(clicks,[(926,524)])
+
+    def test_unknown_or_partial_offer_needs_confirmation(self):
+        row=offer(UNKNOWN)
+        for card in row['cards']:card['confidence']=.99
+        self.assertFalse(cards.clear_offer(row))
+        row['partial']=False
+        self.assertFalse(cards.clear_offer(row))

@@ -202,6 +202,7 @@ class Loot(unittest.TestCase):
             self.simulate(theme='marine',path=path,enabled=True)
             self.simulate(theme='curse',path=path,key=False,free=True)
             self.simulate(theme='curse',path=path,key=False)
+            self.simulate(theme='holiday',path=path,enabled=False,key=False,free=True)
             self.simulate(theme='holiday',path=path,enabled=False)
             self.simulate(theme='holiday',path=path,enabled=True)
 
@@ -236,4 +237,7 @@ class Loot(unittest.TestCase):
             self.assertFalse(ch.reserve(day))
             self.assertTrue(ch.reserve('2026-12-17'))
             self.assertFalse(ch.reserve('2026-12-17'))
-            with self.assertRaises(ValueError):DailyChest(path,'holiday')
+            holiday=DailyChest(path,'holiday',lambda:now)
+            self.assertTrue(holiday.reserve('2026-12-17'))
+            self.assertFalse(holiday.reserve('2026-12-17'))
+            with self.assertRaises(ValueError):DailyChest(path,'custom')

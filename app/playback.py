@@ -578,7 +578,9 @@ class Playback(CardSession):
             # The first field of a vision match is compared exactly. Never
             # compare stage/room as pixel coordinates with a click tolerance.
             return (('route',stage,room),0,0)
-        target=self.raid.find(locate,'the stage, zone or cards',35,stable=.32)[0]
+        match=self.raid.find(locate,'the stage, zone or cards',35,stable=.32,
+                                   immediate=lambda hit:hit[0][0]=='cards')
+        target=match[0]
         diag.event('standard.resume',target=target)
         if target[0]=='boss':return self.routes,None
         if target[0] in ('cards','finished'):
@@ -630,8 +632,10 @@ class Playback(CardSession):
             self.checkpoint()
             return True
         while True:
-            target=self.raid.find(locate,'the room, cards or Fight Boss in Holiday',35,
-                                  press=lambda hit:hit[0]=='Fight Boss',stable=.32)[0]
+            match=self.raid.find(locate,'the room, cards or Fight Boss in Holiday',35,
+                                       press=lambda hit:hit[0]=='Fight Boss',stable=.32,
+                                       immediate=lambda hit:hit[0]=='cards')
+            target=match[0]
             diag.event('holiday.resume',target=target,after_cards=chosen)
             if target=='cards':
                 chosen=True

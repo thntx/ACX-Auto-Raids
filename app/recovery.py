@@ -59,7 +59,7 @@ class RaidRecovery:
         self.victories=Victories(path=victories_path,holiday=getattr(player,'count',2)==3)
         theme=getattr(player,'theme',None)
         self.daily=DailyChest(victories_path,theme) if (victories_path and teams
-            and not self.victories.holiday and theme in ('curse','marine')) else None
+            and theme in DailyChest.THEMES) else None
         self.configure(1,4,False)
         self.slot=None
         self.restore_pending=False
@@ -165,7 +165,7 @@ class RaidRecovery:
             diag.image_event(frame,'vision.repeat',target=description,match=current,sent=sent)
             return
 
-    def find(self,read,description,seconds=12,press=False,stable=0,optional=False,repeat=None,ready=None,with_size=False):
+    def find(self,read,description,seconds=12,press=False,stable=0,optional=False,repeat=None,ready=None,with_size=False,immediate=None):
         p=self.player
         diag.event('vision.wait',target=description,limit_s=seconds,press=bool(press),stable_s=stable,optional=optional)
         until=time.monotonic()-p.delay+seconds
@@ -187,7 +187,9 @@ class RaidRecovery:
             # A positive action target is ready immediately. Passive states
             # (e.g. a loaded room) still need independent observations.
             action=bool(current and (press(current) if callable(press) else press))
-            if (current and (action or (matched and time.monotonic()-since>=stable))
+            # A possible card offer starts recognition immediately, without a click.
+            if (current and (action or (immediate and immediate(current)) or
+                             (matched and time.monotonic()-since>=stable))
                     and not p.paused.is_set()
                     and (ready is None or ready(current))):
                 if not action:

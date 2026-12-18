@@ -225,7 +225,8 @@ class Checkpoints(unittest.TestCase):
             const prior=copy(p),baseline=copy(builtIn[theme]);
             undo=[];redo=[];
             const count=db.projects.length;
-            assert.equal(hasDailyChest(p),theme!=='holiday');
+            assert.equal(hasDailyChest(p),true);
+            assert.ok(dailyButton().includes('dailyChest'));
             assert.ok(transportButtons().includes('resetRoute'));
             commit(resetRoute);
             assert.equal(db.projects.length,count);

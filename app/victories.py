@@ -152,9 +152,11 @@ def holiday_command(host,msg,path):
 
 
 class DailyChest:
-    """One local attempt per standard raid type and 09:00 game day."""
+    """One local attempt per raid type and 09:00 game day."""
+    THEMES=('curse','marine','holiday')
+
     def __init__(self,path,theme,clock=time.time):
-        if theme not in ('curse','marine'):raise ValueError('Unsupported free chest')
+        if theme not in self.THEMES:raise ValueError('Unsupported free chest')
         self.folder=Path(path).parent/'daily-chests'
         self.theme=theme
         self.clock=clock
