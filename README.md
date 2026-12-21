@@ -8,9 +8,11 @@ ACX records and plays back game routes on Windows and Linux. It reads the visibl
 
 Choose **Daily missions → Start Tower** in the Raids sidebar. Keep Roblox in English and bring the lobby to the foreground. You can also open Daily missions, return to Roblox and use your playback shortcut (F7 by default).
 
-ACX opens Travel with M, selects **Champion City → Tower**, waits for the destination and holds D for three seconds. At the entrance it opens Champions and looks for a saved team named **Main DPS**. It loads that team if necessary and verifies **Equipped** on the same row before pressing E. ACX clicks **Start**, waits for the first floor HUD, presses T once and holds W for two seconds. Playback then ends. Use the normal pause and stop shortcuts at any point.
+Choose **Main DPS** (the default) or **Sub DPS** for this run. The selection applies only to Tower and resets to Main DPS when you reopen the dialog. Save the team in Roblox under that exact name.
 
-This first mission runs once per launch. It does not change raid counters or recordings.
+ACX opens Travel with M, selects **Champion City → Tower**, waits for arrival and holds D for three seconds. At the entrance it opens Champions and looks up the chosen team by name. It loads the team if necessary and verifies **Equipped** on that row before pressing E. ACX clicks **Start**, waits for the first floor HUD, presses T once and holds W for two seconds.
+
+ACX then waits for the Tower results, selects **Claim**, confirms **Claim rewards?**, and waits for the green check before selecting **Return**. Claiming uses one of your daily Tower claims and tires the selected team. Playback ends in the lobby with the chosen team still equipped. Use the usual pause and stop shortcuts at any point. This mission runs once per launch and leaves raid counters and recordings unchanged.
 
 ## Included routes
 

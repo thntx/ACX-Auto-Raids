@@ -1,12 +1,12 @@
 """Read the English Tower menus and run the first daily mission from the lobby."""
 import time
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageOps
 
 import diagnostics as diag
 from buffs import code, read_words
 from card_session import Stop, click_allowed
-from labels import bars, matches, team_control, team_panel, team_tab, title_height, _panel_edges
+from labels import bars, masks, matches, team_control, team_panel, team_tab, title_height, _panel_edges
 
 
 def region(frame, area):
@@ -84,7 +84,54 @@ def in_arena(frame):
     return bool(locate(frame, 'elementaltower', (.30, .005, .70, .12)))
 
 
-def named_team(frame):
+def tower_result(frame):
+    """Distinguish the reward tile, its confirmation and the claimed result."""
+    w, h = frame.size
+    mid = w/2
+    # The confirmation dims the old result. Only the bright button to
+    # the right of Cancel belongs to the foreground dialog.
+    for x, y, right, bottom in bars(frame, 'bright_green', (.5, .50, .79, .84), .038, .19):
+        d = right-x
+        if not (x-mid < .32*d and 2.8 < d/(bottom-y) < 6.5):
+            continue
+        if (locate(frame, 'claimrewards', (.27, .29, .73, .51))
+                and matches(frame, (x+.18*d, y, right-.18*d, bottom+.035*d), {'claim'})):
+            return 'Confirm', (x+right)//2, (y+bottom)//2
+
+    # Return is left of Retry before claiming and centred afterwards.
+    # Measure the layout from the title and Return, not the desktop size.
+    rows = bars(frame, 'red', (.06, .55, .94, .96), .10, .57)
+    if not rows:
+        return None
+    title = locate(frame, 'elementaltower', (.05, .09, .52, .48))
+    if not title:
+        return None
+    for x, y, right, bottom in reversed(rows):
+        bx, by = (x+right)//2, (y+bottom)//2
+        d = (by-title[1])/.77
+        if not (.11*w < d < .56*w and .34*d < mid-title[0] < .90*d
+                and .80*d < right-x < 1.24*d and .05*d < bottom-y < .125*d):
+            continue
+        cx = mid-.018*d
+        cy = by-.144*d
+        box = (cx-.115*d, cy-.042*d, cx+.115*d, cy+.04*d)
+        tile = frame.crop(tuple(round(a) for a in (cx-.075*d, cy-.121*d, cx+.075*d, cy-.033*d)))
+        green = masks(tile, 'bright_green').histogram()[255]/(tile.width*tile.height)
+        if .33*d < mid-bx < .74*d and green > .30:
+            # Keep the pointer over the gift icon and off the small label.
+            if matches(frame, box, {'claim'}) or any(
+                    s == 'claim' and score >= 45 for s, score, _ in lines(frame, box, 165)):
+                return 'Claim', round(cx), round(cy-.065*d)
+        elif abs(bx-mid) < .12*d and .03 < green < .24:
+            # A green tick on black replaces the tile. The only remaining
+            # button is Return. Never click the left-hand exit before Claim.
+            back = locate(frame, 'return', (.24, .60, .76, .95))
+            if back and abs(back[0]-bx) < d*.14 and y < back[1] < bottom:
+                return 'Return', bx, by
+    return None
+
+
+def named_team(frame, name="Main DPS"):
     rails = _panel_edges(frame)
     if not rails or not team_panel(frame):
         return None
@@ -92,7 +139,7 @@ def named_team(frame):
     name_area = (cx-.90*radius, cy-1.16*radius, cx+.19*radius, cy+.99*radius)
     for level in (165, 135, 192):
         for text, score, (_, y) in lines(frame, name_area, level):
-            if text == 'maindps' and score >= 40:
+            if text == code(name) and score >= 40:
                 return team_action(frame, rails, y+radius*.035)
     return None
 
@@ -107,10 +154,21 @@ def team_action(frame, rails, y):
     edges = [pixels[round(cx+dx*radius), round(y+dy*radius)]
              for dx in (.413, .804) for dy in (-.03, 0, .03)]
     if all(g > 150 and g-r > 38 and g-b > 80 for r, g, b in edges):
-        return 'Load', round(cx+.61*radius), round(y)
+        # Aim at the icon. The cursor would cover the new Equipped label
+        # if it stayed over the centre of the button after a successful load.
+        return 'Load', round(cx+.455*radius), round(y)
     if sum(min(rgb) > 98 and max(rgb)-min(rgb) < 20 for rgb in edges) >= 5:
         text_box = (cx+.50*radius, y-.058*radius, cx+.823*radius, y+.058*radius)
-        if matches(frame, text_box, {'equipped'}, levels=(125, 165, 208, 215, 196, 232)):
+        found = matches(frame, text_box, {'equipped'}, levels=(125, 165, 208, 215, 196, 230, 232))
+        if not found and radius < 200:
+            # At small sizes the cursor or the edge of a letter can obscure
+            # one of the strokes. Resolve the outline against the grey fill.
+            label = frame.crop(tuple(map(round, text_box)))
+            found = matches(ImageOps.invert(label), (0, 0, *label.size), {'equipped'}, levels=(115, 135))
+            if not found:
+                label = label.resize((label.width*4, label.height*4), Image.Resampling.LANCZOS)
+                found = matches(label, (0, 0, *label.size), {'equipped'}, levels=(200, 190, 210, 220), confidence=40)
+        if found:
             return 'Equipped', round(cx+.61*radius), round(y)
     return None
 
@@ -130,6 +188,7 @@ class Tower:
 
     def __init__(self, player):
         self.player = player
+        self.team = player.tower_team
 
     def now(self):
         return time.monotonic() - self.player.delay
@@ -159,7 +218,7 @@ class Tower:
             return False
         return p.screen.click(p.rect, frame.size, point, allowed)
 
-    def until(self, message, detect, *, retry=None, seconds=15):
+    def until(self, message, detect, *, retry=None, seconds=15, interval=.15):
         """A retry needs a fresh read of the previous control in the same frame."""
         p = self.player
         p.show(message)
@@ -177,7 +236,7 @@ class Tower:
                     attempts += 1
                     diag.event('tower.retry', step=message, attempt=attempts)
                 next_attempt = self.now()+1.6
-            self.wait(.15)
+            self.wait(interval)
         raise Stop(message+' · Tower stopped.')
 
     def retry_click(self, find):
@@ -202,15 +261,15 @@ class Tower:
         frame, point = self.until('Opening Champions', team_tab_point,
                                   retry=self.retry_key(tower_prompt, 46))
         self.open_teams(frame, point)
-        self.player.show('Checking Main DPS')
+        self.player.show('Checking ' + self.team)
         deadline = self.now()+30
         next_action = self.now()
         scrolls = loads = 0
         while self.now() < deadline:
             frame = self.capture()
-            action = named_team(frame)
+            action = named_team(frame, self.team)
             if action and action[0] == 'Equipped':
-                diag.image_event(frame, 'tower.team', state='equipped')
+                diag.image_event(frame, 'tower.team', team=self.team, state='equipped')
                 close = picker_close(frame)
                 if close:
                     self.click(frame, close)
@@ -222,7 +281,7 @@ class Tower:
                     self.click(frame, action[1:])
                     loads += 1
                     next_action = self.now()+1.8
-                    diag.image_event(frame, 'tower.team', state='load', attempt=loads)
+                    diag.image_event(frame, 'tower.team', team=self.team, state='load', attempt=loads)
                 elif loads and team_tab_point(frame):
                     # Some game versions close the selector after Load.
                     self.open_teams(frame, team_tab_point(frame))
@@ -235,7 +294,41 @@ class Tower:
                     next_action = self.now()+.6
                     diag.image_event(frame, 'tower.scroll', steps=steps)
             self.wait(.2)
-        raise Stop('Could not verify Main DPS in Teams.')
+        raise Stop(f'Could not verify {self.team} in Teams.')
+
+    def finish(self):
+        # Each floor starts a new timer. Only the result panel ends this wait.
+        def result_panel(image):
+            action = tower_result(image)
+            return action if action and action[0] in ('Claim', 'Return') else None
+
+        frame, action = self.until('Waiting for Tower results', result_panel,
+                                   seconds=float('inf'), interval=1.5)
+        while True:
+            stage = action[0]
+            self.player.show('Returning to the lobby' if stage == 'Return' else 'Claiming the Tower reward')
+            sent = self.click(frame, action[1:])
+            diag.image_event(frame, 'tower.result', action=stage, sent=bool(sent))
+
+            def same_control(image):
+                current = tower_result(image)
+                return current[1:] if current and current[0] == stage else None
+
+            if stage == 'Return':
+                self.until('Returning to the lobby', lobby, retry=self.retry_click(same_control),
+                           seconds=100, interval=.6)
+                return
+
+            def advanced(image):
+                current = tower_result(image)
+                if current and (current[0] == 'Return' or (stage == 'Claim' and current[0] == 'Confirm')):
+                    return current
+                return None
+
+            # Re-read the same control only after a missed click. Once the
+            # confirmation opens, an old frame can never restart the claim.
+            frame, action = self.until('Claiming the Tower reward', advanced,
+                                       retry=self.retry_click(same_control), seconds=35, interval=.4)
 
     def run(self):
         self.until('Waiting for the lobby', lobby)
@@ -263,3 +356,4 @@ class Tower:
         self.hold(20)  # T
         self.wait(.15)
         self.hold(17, 2)  # W
+        self.finish()
