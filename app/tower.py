@@ -35,7 +35,7 @@ def locate(frame, name, area, levels=(165, 135)):
     box = region(frame, area)
     for level in levels:
         for label, score, point in lines(frame, box, level):
-            if (label == name or (name == 'championcity' and label in ('championcitv', 'chamgioncity'))) and score >= 35:
+            if label == name and score >= 35:
                 return point
     return None
 
@@ -53,7 +53,31 @@ def lobby(frame):
 
 
 def city_button(frame):
-    return locate(frame, 'championcity', (0, .045, .29, .45), (155, 185, 130))
+    # Hover can obscure the middle of Champion City. Only accept that
+    # partial reading below the Travel heading on the left of the map.
+    box = region(frame, (0, .045, .29, .45))
+    heading = None
+    for level in (155, 185, 130):
+        labels = list(lines(frame, box, level))
+        for label, score, (_, y) in labels:
+            if label == 'travel' and score >= 55:
+                heading = y
+        for label, score, point in labels:
+            if label in ('championcity', 'championcitv', 'chamgioncity') and score >= 35:
+                return point
+            if heading and point[1] > heading and re.fullmatch(r'champ[a-z]{1,4}ncit[yv]', label):
+                return point
+    return None
+
+
+def champions_icon(frame):
+    """Aim above the Champions caption, keeping the text readable for a retry."""
+    for area in ((.06, .39, .128, .531), (0, .28, .21, .66)):
+        point = locate(frame, 'champions', area, (155, 185, 130, 220))
+        if point:
+            x, y = point
+            return x, y-round(min(frame.width/1.78, frame.height-title_height(frame))*.035)
+    return None
 
 
 def tower_button(frame):
@@ -317,12 +341,15 @@ class Tower:
         next_attempt = self.now()+1.6
         attempts = 0
         while self.now() < deadline:
+            # Slow recognition must not turn a pre-transition frame into
+            # permission to toggle the menu shut. Start a new capture first.
+            retry_due = self.now() >= next_attempt
             frame = self.capture()
             match = detect(frame)
             diag.image_event(frame, 'tower.check', step=message, found=bool(match))
             if match:
                 return frame, match
-            if retry and self.now() >= next_attempt and attempts < 4:
+            if retry and retry_due and attempts < 4:
                 if retry(frame):
                     attempts += 1
                     diag.event('tower.retry', step=message, attempt=attempts)
@@ -349,9 +376,17 @@ class Tower:
         self.until('Opening Teams', picker_close, retry=self.retry_click(team_tab_point))
 
     def open_picker(self):
+        def reopen(frame):
+            if not tower_prompt(frame):
+                return False
+            icon = champions_icon(frame)
+            if icon:
+                return self.click(frame, icon)
+            self.hold(46)
+            return True
+
         self.hold(46)  # C
-        frame, point = self.until('Opening Champions', team_tab_point,
-                                  retry=self.retry_key(tower_prompt, 46))
+        frame, point = self.until('Opening Champions', team_tab_point, retry=reopen)
         self.open_teams(frame, point)
 
     def equipped_team(self):

@@ -106,6 +106,30 @@ class TowerTests(unittest.TestCase):
         self.assertEqual(self.actions.count((100, 150)), 2)
         self.assertNotIn((600, 350), self.actions)
 
+    def test_slow_first_read_does_not_close_travel(self):
+        def detect(frame):
+            self.now += 2
+            return self.city_button(frame)
+
+        self.city_button.side_effect = [None, (110, 125)]
+        self.route.until('Finding Champion City', detect, retry=self.route.retry_key(self.lobby, 50))
+        self.assertEqual(self.actions, [])
+        self.assertEqual(self.player.screen.frame.call_count, 2)
+
+    def test_champions_icon_fallback_after_missed_shortcut(self):
+        self.team_tab_point.side_effect = [None]*13 + [(170, 550)]
+        with patch.object(tower, 'champions_icon', return_value=(90, 269)):
+            self.route.open_picker()
+        self.assertEqual(self.actions, [(46, .15), (90, 269), (170, 550)])
+
+    def test_lost_entrance_does_not_click_champions(self):
+        self.team_tab_point.return_value = None
+        self.tower_prompt.return_value = False
+        with patch.object(tower, 'champions_icon', return_value=(90, 269)), \
+                self.assertRaisesRegex(Stop, 'Opening Champions'):
+            self.route.open_picker()
+        self.assertEqual(self.actions, [(46, .15)])
+
     def test_missing_team_never_enters(self):
         with self.assertRaisesRegex(Stop, 'Main DPS'):
             self.route.run()
@@ -276,6 +300,19 @@ class TowerResultLayout(unittest.TestCase):
 
 
 class TowerEntryLayout(unittest.TestCase):
+    def test_hover_city_requires_travel_above_and_city_suffix(self):
+        image = Image.new('RGB', (1853, 1048))
+        heading = ('travel', 96, (149, 158))
+        hover = ('champijpncitv', 45, (275, 281))
+        with patch.object(tower, 'lines') as ocr:
+            for label in (hover, ('championcity', 14, (275, 281)), ('champipncity', 81, (275, 281))):
+                ocr.return_value = [heading, label]
+                self.assertEqual(tower.city_button(image), (275, 281))
+            for labels in ([hover], [heading, ('champions', 96, (275, 281))],
+                           [heading, ('champipncity', 81, (275, 100))]):
+                ocr.return_value = labels
+                self.assertIsNone(tower.city_button(image))
+
     def test_tired_warning_and_cross_only_on_entry_menu(self):
         image = Image.new('RGB', (1000, 620))
         draw = ImageDraw.Draw(image)
