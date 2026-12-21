@@ -246,8 +246,13 @@ class Playback(CardSession):
         self.theme=diag.theme(msg.get('theme'))
         self.window=window
         super().__init__(msg['token'],msg['mode'],msg['order'],send)
-        self.parts=msg['parts']
-        self.keyboard,self.pointer,self.video=validate(self.parts)
+        self.daily = msg['mode'] == 'daily'
+        if self.daily:
+            self.parts = []
+            self.keyboard = self.pointer = self.video = True
+        else:
+            self.parts = msg['parts']
+            self.keyboard,self.pointer,self.video=validate(self.parts)
         if msg['mode']=='macro' and self.video:raise ValueError('Macros do not analyse the screen.')
         self.loop=msg.get('loop') is True
         self.stage_rooms=4 if self.theme=='marine' else 3
@@ -374,7 +379,11 @@ class Playback(CardSession):
                 if not result and reading and reading[2] is not None and reading[2]>0:
                     self.raid.victories.new_raid()
             if self.raid and self.loop:self.screen.observer=self.raid.observe
-            self.play()
+            if self.daily:
+                from tower import Tower
+                Tower(self).run()
+            else:
+                self.play()
             outcome='complete'
             reason='Playback finished.'
         except Stop as e:
@@ -427,10 +436,10 @@ class Playback(CardSession):
         self.screen.call(RD,'NotifyPointerButton' if key in BUTTONS else 'NotifyKeyboardKeycode',
                          V('(oa{sv}iu)',(self.screen.session,{},key,int(down))),timeout=700)
         if not down:self.held.remove(key)
-        label={17:'W',30:'A',31:'S',32:'D',18:'E',35:'H',46:'C',28:'Enter',57:'Space',
+        label={17:'W',30:'A',31:'S',32:'D',18:'E',35:'H',46:'C',50:'M',20:'T',28:'Enter',57:'Space',
                103:'Up',105:'Left',106:'Right',108:'Down'}.get(key,'other')
         diag.event('input.sent',device='mouse' if key in BUTTONS else 'keyboard',down=down,
-                   control=(BUTTONS.get(key) or label) if self.structured else None,held=len(self.held))
+                   control=(BUTTONS.get(key) or label) if self.structured or self.daily else None,held=len(self.held))
 
     def release(self):
         for key in reversed(self.held.copy()):

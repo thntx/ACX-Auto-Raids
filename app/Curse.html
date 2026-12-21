@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-TzRnt/5+y7884e/uxGOce0tXxbWBxBmx9mjW3dJYBV8='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-aBpDrTqYW3nKaSJvjJdwnIIMbWabLgcaA1OeCQP3jnY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ACX Auto Raids</title><style>:root{--ink:#1d2338;--sub:#677087;--rule:#e4e6f0;--accent:#5d4ce3;--soft:#efedff;--base:#f6f7fb;--bg:white}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:14px/1.45 "Ubuntu Sans","Noto Sans",system-ui,sans-serif;background:var(--base);display:flex;min-height:100vh;--rail:216px}
@@ -122,6 +122,9 @@ input,select{accent-color:var(--accent)}.field input,.field select{width:100%}
 .buff-example span{font-size:13px;min-height:20px;font-weight:570}
 #chosenRow:empty{display:none}
 @media(max-width:680px){.buff-example strong{font-size:13px}.buff-cards{gap:4px}.cardEngine{padding:14px}.buffHero{padding:0 8px;margin-left:5px}}
+.missions{margin:-12px 0 16px;width:100%;flex-shrink:0;background:var(--base);color:var(--ink);border:1px solid var(--rule)}
+@media(max-height:680px){.missions{margin:-4px 0 8px;height:31px}}
+@media(max-width:680px){.missions{width:37px;margin:0}}
 .pageTabs{flex-shrink:0;gap:3px}
 .pageTabs button{flex:1;padding:0 6px;font-size:13px}
 .new{margin:14px 0 23px}.transport{gap:9px}.transport .buffHero{margin:0}
@@ -363,6 +366,11 @@ const defaultBuffs = ["Elemental Fury","Overload","Giant Slayer","Showdown","Fin
 // Source strings are English. The same catalogue order applies to controls and runtime messages.
 const languageColumns={es:0,ca:1,pt:2,fr:3};
 const labelsByLanguage={
+ "Daily missions":["Misiones diarias", "Missions diàries", "Missões diárias", "Missions quotidiennes"],
+ "Start in the lobby with Roblox in the foreground.":["Empieza en el vestíbulo con Roblox en primer plano.", "Comença al vestíbul amb Roblox en primer pla.", "Comece no lobby com o Roblox em primeiro plano.", "Commencez dans le hall avec Roblox au premier plan."],
+ "Travel to Champion City, equip Main DPS and enter the tower.":["Viaja a Champion City, equipa Main DPS y entra en la torre.", "Viatja a Champion City, equipa Main DPS i entra a la torre.", "Viaje para Champion City, equipe Main DPS e entre na torre.", "Allez à Champion City, équipez Main DPS et entrez dans la tour."],
+ "Activate Auto and walk forward for 2 seconds.":["Activa Auto y avanza durante 2 segundos.", "Activa Auto i avança durant 2 segons.", "Ative Auto e avance por 2 segundos.", "Activez Auto et avancez pendant 2 secondes."],
+ "Start Tower":["Iniciar Tower", "Inicia Tower", "Iniciar Tower", "Lancer Tower"],
  "Free chest today":["Cofre gratis hoy", "Cofre gratis avui", "Baú grátis hoje", "Coffre gratuit du jour"],
  "Free chest attempted":["Cofre gratis intentado", "Intent de cofre fet", "Tentativa realizada", "Tentative effectuée"],
  "Free chest unavailable":["Cofre gratis no disponible", "Cofre gratis no disponible", "Baú grátis indisponível", "Coffre gratuit indisponible"],
@@ -889,6 +897,21 @@ const labelsByLanguage={
  "No.":["N.º", "Núm.", "N.º", "N°"]
 };
 const hostMessages={
+ "Waiting for the lobby":["Esperando el vestíbulo", "Esperant el vestíbul", "Aguardando o lobby", "En attente du hall"],
+ "Finding Champion City":["Buscando Champion City", "Cercant Champion City", "Procurando Champion City", "Recherche de Champion City"],
+ "Finding Tower":["Buscando Tower", "Cercant Tower", "Procurando Tower", "Recherche de Tower"],
+ "Travelling to Tower":["Viajando a Tower", "Viatjant a Tower", "Viajando para Tower", "Trajet vers Tower"],
+ "Finding the Tower entrance":["Buscando la entrada de Tower", "Cercant l’entrada de Tower", "Procurando a entrada de Tower", "Recherche de l’entrée de Tower"],
+ "Opening Champions":["Abriendo Champions", "Obrint Champions", "Abrindo Champions", "Ouverture de Champions"],
+ "Opening Teams":["Abriendo Teams", "Obrint Teams", "Abrindo Teams", "Ouverture de Teams"],
+ "Checking Main DPS":["Comprobando Main DPS", "Comprovant Main DPS", "Verificando Main DPS", "Vérification de Main DPS"],
+ "Closing Teams":["Cerrando Teams", "Tancant Teams", "Fechando Teams", "Fermeture de Teams"],
+ "Finding Start":["Buscando Start", "Cercant Start", "Procurando Start", "Recherche de Start"],
+ "Waiting for the first floor":["Esperando la primera planta", "Esperant la primera planta", "Aguardando o primeiro andar", "En attente du premier étage"],
+ "Activating Auto and moving forward":["Activando Auto y avanzando", "Activant Auto i avançant", "Ativando Auto e avançando", "Activation d’Auto et déplacement"],
+ "Could not verify Main DPS in Teams.":["No se pudo verificar Main DPS en Teams.", "No s’ha pogut verificar Main DPS a Teams.", "Não foi possível verificar Main DPS em Teams.", "Impossible de vérifier Main DPS dans Teams."],
+ "Tower stopped.":["Tower se ha detenido.", "Tower s’ha aturat.", "Tower parou.", "Tower arrêté."],
+ "Pointer outside Teams.":["Cursor fuera de Teams.", "Cursor fora de Teams.", "Cursor fora de Teams.", "Pointeur hors de Teams."],
  "Free chest · approaching second chest…":["Cofre gratis · acercándose al segundo cofre…", "Cofre gratis · acostant-se al segon cofre…", "Baú grátis · a caminho do segundo baú…", "Coffre gratuit · approche du deuxième coffre…"],
  "Incomplete card priorities.":["Orden de cartas incompleto.", "Ordre de cartes incomplet.", "Prioridades de cartas incompletas.", "Priorités de cartes incomplètes."],
  "PNG is too large":["PNG demasiado grande", "PNG massa gran", "PNG muito grande", "PNG trop volumineux"],
@@ -1884,6 +1907,7 @@ function draw(){
  const switcher='<div class="tabs pageTabs">'+btn('library:raid','<span class="tt">Raids</span>',regular?'':'on','layers','Raids')+btn('library:macro','<span class="tt">Macros</span>',regular?'on':'','key','Macros')+'</div>';
 
  $('#rail').innerHTML='<div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNjQgNjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJsIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YzY5ZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM1MDQyZGIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNyIgZmlsbD0idXJsKCNsKSIvPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Im05IDQ1IDE4LTMxIDEzIDIyaC05bC00LTctOSAxNnptMjQtMjAgNi0xMCAxOCAzMEgyNWw1LThoMTN6Ii8+PC9zdmc+Cg==" alt=""><span class="tt">ACX Auto Raids</span></div>'+switcher+(regular?btn('new','<span class="tt">'+create+'</span>','new primary','plus',create):btn('templates',H('<span class="tt">Add raid</span>'),'new primary','plus',T('Add a copy of a template')))+
+ (native&&!regular?btn('missions','<span class="tt">'+T('Daily missions')+'</span>','missions','flag',T('Daily missions')):'')+
  '<div class="lab">'+title+'</div><div class="library">'+db.projects.filter(q=>visibleProject(q)&&macro(q)===regular).map(q=>btn('select:'+q.id,'<span class="badge '+q.theme+'">'+icon(regular?'key':themeIcon[q.theme],19)+'</span><b>'+esc(q.name)+'</b>','project '+(q.id===p.id?'selected':''),'',q.name)).join('')+'</div><div class="railfoot">'+
  btn('appearance','<span class="tt">'+T('Settings')+'</span>','','settings',T('Language and appearance'))+(native?btn('updates',H('<span class=tt>Versions</span>'),'','download',T('Versions'))+btn('logs',H('<span class=tt>Logs</span>'),'','log',T('Diagnostic logs'))+btn('hotkeys',H('<span class="tt">Shortcuts</span>'),'','key',T('Shortcuts and playback')):'')+btn('import',H('<span class="tt">Import</span>'),'','upload',T('Import a recording or project'))+btn('help',H('<span class="tt">How to record</span>'),'','help',T('How to record'))+'</div>';
  refreshUpdate();
@@ -1997,7 +2021,7 @@ function updatesDialog(){
   post('updates',{action});
  }
  const interval=H('<label class="field">Automatically check for updates<select id="updateMinutes">')+[5,15,30,60].map(m=>'<option value="'+m+H('">Every ')+m+H(' minutes</option>')).join('')+'</select></label>';
- dialog('ACX Auto Raids',H('<div class="stack"><h3>Version ')+esc(q.version||'1.2.2')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Checking GitHub…'))+'</div>'+interval+H('<p>Signed public releases download and install in the background. You decide when to restart ACX. Recordings and wins are preserved.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
+ dialog('ACX Auto Raids',H('<div class="stack"><h3>Version ')+esc(q.version||'1.3.0')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Checking GitHub…'))+'</div>'+interval+H('<p>Signed public releases download and install in the background. You decide when to restart ACX. Recordings and wins are preserved.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
  const picker=$('#updateMinutes');
  picker.value=[5,15,30,60].includes(db.updateMinutes)?db.updateMinutes:15;
  picker.onchange=()=>{db.updateMinutes=Number(picker.value);save();post('updates',{action:'interval',minutes:db.updateMinutes})};
@@ -2025,6 +2049,7 @@ function mainAction(a,v){
   case 'updates':updatesDialog();break;
   case 'hotkeys':keySettings();break;
   case 'restartApp':restartApp();break;
+  case 'missions':dailyDialog();break;
   case 'play':startPlay();break;
   case 'logs':logsDialog();break;
   case 'select':select(db.projects.find(q=>q.id===v));break;
@@ -3151,21 +3176,38 @@ function playbackPlan(source){
 function roomWarning(s,j){
  return T('Move the checkpoint for room')+' '+s.waitRules[j][0]+' '+T('before continuing. Rooms must be in order.')
 }
+function dailyDialog(){
+ const start=()=>showPlayer({mode:'daily',theme:'tower',order:defaultBuffs,loop:false},
+                            'Elemental Tower',windowsHost?'Roblox':'Sober');
+ dialog(T('Daily missions'),
+  '<div class="stack"><div class="row"><span class="badge">'+icon('flag')+'</span><h3>Elemental Tower</h3></div>'+
+  '<div class="note">'+T('Start in the lobby with Roblox in the foreground.')+'</div>'+
+  '<p>'+T('Travel to Champion City, equip Main DPS and enter the tower.')+' '+
+  T('Activate Auto and walk forward for 2 seconds.')+'</p></div>',
+  btn('close',T('Cancel'))+btn('startTower',T('Start Tower')+keyHint('play'),'primary','play'),
+  {startTower:start,stopPlay:start});
+}
 function startPlay(){
  for(let i=0;i<routeCount(p);i++){
   const j=misplacedWait(p.parts[i]);
   if(j<0)continue;
   part=i;tab='moves';draw();jumpStop(j);toast(roomWarning(p.parts[i],j));return
  }
- const parts=playbackPlan(p),token=uid(),target=destination();
+ const parts=playbackPlan(p);
  ok(parts.slice(0,routeCount(p)+1).some(s=>s.events.length),T('Record or import actions before playback.'));
  const structured=!p.single,looping=structured||p.loop===true;
  const guard=structured&&parts[routeCount(p)+1].events.some(chestAction);
  const help=structured?T('At the end, ACX opens the chest with team ')+db.chestTeam+T(' and returns to team ')+db.raidTeam+T(' before retrying. '):'';
+ showPlayer({parts,theme:p.theme,mode:p.mode,order:priority(p),loop:looping,structured,guard,
+             raidTeam:db.raidTeam,chestTeam:db.chestTeam,keyChest:structured&&p.keyChest===true},
+            p.name,destination(),help);
+}
+function showPlayer(options,name,target,help=''){
+ const token=uid(),looping=options.loop;
  let done=false;
  const stop=()=>{if(!done)post('stopPlay',{token})};
  const pause=()=>{if(!done)post('pausePlay',{token})};
- dialog(T('Play · ')+p.name,'<div class="stack"><div class="row"><span class="badge">'+icon('play')+'</span><h3 id="nowPlaying">'+esc(target)+'</h3><span class="end small" id="playMode">'+(looping?T('Loop'):T('Once'))+H('</span></div><div class="note" id="playerStatus">Preparing playback…</div><div id="observedTimes" class="small" hidden></div><div id="progressCards"></div><p class="small">')+help+H('Recording and playback only work while this window is in the foreground.</p></div>'),
+ dialog(T('Play · ')+name,'<div class="stack"><div class="row"><span class="badge">'+icon('play')+'</span><h3 id="nowPlaying">'+esc(target)+'</h3><span class="end small" id="playMode">'+(looping?T('Loop'):T('Once'))+H('</span></div><div class="note" id="playerStatus">Preparing playback…</div><div id="observedTimes" class="small" hidden></div><div id="progressCards"></div><p class="small">')+help+H('Recording and playback only work while this window is in the foreground.</p></div>'),
   btn('pausePlay',T('Pause')+keyHint('pause'),'solid','pause')+btn('stopPlay',T('Stop')+keyHint('play'),'solid red','stop'),{stopPlay:stop,pausePlay:pause});
  $('[data-act="pausePlay"]').disabled=true;
  playbackResult=r=>{
@@ -3181,14 +3223,14 @@ function startPlay(){
   if(r.wins)$('#playMode').textContent=(looping?T('Loop'):T('Once'))+' · '+r.wins;
   if(r.lap)$('#nowPlaying').textContent=T('Lap ')+r.lap+' · '+labels(p)[r.index];
   if(r.result)$('#progressCards').innerHTML=cardMarkup(r.result.cards.map(c=>c.name),r.result.chosen);
-  if(done){$('.dfoot').innerHTML=btn('logs',T('Logs'),'solid','log')+btn('close',T('Close'),'primary');handlers={logs:logsDialog,stopPlay:()=>{close();startPlay()},recordKey:()=>{close();runShortcut('record')}}}
+  if(done){$('.dfoot').innerHTML=btn('logs',T('Logs'),'solid','log')+btn('close',T('Close'),'primary');handlers={logs:logsDialog,stopPlay:()=>{close();if(options.mode==='daily')dailyDialog();else startPlay()},recordKey:()=>{close();runShortcut('record')}}}
   else{
    const b=$('[data-act="pausePlay"]');b.disabled=!r.running;
    b.innerHTML=icon(r.paused?'play':'pause',16)+(r.paused?T('Resume'):T('Pause'))+keyHint('pause');
   }
  };
  closeHook=()=>{stop();playbackResult=null;refreshDaily()};
- post('play',{token,parts,theme:p.theme,mode:p.mode,order:priority(p),loop:looping,structured,guard,raidTeam:db.raidTeam,chestTeam:db.chestTeam,keyChest:structured&&p.keyChest===true});
+ post('play',{token,...options});
 }
 function macroProject(name){
  return {id:uid(),name,mode:'macro',theme:'custom',rooms:3,single:true,loop:true,parts:[onePart([],0)]}

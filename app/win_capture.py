@@ -47,6 +47,19 @@ class WindowsDesktop(Desktop):
         rect=tuple(w[k] for k in ('Address','X','Y','Width','Height'))
         if self.bound is None:self.bound=rect[0]
         if self.bound==rect[0]:return rect
+    def scroll_teams(self, rect, steps):
+        from win_native import wheel
+        self.check_focus(rect)
+        hwnd, x, y, w, h = rect
+        point = x+round(w/2), y+round(h/2)
+        if not u.SetCursorPos(*point):
+            raise Stop('Could not move the pointer.')
+        self.stop.wait(.07)
+        self.check_focus(rect)
+        if cursor() != point or not game_under_pointer(hwnd, point):
+            raise Stop('Pointer outside Teams.')
+        wheel(steps)
+
     def retry_capture(self):
         # If a menu is expected but absent, try a different compositor mode.
         now=time.monotonic()

@@ -192,6 +192,19 @@ class Desktop:
         if observer:observer(visible)
         return visible
 
+    def scroll_teams(self, rect, steps):
+        self.check_focus(rect)
+        _, x, y, w, h = rect
+        px, py = x+round(w/2), y+round(h/2)
+        motion = V('(oa{sv}udd)', (self.session, {}, self.node, px-self.origin[0], py-self.origin[1]))
+        self.call(RD, 'NotifyPointerMotionAbsolute', motion)
+        self.stop.wait(.07)
+        self.check_focus(rect)
+        ax, ay = self.track('GetPosition')
+        if max(abs(ax-px), abs(ay-py)) > 5:
+            raise Stop('Pointer outside Teams.')
+        self.call(RD, 'NotifyPointerAxisDiscrete', V('(oa{sv}ui)', (self.session, {}, 0, steps)))
+
     def leave_advance(self,rect):
         """Clear a hover only if our pointer is still on the same game window."""
         last=getattr(self,'advance_hover',None)

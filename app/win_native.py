@@ -92,6 +92,11 @@ def move_pointer(dx,dy):
     if u.SendInput(1,C.byref(data),C.sizeof(data))!=1:
         raise OSError('Windows did not accept pointer movement.')
 
+def wheel(steps):
+    data = Input(0, Payload(mouse=Mouse(data=-120*steps, flags=0x0800)))
+    if u.SendInput(1, C.byref(data), C.sizeof(data)) != 1:
+        raise OSError('Windows did not accept the scroll.')
+
 arrows={103:72,105:75,106:77,108:80}
 buttons={272:2,273:8,274:32}
 def send(code,down):

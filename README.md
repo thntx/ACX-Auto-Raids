@@ -4,6 +4,14 @@ ACX records and plays back game routes on Windows and Linux. It reads the visibl
 
 [Download the latest release](https://github.com/thntx/ACX-Auto-Raids/releases/latest) · [Release history](https://github.com/thntx/ACX-Auto-Raids/releases)
 
+## Daily missions
+
+Choose **Daily missions → Start Tower** in the Raids sidebar. Keep Roblox in English and bring the lobby to the foreground. You can also open Daily missions, return to Roblox and use your playback shortcut (F7 by default).
+
+ACX opens Travel with M, selects **Champion City → Tower**, waits for the destination and holds D for three seconds. At the entrance it opens Champions and looks for a saved team named **Main DPS**. It loads that team if necessary and verifies **Equipped** on the same row before pressing E. ACX clicks **Start**, waits for the first floor HUD, presses T once and holds W for two seconds. Playback then ends. Use the normal pause and stop shortcuts at any point.
+
+This first mission runs once per launch. It does not change raid counters or recordings.
+
 ## Included routes
 
 | Raid | Editable recordings | Win limit |
