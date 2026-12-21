@@ -16,7 +16,7 @@ class TowerTests(unittest.TestCase):
     def setUp(self):
         self.now = 0
         self.actions = []
-        self.player = p = Playback(dict(mode='daily', theme='tower', token='test', order=NAMES),
+        self.player = p = Playback(dict(mode='daily', theme='tower', token='test', order=NAMES, towerTeam='Main DPS'),
                                    lambda **kw: None)
         p.rect = [7, 0, 0, 1000, 600]
         p.screen = Mock()
@@ -28,11 +28,14 @@ class TowerTests(unittest.TestCase):
         self.route = Tower(p)
         self.route.now = lambda: self.now
         for name in ('lobby', 'city_button', 'tower_button', 'tower_prompt', 'team_tab_point',
-                     'named_team', 'picker_close', 'start_button', 'in_arena', 'team_panel'):
+                     'named_team', 'picker_close', 'start_button', 'in_arena', 'team_panel',
+                     'entry_menu', 'starting_place'):
             stub = patch.object(tower, name, return_value=None)
             setattr(self, name, stub.start())
             self.addCleanup(stub.stop)
         self.lobby.return_value = True
+        self.starting_place.return_value = ('Lobby', None, None)
+        self.entry_menu.return_value = ('Start', (900, 540), 3)
         self.city_button.return_value = (100, 150)
         self.tower_button.return_value = (700, 300)
         self.tower_prompt.return_value = True
@@ -112,11 +115,88 @@ class TowerTests(unittest.TestCase):
         self.assertFalse(self.player.held)
 
     def test_loading_screen_does_not_trigger_movement(self):
-        self.lobby.side_effect = [True] + [False]*600
+        self.lobby.return_value = False
         self.tower_button.side_effect = [(700, 300)] + [None]*100
         with self.assertRaisesRegex(Stop, 'Travelling'):
             self.route.run()
         self.assertEqual(self.actions, [(50, .15), (100, 150), (700, 300)])
+
+    def all_teams(self):
+        p = Playback(dict(mode='daily', theme='tower', token='test', order=NAMES),
+                     lambda **kw: None)
+        p.screen = self.player.screen
+        self.route = Tower(p)
+        self.route.player = self.player
+        self.route.now = lambda: self.now
+        self.named_team.return_value = ('Equipped', 600, 350)
+        self.result.side_effect = [self.claim, self.confirm, self.back]*3
+
+    def test_full_rotation_uses_each_team_once(self):
+        self.all_teams()
+        self.route.run()
+        self.assertEqual([c.args[1] for c in self.named_team.call_args_list], list(tower.TEAMS))
+        self.assertEqual(self.actions.count((50, .15)), 3)
+        self.assertEqual(self.actions.count((503, 480)), 3)
+        self.assertEqual(self.route.budget, 0)
+        self.assertFalse(self.player.held)
+
+    def test_tired_after_entry_retries_e_without_travel(self):
+        self.all_teams()
+        self.entry_menu.side_effect = [('Swap', (940, 90), 2), ('Start', (900, 540), 2),
+                                       ('Start', (900, 540), 1)]
+        self.route.run()
+        self.assertEqual([c.args[1] for c in self.named_team.call_args_list], list(tower.TEAMS))
+        self.assertEqual(self.actions.count((940, 90)), 1)
+        self.assertEqual(self.actions.count((18, .15)), 3)
+        self.assertEqual(self.actions.count((32, 3)), 2)
+        self.assertEqual(self.actions.count((900, 540)), 2)
+        self.assertEqual(self.actions.count((503, 480)), 2)
+
+    def test_begin_on_sub_dps_swap_uses_infra_then_main(self):
+        self.all_teams()
+        self.starting_place.return_value = ('Swap', (940, 90), 2)
+        self.named_team.side_effect = [('Load', 500, 140), ('Equipped', 500, 200),
+                                       ('Equipped', 500, 260), ('Equipped', 500, 140)]
+        self.route.run()
+        self.assertEqual(self.actions[0], (940, 90))
+        self.assertEqual([c.args[1] for c in self.named_team.call_args_list][-2:], ['Infra DPS', 'Main DPS'])
+        self.assertEqual(self.actions.count((50, .15)), 1)
+        self.assertEqual(self.actions.count((18, .15)), 2)
+        self.assertEqual(self.actions.count((503, 480)), 2)
+
+    def test_claim_count_caps_rotation_and_zero_does_not_play(self):
+        self.all_teams()
+        self.starting_place.return_value = ('Empty', (940, 90), 0)
+        self.route.run()
+        self.assertFalse(self.actions)
+        self.starting_place.return_value = ('Lobby', None, None)
+        self.entry_menu.return_value = ('Start', (900, 540), 1)
+        self.route.run()
+        self.assertEqual(self.actions.count((503, 480)), 1)
+
+    def test_no_infinite_swaps_or_start_when_all_teams_tired(self):
+        self.all_teams()
+        self.entry_menu.return_value = ('Swap', (940, 90), 2)
+        with self.assertRaisesRegex(Stop, 'No eligible'):
+            self.route.run()
+        self.assertEqual(self.actions.count((940, 90)), 3)
+        self.assertNotIn((900, 540), self.actions)
+        self.assertEqual(self.actions.count((50, .15)), 1)
+        self.assertFalse(self.player.held)
+
+    def test_single_choice_skips_tired_team_and_scrolls(self):
+        self.player.tower_team = 'Sub DPS'
+        self.route = Tower(self.player)
+        self.route.now = lambda: self.now
+        self.starting_place.return_value = ('Entrance', None, None)
+        self.named_team.side_effect = [('Equipped', 500, 200), None, None, None, None, None,
+                                       ('Load', 510, 386), ('Equipped', 510, 386)]
+        self.entry_menu.side_effect = [('Swap', (940, 90), 2), ('Start', (900, 540), 2)]
+        self.route.run()
+        self.assertEqual(self.named_team.call_args.args[1], 'Infra DPS')
+        self.assertEqual(self.actions.count((503, 480)), 1)
+        self.assertNotIn((50, .15), self.actions)
+        self.assertIn(2, [c.args[1] for c in self.player.screen.scroll_teams.call_args_list])
 
     def test_many_floor_timers_then_claim_confirm_return(self):
         self.result.side_effect = [None]*500 + [self.claim, self.confirm, self.back]
@@ -193,3 +273,44 @@ class TowerResultLayout(unittest.TestCase):
             name, x, y = tower.tower_result(frame)
             self.assertEqual(name, 'Confirm')
             self.assertTrue(942 < x < 1101 and 676 < y < 711)
+
+
+class TowerEntryLayout(unittest.TestCase):
+    def test_tired_warning_and_cross_only_on_entry_menu(self):
+        image = Image.new('RGB', (1000, 620))
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((939, 61, 981, 103), fill='red')
+        draw.line((952, 74, 968, 90), fill='white', width=3)
+        draw.line((952, 90, 968, 74), fill='white', width=3)
+        with patch.object(tower, 'locate', return_value=(140, 80)) as heading, \
+                patch.object(tower, 'remaining_claims', return_value=2) as left, \
+                patch.object(tower, 'lines', return_value=[('swaptiredchampions', 92, (820, 530))]) as words:
+            self.assertEqual(tower.entry_menu(image), ('Swap', (960, 82), 2))
+            left.return_value = 0
+            self.assertEqual(tower.entry_menu(image)[0], 'Empty')
+            left.return_value = 2
+            words.return_value = [('tired', 98, (820, 530))]
+            self.assertIsNone(tower.entry_menu(image))
+            words.return_value = [('swaptiredchampions', 92, (820, 530))]
+            heading.return_value = None
+            self.assertIsNone(tower.entry_menu(image))
+
+    def test_refill_timer_is_not_a_claim_count(self):
+        image = Image.new('RGB', (945, 637))
+        with patch.object(tower, 'read_words') as reader:
+            reader.return_value = [('Refills in 1h 29m', 92, (10, 25))]
+            self.assertIsNone(tower.remaining_claims(image))
+            for text, count in (('3 claims left', 3), ('2 claims left', 2),
+                                ('1 claim left', 1), ('0 claims left', 0), ('No claims left', 0)):
+                reader.return_value = [(text, 95, (10, 10)), ('Refills in 1h', 92, (10, 25))]
+                self.assertEqual(tower.remaining_claims(image), count)
+
+    def test_hover_tooltip_recovers_missed_teams_click(self):
+        frame = Image.new('RGB', (1000, 600))
+        with patch.object(tower, 'team_tab', return_value=None), \
+                patch.object(tower, 'team_panel', return_value=False) as panel, \
+                patch.object(tower, 'bars', return_value=[(110, 475, 230, 501)]), \
+                patch.object(tower, 'lines', return_value=[('saveyourteamsandswapbetweenthem', 93, (170, 451))]):
+            self.assertEqual(tower.team_tab_point(frame), (145, 488))
+            panel.return_value = True
+            self.assertIsNone(tower.team_tab_point(frame))

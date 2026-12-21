@@ -6,13 +6,13 @@ ACX records and plays back game routes on Windows and Linux. It reads the visibl
 
 ## Daily missions
 
-Choose **Daily missions → Start Tower** in the Raids sidebar. Keep Roblox in English and bring the lobby to the foreground. You can also open Daily missions, return to Roblox and use your playback shortcut (F7 by default).
+Open **Daily missions** in the Raids sidebar. Keep Roblox in English and start in the lobby, at the Elemental Tower entrance or in its entry menu. Click **Start Tower** and bring Roblox to the foreground, or open Daily missions, return to Roblox and press your playback shortcut (F7 by default).
 
-Choose **Main DPS** (the default) or **Sub DPS** for this run. The selection applies only to Tower and resets to Main DPS when you reopen the dialog. Save the team in Roblox under that exact name.
+**All three teams** is the default. Save teams named **Main DPS**, **Sub DPS** and **Infra DPS** in Roblox. ACX uses that order and scrolls the Teams list as needed. To collect just one reward, select a starting team instead. If the game reports “Swap tired champions”, ACX closes the Tower menu with the red X, switches to the next team at the entrance and presses E again. It tries each team at most once per session and stops when the available daily claims are used.
 
-ACX opens Travel with M, selects **Champion City → Tower**, waits for arrival and holds D for three seconds. At the entrance it opens Champions and looks up the chosen team by name. It loads the team if necessary and verifies **Equipped** on that row before pressing E. ACX clicks **Start**, waits for the first floor HUD, presses T once and holds W for two seconds.
+From the lobby, ACX opens Travel with M, selects **Champion City → Tower**, waits for arrival and holds D for three seconds. It verifies **Equipped** beside the selected team before pressing E. ACX clicks **Start**, waits for the first floor, presses T once and holds W for two seconds.
 
-ACX then waits for the Tower results, selects **Claim**, confirms **Claim rewards?**, and waits for the green check before selecting **Return**. Claiming uses one of your daily Tower claims and tires the selected team. Playback ends in the lobby with the chosen team still equipped. Use the usual pause and stop shortcuts at any point. This mission runs once per launch and leaves raid counters and recordings unchanged.
+ACX waits for the Tower results, selects **Claim**, confirms **Claim rewards?**, and waits for the green check before selecting **Return**. Each reward uses one daily claim and tires that team. ACX returns to the lobby between runs. Pause and stop shortcuts remain available throughout. Tower leaves raid counters and recordings unchanged.
 
 ## Included routes
 

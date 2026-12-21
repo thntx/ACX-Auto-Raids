@@ -248,8 +248,8 @@ class Playback(CardSession):
         super().__init__(msg['token'],msg['mode'],msg['order'],send)
         self.daily = msg['mode'] == 'daily'
         if self.daily:
-            self.tower_team = msg.get('towerTeam', 'Main DPS')
-            if self.tower_team not in ('Main DPS', 'Sub DPS'):
+            self.tower_team = msg.get('towerTeam', 'All')
+            if self.tower_team not in ('Main DPS', 'Sub DPS', 'Infra DPS', 'All'):
                 raise ValueError('Unknown Tower team.')
             self.parts = []
             self.keyboard = self.pointer = self.video = True

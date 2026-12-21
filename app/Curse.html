@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+g6mVPLVSKY5X/2V/LAkWhr++E746fWE9pUC1x8WjLI='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fvYLVllNo14S3srTo+OdJ9o9e4QxplTMP7BXQ6ixT6c='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ACX Auto Raids</title><style>:root{--ink:#1d2338;--sub:#677087;--rule:#e4e6f0;--accent:#5d4ce3;--soft:#efedff;--base:#f6f7fb;--bg:white}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:14px/1.45 "Ubuntu Sans","Noto Sans",system-ui,sans-serif;background:var(--base);display:flex;min-height:100vh;--rail:216px}
@@ -366,11 +366,13 @@ const defaultBuffs = ["Elemental Fury","Overload","Giant Slayer","Showdown","Fin
 // Source strings are English. The same catalogue order applies to controls and runtime messages.
 const languageColumns={es:0,ca:1,pt:2,fr:3};
 const labelsByLanguage={
- "Team for this run":["Equipo para esta partida", "Equip per a aquesta partida", "Equipe para esta partida", "Équipe pour cette partie"],
- "ACX enters the tower, activates Auto and walks forward for 2 seconds.":["ACX entra en la torre, activa Auto y avanza durante 2 segundos.", "ACX entra a la torre, activa Auto i avança durant 2 segons.", "O ACX entra na torre, ativa o Auto e avança por 2 segundos.", "ACX entre dans la tour, active Auto et avance pendant 2 secondes."],
- "ACX claims the reward and returns to the lobby. This uses one daily claim and tires the selected team.":["ACX reclama la recompensa y vuelve al vestíbulo. Se consume una de las reclamaciones diarias y el equipo seleccionado se cansa.", "ACX reclama la recompensa i torna al vestíbul. Es consumeix una de les reclamacions diàries i l’equip seleccionat es cansa.", "O ACX resgata a recompensa e volta ao lobby. Isso usa um resgate diário e cansa a equipe escolhida.", "ACX récupère la récompense et retourne au salon. Cela utilise une récupération quotidienne et fatigue l’équipe choisie."],
+ "Start in the lobby or at the Tower with Roblox in the foreground.":["Empieza en el vestíbulo o en la torre con Roblox en primer plano.", "Comença al vestíbul o a la torre amb Roblox en primer pla.", "Comece no lobby ou na torre com o Roblox em primeiro plano.", "Commencez dans le salon ou à la tour avec Roblox au premier plan."],
+ "Tower teams":["Equipos de Tower", "Equips de Tower", "Equipes da Tower", "Équipes de Tower"],
+ "All three teams":["Los tres equipos", "Tots tres equips", "As três equipes", "Les trois équipes"],
+ "Each claim tires the team. ACX skips tired teams and returns to the lobby after each claim.":["Cada recompensa cansa al equipo. ACX omite los equipos cansados y vuelve al vestíbulo tras cada recompensa.", "Cada recompensa cansa l’equip. ACX omet els equips cansats i torna al vestíbul després de cada recompensa.", "Cada resgate cansa a equipe. O ACX pula equipes cansadas e volta ao lobby após cada resgate.", "Chaque récompense fatigue l’équipe. ACX ignore les équipes fatiguées et retourne au salon après chaque récompense."],
+ "Main DPS → Sub DPS → Infra DPS. ACX stops when no daily claims remain.":["Main DPS → Sub DPS → Infra DPS. ACX se detiene cuando se agotan las recompensas diarias.", "Main DPS → Sub DPS → Infra DPS. ACX s’atura quan s’esgoten les recompenses diàries.", "Main DPS → Sub DPS → Infra DPS. O ACX para quando os resgates diários acabam.", "Main DPS → Sub DPS → Infra DPS. ACX s’arrête quand les récompenses quotidiennes sont épuisées."],
+ "Use one daily claim, starting with":["Reclama una recompensa diaria empezando con", "Reclama una recompensa diària començant amb", "Resgate uma recompensa diária começando com", "Récupérez une seule récompense quotidienne en commençant par"],
  "Daily missions":["Misiones diarias", "Missions diàries", "Missões diárias", "Missions quotidiennes"],
- "Start in the lobby with Roblox in the foreground.":["Empieza en el vestíbulo con Roblox en primer plano.", "Comença al vestíbul amb Roblox en primer pla.", "Comece no lobby com o Roblox em primeiro plano.", "Commencez dans le hall avec Roblox au premier plan."],
  "Start Tower":["Iniciar Tower", "Inicia Tower", "Iniciar Tower", "Lancer Tower"],
  "Free chest today":["Cofre gratis hoy", "Cofre gratis avui", "Baú grátis hoje", "Coffre gratuit du jour"],
  "Free chest attempted":["Cofre gratis intentado", "Intent de cofre fet", "Tentativa realizada", "Tentative effectuée"],
@@ -898,6 +900,12 @@ const labelsByLanguage={
  "No.":["N.º", "Núm.", "N.º", "N°"]
 };
 const hostMessages={
+ "Checking Infra DPS":["Comprobando Infra DPS", "Comprovant Infra DPS", "Verificando Infra DPS", "Vérification de Infra DPS"],
+ "Could not verify Infra DPS in Teams.":["No se pudo verificar Infra DPS en Teams.", "No s’ha pogut verificar Infra DPS a Teams.", "Não foi possível verificar Infra DPS em Teams.", "Impossible de vérifier Infra DPS dans Teams."],
+ "Closing Tower":["Cerrando Tower", "Tancant Tower", "Fechando a Tower", "Fermeture de Tower"],
+ "Skipping tired team":["Omitiendo equipo cansado", "S’omet l’equip cansat", "Pulando equipe cansada", "Équipe fatiguée ignorée"],
+ "No eligible Tower teams left.":["No quedan equipos disponibles para Tower.", "No queden equips disponibles per a Tower.", "Não há mais equipes disponíveis para a Tower.", "Aucune équipe disponible pour Tower."],
+ "Could not find the Tower close button.":["No se encontró el botón para cerrar Tower.", "No s’ha trobat el botó per tancar Tower.", "Não foi possível localizar o botão para fechar a Tower.", "Impossible de trouver le bouton pour fermer Tower."],
  "Checking Sub DPS":["Comprobando Sub DPS", "Comprovant Sub DPS", "Verificando Sub DPS", "Vérification de Sub DPS"],
  "Could not verify Sub DPS in Teams.":["No se pudo verificar Sub DPS en Teams.", "No s’ha pogut verificar Sub DPS a Teams.", "Não foi possível verificar Sub DPS em Teams.", "Impossible de vérifier Sub DPS dans Teams."],
  "Waiting for Tower results":["Esperando el resultado de Tower", "Esperant el resultat de Tower", "Aguardando o resultado da Tower", "En attente du résultat de Tower"],
@@ -2027,7 +2035,7 @@ function updatesDialog(){
   post('updates',{action});
  }
  const interval=H('<label class="field">Automatically check for updates<select id="updateMinutes">')+[5,15,30,60].map(m=>'<option value="'+m+H('">Every ')+m+H(' minutes</option>')).join('')+'</select></label>';
- dialog('ACX Auto Raids',H('<div class="stack"><h3>Version ')+esc(q.version||'1.3.1')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Checking GitHub…'))+'</div>'+interval+H('<p>Signed public releases download and install in the background. You decide when to restart ACX. Recordings and wins are preserved.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
+ dialog('ACX Auto Raids',H('<div class="stack"><h3>Version ')+esc(q.version||'1.3.2')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Checking GitHub…'))+'</div>'+interval+H('<p>Signed public releases download and install in the background. You decide when to restart ACX. Recordings and wins are preserved.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
  const picker=$('#updateMinutes');
  picker.value=[5,15,30,60].includes(db.updateMinutes)?db.updateMinutes:15;
  picker.onchange=()=>{db.updateMinutes=Number(picker.value);save();post('updates',{action:'interval',minutes:db.updateMinutes})};
@@ -3187,12 +3195,17 @@ function dailyDialog(){
                             'Elemental Tower',windowsHost?'Roblox':'Sober');
  dialog(T('Daily missions'),
   '<div class="stack"><div class="row"><span class="badge">'+icon('flag')+'</span><h3>Elemental Tower</h3></div>'+
-  '<div class="note">'+T('Start in the lobby with Roblox in the foreground.')+'</div>'+
-  '<label class="field">'+T('Team for this run')+'<select id="towerTeam"><option>Main DPS</option><option>Sub DPS</option></select></label>'+
-  '<p>'+T('ACX enters the tower, activates Auto and walks forward for 2 seconds.')+' '+
-  T('ACX claims the reward and returns to the lobby. This uses one daily claim and tires the selected team.')+'</p></div>',
+  '<div class="note">'+T('Start in the lobby or at the Tower with Roblox in the foreground.')+'</div>'+
+  '<label class="field">'+T('Tower teams')+'<select id="towerTeam"><option value="All">'+T('All three teams')+'</option><option>Main DPS</option><option>Sub DPS</option><option>Infra DPS</option></select></label>'+
+  '<p id="towerPlan"></p><small>'+T('Each claim tires the team. ACX skips tired teams and returns to the lobby after each claim.')+'</small></div>',
   btn('close',T('Cancel'))+btn('startTower',T('Start Tower')+keyHint('play'),'primary','play'),
   {startTower:start,stopPlay:start});
+ const team=$('#towerTeam');
+ const update=()=>{$('#towerPlan').textContent=team.value==='All'?
+  T('Main DPS → Sub DPS → Infra DPS. ACX stops when no daily claims remain.'):
+  T('Use one daily claim, starting with ')+team.value+'.'};
+ team.onchange=update;
+ update();
 }
 function startPlay(){
  for(let i=0;i<routeCount(p);i++){

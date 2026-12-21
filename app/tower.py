@@ -1,12 +1,13 @@
 """Read the English Tower menus and run the first daily mission from the lobby."""
+import re
 import time
 
 from PIL import Image, ImageChops, ImageOps
 
 import diagnostics as diag
-from buffs import code, read_words
+from buffs import code, read_words, spans
 from card_session import Stop, click_allowed
-from labels import bars, masks, matches, team_control, team_panel, team_tab, title_height, _panel_edges
+from labels import bars, masks, matches, red_cross, team_control, team_panel, team_tab, title_height, _panel_edges
 
 
 def region(frame, area):
@@ -75,6 +76,80 @@ def start_button(frame):
         for label, _, point in lines(frame, box, 170):
             if label == 'start' and locate(frame, 'elementaltower', (0, .015, .40, .26)):
                 return point
+    return None
+
+
+TEAMS = ('Main DPS', 'Sub DPS', 'Infra DPS')
+
+
+def rotation(first):
+    position = TEAMS.index(first)
+    return TEAMS[position:] + TEAMS[:position]
+
+
+def remaining_claims(frame):
+    """Read the daily limit on the Tower entry panel, outside the refill timer."""
+    tile = frame.crop(region(frame, (.10, .85, .247, .991)))
+    for scale in (max(1, 1750/frame.width), max(1.5, 2650/frame.width)):
+        rgb = tile.resize((round(tile.width*scale), round(tile.height*scale)), Image.Resampling.BICUBIC)
+        r, g, b = rgb.split()
+        grey = ImageChops.darker(r, ImageChops.darker(g, b))
+        for level in (155, 130, 178):
+            ink = grey.point([0 if i > level else 255 for i in range(256)])
+            for text, confidence, _ in read_words(ink, 11):
+                m = re.search(r'\b([0-3]|no)\s*claims?\s+left\b', text, re.I)
+                if m and confidence >= 40:
+                    return 0 if m[1].lower() == 'no' else int(m[1])
+    return None
+
+
+def tower_close(frame):
+    """Find the red cross above the leaderboard, including its larger hover state."""
+    left, top, r, b = region(frame, (.83, .012, 1, .19))
+    ink = masks(frame.crop((left, top, r, b)), 'red')
+    width, height = ink.size
+    rows = ink.tobytes()
+    active = [i for i in range(height) if rows.count(255, i*width, (i+1)*width) > .05*width]
+    for y, stop in spans(active, 2):
+        box = ink.crop((0, y, width, stop)).getbbox()
+        if box and .7 < (box[2]-box[0])/(stop-y) < 1.65 and stop-y > .085*height:
+            point = left+(box[0]+box[2])//2, top+(y+stop)//2
+            if red_cross(frame, point, (stop-y)//2):
+                return point
+    return None
+
+
+def tired_warning(frame):
+    box = region(frame, (.64, .70, 1, 1))
+    for level in (160, 170, 135, 185):
+        for label, score, _ in lines(frame, box, level):
+            # The small white lettering over red can merge "ir" into "e".
+            if label in ('swaptiredchampions', 'swapteedchampions') and score >= 35:
+                return True
+    return False
+
+
+def entry_menu(frame):
+    if not locate(frame, 'elementaltower', (0, .015, .40, .26)):
+        return None
+    close = tower_close(frame)
+    start = start_button(frame)
+    left = remaining_claims(frame)
+    if left == 0:
+        return 'Empty', close, left
+    if start:
+        return 'Start', start, left
+    if close and tired_warning(frame):
+        return 'Swap', close, left
+    return None
+
+
+def starting_place(frame):
+    menu = entry_menu(frame)
+    if menu:
+        return menu
+    if lobby(frame):
+        return ('Entrance' if tower_prompt(frame) else 'Lobby', None, None)
     return None
 
 
@@ -175,7 +250,21 @@ def team_action(frame, rails, y):
 
 def team_tab_point(frame):
     tab = team_tab(frame)
-    return tab[1:] if tab else None
+    if tab:
+        return tab[1:]
+    # A missed click can cover the label with the cursor. The inventory
+    # then shows the Teams tooltip immediately above the same blue tab.
+    if team_panel(frame):
+        return None
+    for x, y, right, bottom in bars(frame, 'blue', (.075, .57, .32, 1), .042, .14):
+        d = right-x
+        if not 3.35 < d/(bottom-y) < 8 or x > .24*frame.width:
+            continue
+        tip = (x-.05*d, y-.72*d, x+2.35*d, y-.10*d)
+        if any(s == 'saveyourteamsandswapbetweenthem' and conf >= 55
+               for s, conf, _ in lines(frame, tip, 155)):
+            return round(x+.29*d), (y+bottom)//2
+    return None
 
 
 def picker_close(frame):
@@ -184,11 +273,13 @@ def picker_close(frame):
 
 
 class Tower:
-    """One pass through the lobby, Teams, and the entrance to Elemental Tower."""
+    """Run one team or rotate through the daily Tower lineup."""
 
     def __init__(self, player):
         self.player = player
-        self.team = player.tower_team
+        all_teams = player.tower_team == 'All'
+        self.team = TEAMS[0] if all_teams else player.tower_team
+        self.budget = len(TEAMS) if all_teams else 1
 
     def now(self):
         return time.monotonic() - self.player.delay
@@ -257,10 +348,29 @@ class Tower:
         self.click(frame, point)
         self.until('Opening Teams', picker_close, retry=self.retry_click(team_tab_point))
 
-    def verify_team(self):
+    def open_picker(self):
+        self.hold(46)  # C
         frame, point = self.until('Opening Champions', team_tab_point,
                                   retry=self.retry_key(tower_prompt, 46))
         self.open_teams(frame, point)
+
+    def equipped_team(self):
+        # Only needed when starting on a tired menu. There is no reliable
+        # correspondence between the team name and a numbered slot.
+        for steps in (None, -15, 2, 2, 2, 2, 2, 2, 2):
+            if steps is not None:
+                if not team_panel(self.capture()):
+                    break
+                self.player.screen.scroll_teams(self.player.rect, steps)
+                self.wait(.60)
+            frame = self.capture()
+            for name in TEAMS:
+                action = named_team(frame, name)
+                if action and action[0] == 'Equipped':
+                    return name
+        return None
+
+    def verify_team(self):
         self.player.show('Checking ' + self.team)
         deadline = self.now()+30
         next_action = self.now()
@@ -330,8 +440,7 @@ class Tower:
             frame, action = self.until('Claiming the Tower reward', advanced,
                                        retry=self.retry_click(same_control), seconds=35, interval=.4)
 
-    def run(self):
-        self.until('Waiting for the lobby', lobby)
+    def travel(self):
         self.hold(50)  # M
         image, city = self.until('Finding Champion City', city_button,
                                  retry=self.retry_key(lobby, 50))
@@ -342,13 +451,27 @@ class Tower:
         self.until('Travelling to Tower', lobby, retry=self.retry_click(tower_button), seconds=75)
         self.hold(32, 3)  # D
         self.until('Finding the Tower entrance', tower_prompt)
-        self.hold(46)  # C
+
+    def close_menu(self, frame, point):
+        if not point:
+            raise Stop('Could not find the Tower close button.')
+        self.click(frame, point)
+
+        def still_open(image):
+            if locate(image, 'elementaltower', (0, .015, .40, .26)):
+                return tower_close(image)
+            return None
+
+        self.until('Closing Tower', tower_prompt, retry=self.retry_click(still_open))
+
+    def enter(self):
         self.verify_team()
         self.until('Finding the Tower entrance', tower_prompt,
                    retry=self.retry_key(team_tab_point, 46))
         self.hold(18)  # E
-        image, start = self.until('Finding Start', start_button,
-                                  retry=self.retry_key(tower_prompt, 18))
+        return self.until('Finding Start', entry_menu, retry=self.retry_key(tower_prompt, 18))
+
+    def play_floor(self, image, start):
         self.click(image, start)
         self.until('Waiting for the first floor', in_arena,
                    retry=self.retry_click(start_button), seconds=100)
@@ -357,3 +480,51 @@ class Tower:
         self.wait(.15)
         self.hold(17, 2)  # W
         self.finish()
+
+    def run(self):
+        frame, (place, point, left) = self.until('Waiting for the lobby', starting_place)
+        if place == 'Empty':
+            return
+        if left is not None:
+            self.budget = min(self.budget, left)
+        order = rotation(self.team)
+        at_entrance = place != 'Lobby'
+        picker_open = False
+        if place in ('Start', 'Swap'):
+            # Check the named team even when the game was left in its menu.
+            self.close_menu(frame, point if place == 'Swap' else tower_close(frame))
+            if place == 'Swap':
+                self.open_picker()
+                picker_open = True
+                tired = self.equipped_team()
+                if tired:
+                    order = rotation(tired)[1:]
+                    diag.event('tower.tired', team=tired)
+
+        for name in order:
+            if not self.budget:
+                return
+            self.team = name
+            if not at_entrance:
+                self.travel()
+            if not picker_open:
+                self.open_picker()
+            picker_open = False
+            image, (state, target, left) = self.enter()
+            if left is not None:
+                self.budget = min(self.budget, left)
+            diag.image_event(image, 'tower.entry', team=name, state=state, remaining=left)
+            if state == 'Empty':
+                return
+            if state == 'Swap':
+                self.player.show('Skipping tired team · ' + name)
+                self.close_menu(image, target)
+                at_entrance = True
+                continue
+            self.play_floor(image, target)
+            self.budget -= 1
+            at_entrance = False
+            diag.event('tower.finished', team=name, remaining=self.budget)
+
+        if self.budget:
+            raise Stop('No eligible Tower teams left.')
