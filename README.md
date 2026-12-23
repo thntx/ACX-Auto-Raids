@@ -6,7 +6,23 @@ ACX records and plays back game routes on Windows and Linux. It reads the visibl
 
 ## Daily missions
 
-Open **Daily missions** in the Raids sidebar. Keep Roblox in English and start in the lobby, at the Elemental Tower entrance or in its entry menu. Click **Start Tower** and bring Roblox to the foreground, or open Daily missions, return to Roblox and press your playback shortcut (F7 by default).
+Open **Daily missions** in the Raids sidebar. Select **Full cycle** to play Holiday, regular Raids and Elemental Tower in that order. Start in the lobby with the game in English. Click **Play now** and bring Roblox to the foreground, or return to Roblox with the dialog open and use the playback shortcut (F7 by default).
+
+### Daily start
+
+Enable **Run the full cycle daily** and set a local time. The default is 08:00. This setting stays on the device, separate from recordings. Leave ACX running and the computer awake with Roblox open in the lobby. Keep Roblox in the foreground on Windows. On Linux, ACX can focus a single Sober window. When Roblox shows a disconnect dialog, ACX can use **Reconnect** to return to the game.
+
+ACX checks for an available game and an idle player for five minutes after the scheduled time. It records the start date before running so restarting the app cannot trigger another scheduled cycle that day. A manual start remains available.
+
+### Auto Raid
+
+Save a Roblox team named **LOOT**. ACX visits the Holiday portal and then the Raids portal in Champion City. At each portal it checks for **Equipped** beside LOOT before pressing E. Regular raids share a daily allowance, so ACX chooses one of the two featured worlds. It checks the tiers from highest unlocked down, scrolling until it finds the blue **Auto Raid** button. It leaves the **With key** preview unchanged.
+
+The game handles each queue. ACX skips an exhausted allowance and waits through automatic rejoins. If a reset refills an active queue, the game can keep it running longer. ACX waits for the results and **Back to Raids** before moving on. The daily cycle uses the visible in-game allowances separately from the editable route counters below.
+
+### Elemental Tower
+
+Select **Elemental Tower** to run Tower alone from the lobby, its entrance or the entry menu.
 
 **All three teams** is the default. Save teams named **Main DPS**, **Sub DPS** and **Infra DPS** in Roblox. ACX uses that order and scrolls the Teams list as needed. To collect just one reward, select a starting team instead. If the game reports “Swap tired champions”, ACX closes the Tower menu with the red X, switches to the next team at the entrance and presses E again. It tries each team at most once per session and stops when the available daily claims are used.
 

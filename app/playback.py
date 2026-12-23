@@ -382,7 +382,10 @@ class Playback(CardSession):
                 if not result and reading and reading[2] is not None and reading[2]>0:
                     self.raid.victories.new_raid()
             if self.raid and self.loop:self.screen.observer=self.raid.observe
-            if self.daily:
+            if self.daily and self.theme == 'cycle':
+                from auto_raid import DailyCycle
+                DailyCycle(self).run()
+            elif self.daily:
                 from tower import Tower
                 Tower(self).run()
             else:

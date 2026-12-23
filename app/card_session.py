@@ -193,16 +193,19 @@ class Desktop:
         return visible
 
     def scroll_teams(self, rect, steps):
+        self.scroll_at(rect, (.5, .5), steps)
+
+    def scroll_at(self, rect, position, steps):
         self.check_focus(rect)
         _, x, y, w, h = rect
-        px, py = x+round(w/2), y+round(h/2)
+        px, py = x+round(w*position[0]), y+round(h*position[1])
         motion = V('(oa{sv}udd)', (self.session, {}, self.node, px-self.origin[0], py-self.origin[1]))
         self.call(RD, 'NotifyPointerMotionAbsolute', motion)
         self.stop.wait(.07)
         self.check_focus(rect)
         ax, ay = self.track('GetPosition')
         if max(abs(ax-px), abs(ay-py)) > 5:
-            raise Stop('Pointer outside Teams.')
+            raise Stop('Pointer moved outside the scroll target.')
         self.call(RD, 'NotifyPointerAxisDiscrete', V('(oa{sv}ui)', (self.session, {}, 0, steps)))
 
     def leave_advance(self,rect):

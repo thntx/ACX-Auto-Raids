@@ -48,16 +48,19 @@ class WindowsDesktop(Desktop):
         if self.bound is None:self.bound=rect[0]
         if self.bound==rect[0]:return rect
     def scroll_teams(self, rect, steps):
+        self.scroll_at(rect, (.5, .5), steps)
+
+    def scroll_at(self, rect, position, steps):
         from win_native import wheel
         self.check_focus(rect)
         hwnd, x, y, w, h = rect
-        point = x+round(w/2), y+round(h/2)
+        point = x+round(w*position[0]), y+round(h*position[1])
         if not u.SetCursorPos(*point):
             raise Stop('Could not move the pointer.')
         self.stop.wait(.07)
         self.check_focus(rect)
         if cursor() != point or not game_under_pointer(hwnd, point):
-            raise Stop('Pointer outside Teams.')
+            raise Stop('Pointer moved outside the scroll target.')
         wheel(steps)
 
     def retry_capture(self):

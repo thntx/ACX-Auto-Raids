@@ -355,7 +355,7 @@ def command(host,msg):
     return False
 
 def theme(name):
-    return name if name in ('curse','marine','ants','holiday','ninja','tower') else 'custom'
+    return name if name in ('curse','marine','ants','holiday','ninja','tower','cycle') else 'custom'
 
 def library(db):
     try:

@@ -12,11 +12,12 @@ gi.require_version('Gdk','3.0')
 gi.require_version('Gtk','3.0')
 gi.require_version('WebKit2','4.1')
 from gi.repository import Gdk, Gio, Gtk, WebKit2
-from recorder import Take, TRACKER, TRACKER_PATH
+from recorder import Take, TRACKER, TRACKER_PATH, SOBER, focused
 from shortcuts import Shortcuts
 from portal_access import PortalAccess
 from updates import Updater
 from victories import daily_chest_command, holiday_command
+from daily_schedule import DailySchedule
 
 HERE=Path(__file__).resolve().parent
 PAGE=(HERE/'Curse.html').as_uri()
@@ -39,6 +40,7 @@ class Studio(Gtk.Application):
         super().__init__(application_id='io.local.RaidStudioCurse',flags=Gio.ApplicationFlags.FLAGS_NONE)
         diag.start(STATE.parent)
         self.language='en'
+        self.schedule=DailySchedule(STATE.with_name('daily-schedule.json'),atomic)
         self.desktop=None
         schema=Gio.SettingsSchemaSource.get_default()
         schema=schema.lookup('org.gnome.desktop.interface',True) if schema else None
@@ -83,6 +85,27 @@ class Studio(Gtk.Application):
         self.window.add(self.view)
         self.view.load_uri(PAGE)
         self.window.show_all()
+        GLib.timeout_add_seconds(2,self.mission_tick)
+
+    def mission_tick(self):
+        if not self.window:
+            return False
+        self.schedule.tick(self,self.focus_game)
+        return True
+
+    def focus_game(self):
+        bus=Gio.bus_get_sync(Gio.BusType.SESSION,None)
+        def tracker(method,params=None):
+            return bus.call_sync(TRACKER,TRACKER_PATH,TRACKER,method,params,None,
+                                 Gio.DBusCallFlags.NO_AUTO_START,500,None).unpack()[0]
+        if focused(json.loads(tracker('GetActiveWindow'))):
+            return True
+        games=[w for w in json.loads(tracker('GetWindows'))
+               if str(w.get('Class','')).casefold() in SOBER and w.get('Address')]
+        if len(games)==1:
+            tracker('FocusWindow',GLib.Variant('(s)',(games[0]['Address'],)))
+        # Require a fresh foreground check on the next timer tick.
+        return False
 
     def policy(self,view,decision,kind):
         if kind in (WebKit2.PolicyDecisionType.NAVIGATION_ACTION,WebKit2.PolicyDecisionType.NEW_WINDOW_ACTION):
@@ -222,6 +245,8 @@ class Studio(Gtk.Application):
             elif op=='appearance':
                 self.language=msg.get('language')
                 Gtk.Settings.get_default().set_property('gtk-application-prefer-dark-theme',msg.get('dark') is True)
+            elif op=='dailySchedule':
+                self.schedule.message(self,msg)
             elif op=='dailyChest':
                 daily_chest_command(self,msg,STATE.with_name('victorias.json'))
             elif op=='holidayCounter':
@@ -243,6 +268,7 @@ class Studio(Gtk.Application):
             elif op=='pickWindow' and not self.busy():
                 self.pick_window(msg['id'])
             elif op=='shortcuts':
+                self.schedule.ready=True
                 diag.event("shortcut.configure",preset=msg.get("preset") if msg.get("preset") in ("classic","other","off","custom") else "none")
                 if os.getenv('RAID_TEST_ISOLATED')!='1':self.shortcuts.configure(msg.get('preset','classic'),msg.get('bindings'))
             elif op=='forgetAccess':

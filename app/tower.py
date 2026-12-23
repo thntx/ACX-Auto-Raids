@@ -299,6 +299,8 @@ def picker_close(frame):
 class Tower:
     """Run one team or rotate through the daily Tower lineup."""
 
+    mission = 'Tower'
+
     def __init__(self, player):
         self.player = player
         all_teams = player.tower_team == 'All'
@@ -355,7 +357,7 @@ class Tower:
                     diag.event('tower.retry', step=message, attempt=attempts)
                 next_attempt = self.now()+1.6
             self.wait(interval)
-        raise Stop(message+' · Tower stopped.')
+        raise Stop(message+' · '+self.mission+' stopped.')
 
     def retry_click(self, find):
         def retry(frame):
@@ -375,9 +377,9 @@ class Tower:
         self.click(frame, point)
         self.until('Opening Teams', picker_close, retry=self.retry_click(team_tab_point))
 
-    def open_picker(self):
+    def open_picker(self, prompt=None):
         def reopen(frame):
-            if not tower_prompt(frame):
+            if not (prompt or tower_prompt)(frame):
                 return False
             icon = champions_icon(frame)
             if icon:

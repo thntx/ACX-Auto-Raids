@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-G8Nl/DbzxxqiZ5gRRq86MQBqmMBlVHn0aCUot91WSrk='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mU5IbY889dPJMz+uv4T2U+ja6xBF9ogZJu/BJ2vBHRY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ACX Auto Raids</title><style>:root{--ink:#1d2338;--sub:#677087;--rule:#e4e6f0;--accent:#5d4ce3;--soft:#efedff;--base:#f6f7fb;--bg:white}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:14px/1.45 "Ubuntu Sans","Noto Sans",system-ui,sans-serif;background:var(--base);display:flex;min-height:100vh;--rail:216px}
@@ -372,6 +372,13 @@ const labelsByLanguage={
  "Each claim tires the team. ACX skips tired teams and returns to the lobby after each claim.":["Cada recompensa cansa al equipo. ACX omite los equipos cansados y vuelve al vestíbulo tras cada recompensa.", "Cada recompensa cansa l’equip. ACX omet els equips cansats i torna al vestíbul després de cada recompensa.", "Cada resgate cansa a equipe. O ACX pula equipes cansadas e volta ao lobby após cada resgate.", "Chaque récompense fatigue l’équipe. ACX ignore les équipes fatiguées et retourne au salon après chaque récompense."],
  "Main DPS → Sub DPS → Infra DPS. ACX stops when no daily claims remain.":["Main DPS → Sub DPS → Infra DPS. ACX se detiene cuando se agotan las recompensas diarias.", "Main DPS → Sub DPS → Infra DPS. ACX s’atura quan s’esgoten les recompenses diàries.", "Main DPS → Sub DPS → Infra DPS. O ACX para quando os resgates diários acabam.", "Main DPS → Sub DPS → Infra DPS. ACX s’arrête quand les récompenses quotidiennes sont épuisées."],
  "Use one daily claim, starting with":["Reclama una recompensa diaria empezando con", "Reclama una recompensa diària començant amb", "Resgate uma recompensa diária começando com", "Récupérez une seule récompense quotidienne en commençant par"],
+ "Play now":["Iniciar ahora", "Inicia ara", "Iniciar agora", "Lancer maintenant"],
+ "Full cycle":["Ciclo completo", "Cicle complet", "Ciclo completo", "Cycle complet"],
+ "Run the full cycle daily":["Repetir el ciclo a diario", "Repeteix el cicle cada dia", "Repetir o ciclo diariamente", "Répéter le cycle chaque jour"],
+ "Keep ACX open and Roblox in the lobby. The schedule is saved on this device.":["Deja ACX abierto y Roblox en el vestíbulo. El horario se guarda en este equipo.", "Deixa ACX obert i Roblox al vestíbul. L’horari es desa en aquest dispositiu.", "Deixe o ACX aberto e o Roblox no lobby. O horário fica salvo neste dispositivo.", "Gardez ACX ouvert et Roblox dans le hall. L’horaire est enregistré sur cet appareil."],
+ "Every day at":["Cada día a las", "Cada dia a les", "Todos os dias às", "Chaque jour à"],
+ "Off":["Desactivado", "Desactivat", "Desativado", "Désactivé"],
+ "Could not read or save the schedule.":["No se pudo leer o guardar el horario.", "No s’ha pogut llegir o desar l’horari.", "Não foi possível ler ou salvar o horário.", "Impossible de lire ou d’enregistrer l’horaire."],
  "Daily missions":["Misiones diarias", "Missions diàries", "Missões diárias", "Missions quotidiennes"],
  "Start Tower":["Iniciar Tower", "Inicia Tower", "Iniciar Tower", "Lancer Tower"],
  "Free chest today":["Cofre gratis hoy", "Cofre gratis avui", "Baú grátis hoje", "Coffre gratuit du jour"],
@@ -900,6 +907,31 @@ const labelsByLanguage={
  "No.":["N.º", "Núm.", "N.º", "N°"]
 };
 const hostMessages={
+ "Checking LOOT":["Comprobando LOOT", "Comprovant LOOT", "Verificando LOOT", "Vérification de LOOT"],
+ "Could not verify LOOT in Teams.":["No se pudo verificar LOOT en Teams.", "No s’ha pogut verificar LOOT a Teams.", "Não foi possível verificar LOOT em Teams.", "Impossible de vérifier LOOT dans Teams."],
+ "Finding the raid entrance":["Buscando la entrada de la raid", "Cercant l’entrada de la raid", "Procurando a entrada da raid", "Recherche de l’entrée du raid"],
+ "Could not confirm the raid limit.":["No se pudo confirmar el límite de raids.", "No s’ha pogut confirmar el límit de raids.", "Não foi possível confirmar o limite de raids.", "Impossible de vérifier la limite de raids."],
+ "Reading raid tiers":["Leyendo los niveles de la raid", "Llegint els nivells de la raid", "Lendo os níveis da raid", "Lecture des niveaux du raid"],
+ "Finding the highest available Auto Raid tier":["Buscando el nivel más alto disponible en Auto Raid", "Cercant el nivell més alt disponible a Auto Raid", "Procurando o nível mais alto disponível em Auto Raid", "Recherche du niveau le plus élevé disponible dans Auto Raid"],
+ "Checking Auto Raid":["Comprobando Auto Raid", "Comprovant Auto Raid", "Verificando Auto Raid", "Vérification d’Auto Raid"],
+ "Selecting a lower tier":["Seleccionando un nivel inferior", "Seleccionant un nivell inferior", "Selecionando um nível inferior", "Sélection d’un niveau inférieur"],
+ "No available Auto Raid tier found.":["No hay niveles disponibles para Auto Raid.", "No hi ha nivells disponibles per a Auto Raid.", "Nenhum nível disponível para Auto Raid.", "Aucun niveau disponible pour Auto Raid."],
+ "Auto Raid is unavailable.":["Auto Raid no está disponible.", "Auto Raid no està disponible.", "Auto Raid indisponível.", "Auto Raid est indisponible."],
+ "Unexpected Auto Raid screen.":["Pantalla de Auto Raid desconocida.", "Pantalla d’Auto Raid desconeguda.", "Tela de Auto Raid desconhecida.", "Écran Auto Raid inconnu."],
+ "Starting Auto Raid":["Iniciando Auto Raid", "Iniciant Auto Raid", "Iniciando Auto Raid", "Démarrage d’Auto Raid"],
+ "Reconnecting to Roblox":["Reconectando a Roblox", "Tornant a connectar amb Roblox", "Reconectando ao Roblox", "Reconnexion à Roblox"],
+ "Waiting for Auto Raid results":["Esperando los resultados de Auto Raid", "Esperant els resultats d’Auto Raid", "Aguardando os resultados de Auto Raid", "En attente des résultats d’Auto Raid"],
+ "Could not identify the active Auto Raid.":["No se pudo identificar la Auto Raid en curso.", "No s’ha pogut identificar l’Auto Raid en curs.", "Não foi possível identificar a Auto Raid em andamento.", "Impossible d’identifier la partie Auto Raid en cours."],
+ "Roblox disconnected repeatedly.":["Roblox se ha desconectado varias veces.", "Roblox s’ha desconnectat diverses vegades.", "O Roblox se desconectou várias vezes.", "Roblox s’est déconnecté plusieurs fois."],
+ "Auto Raid stopped.":["Auto Raid se ha detenido.", "Auto Raid s’ha aturat.", "Auto Raid parou.", "Auto Raid arrêté."],
+ "Daily missions stopped.":["Se han detenido las misiones diarias.", "S’han aturat les missions diàries.", "As missões diárias foram interrompidas.", "Missions quotidiennes arrêtées."],
+ "Opening Holiday Raid":["Abriendo Holiday Raid", "Obrint Holiday Raid", "Abrindo Holiday Raid", "Ouverture de Holiday Raid"],
+ "Finding Holiday Raid":["Buscando Holiday Raid", "Cercant Holiday Raid", "Procurando Holiday Raid", "Recherche de Holiday Raid"],
+ "Travelling to Holiday Raid":["Viajando a Holiday Raid", "Viatjant a Holiday Raid", "Viajando para Holiday Raid", "Trajet vers Holiday Raid"],
+ "Opening Raids":["Abriendo Raids", "Obrint Raids", "Abrindo Raids", "Ouverture de Raids"],
+ "Finding Raids":["Buscando Raids", "Cercant Raids", "Procurando Raids", "Recherche de Raids"],
+ "Travelling to Raids":["Viajando a Raids", "Viatjant a Raids", "Viajando para Raids", "Trajet vers Raids"],
+ "Opening Auto Raid":["Abriendo Auto Raid", "Obrint Auto Raid", "Abrindo Auto Raid", "Ouverture de Auto Raid"],
  "Checking Infra DPS":["Comprobando Infra DPS", "Comprovant Infra DPS", "Verificando Infra DPS", "Vérification de Infra DPS"],
  "Could not verify Infra DPS in Teams.":["No se pudo verificar Infra DPS en Teams.", "No s’ha pogut verificar Infra DPS a Teams.", "Não foi possível verificar Infra DPS em Teams.", "Impossible de vérifier Infra DPS dans Teams."],
  "Closing Tower":["Cerrando Tower", "Tancant Tower", "Fechando a Tower", "Fermeture de Tower"],
@@ -2035,7 +2067,7 @@ function updatesDialog(){
   post('updates',{action});
  }
  const interval=H('<label class="field">Automatically check for updates<select id="updateMinutes">')+[5,15,30,60].map(m=>'<option value="'+m+H('">Every ')+m+H(' minutes</option>')).join('')+'</select></label>';
- dialog('ACX Auto Raids',H('<div class="stack"><h3>Version ')+esc(q.version||'1.3.3')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Checking GitHub…'))+'</div>'+interval+H('<p>Signed public releases download and install in the background. You decide when to restart ACX. Recordings and wins are preserved.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
+ dialog('ACX Auto Raids',H('<div class="stack"><h3>Version ')+esc(q.version||'1.4.0')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Checking GitHub…'))+'</div>'+interval+H('<p>Signed public releases download and install in the background. You decide when to restart ACX. Recordings and wins are preserved.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
  const picker=$('#updateMinutes');
  picker.value=[5,15,30,60].includes(db.updateMinutes)?db.updateMinutes:15;
  picker.onchange=()=>{db.updateMinutes=Number(picker.value);save();post('updates',{action:'interval',minutes:db.updateMinutes})};
@@ -3190,22 +3222,54 @@ function playbackPlan(source){
 function roomWarning(s,j){
  return T('Move the checkpoint for room')+' '+s.waitRules[j][0]+' '+T('before continuing. Rooms must be in order.')
 }
+function launchCycle(){
+ showPlayer({mode:'daily',theme:'cycle',towerTeam:'All',order:defaultBuffs,loop:false},
+            T('Full cycle'),windowsHost?'Roblox':'Sober')
+}
+function missionSchedule(ev){
+ const checkbox=$('#cycleEnabled'),time=$('#cycleTime');
+ if(!checkbox||!time)return;
+ checkbox.checked=ev.value.enabled;
+ time.value=holidayClock(ev.value.minute);
+ checkbox.disabled=false;
+ time.disabled=false;
+ $('#cycleStatus').textContent=ev.error?T('Could not read or save the schedule.'):
+  ev.value.enabled?T('Every day at ')+time.value+' · '+T('Local time'):T('Off')
+}
 function dailyDialog(){
- const start=()=>showPlayer({mode:'daily',theme:'tower',towerTeam:$('#towerTeam').value,order:defaultBuffs,loop:false},
-                            'Elemental Tower',windowsHost?'Roblox':'Sober');
+ const start=()=>{
+  if($('#missionMode').value==='cycle')return launchCycle();
+  showPlayer({mode:'daily',theme:'tower',towerTeam:$('#towerTeam').value,order:defaultBuffs,loop:false},
+             'Elemental Tower',windowsHost?'Roblox':'Sober')
+ };
  dialog(T('Daily missions'),
-  '<div class="stack"><div class="row"><span class="badge">'+icon('flag')+'</span><h3>Elemental Tower</h3></div>'+
-  '<div class="note">'+T('Start in the lobby or at the Tower with Roblox in the foreground.')+'</div>'+
-  '<label class="field">'+T('Tower teams')+'<select id="towerTeam"><option value="All">'+T('All three teams')+'</option><option>Main DPS</option><option>Sub DPS</option><option>Infra DPS</option></select></label>'+
-  '<p id="towerPlan"></p><small>'+T('Each claim tires the team. ACX skips tired teams and returns to the lobby after each claim.')+'</small></div>',
-  btn('close',T('Cancel'))+btn('startTower',T('Start Tower')+keyHint('play'),'primary','play'),
+  '<div class="stack"><label class="field">'+T('Play now')+'<select id="missionMode"><option value="cycle">'+T('Full cycle')+'</option><option value="tower">Elemental Tower</option></select></label>'+
+  '<div id="missionCycle" class="note">Holiday → Raids → Elemental Tower<br><small>LOOT → Main DPS → Sub DPS → Infra DPS</small></div>'+
+  '<div id="missionTower" hidden><label class="field">'+T('Tower teams')+'<select id="towerTeam"><option value="All">'+T('All three teams')+'</option><option>Main DPS</option><option>Sub DPS</option><option>Infra DPS</option></select></label>'+
+  '<p id="towerPlan"></p><small>'+T('Each claim tires the team. ACX skips tired teams and returns to the lobby after each claim.')+'</small></div>'+
+  '<div class="teamFields"><label class="row"><input type="checkbox" id="cycleEnabled" disabled>'+T('Run the full cycle daily')+'</label>'+
+  '<label class="field">'+T('Local time')+'<input type="time" id="cycleTime" value="08:00" disabled></label></div>'+
+  '<small id="cycleStatus" role="status"></small><small>'+T('Keep ACX open and Roblox in the lobby. The schedule is saved on this device.')+'</small></div>',
+  btn('close',T('Close'))+btn('startTower',T('Play now')+keyHint('play'),'primary','play'),
   {startTower:start,stopPlay:start});
- const team=$('#towerTeam');
- const update=()=>{$('#towerPlan').textContent=team.value==='All'?
-  T('Main DPS → Sub DPS → Infra DPS. ACX stops when no daily claims remain.'):
-  T('Use one daily claim, starting with ')+team.value+'.'};
- team.onchange=update;
+ const team=$('#towerTeam'),mode=$('#missionMode');
+ const update=()=>{
+  $('#missionTower').hidden=mode.value==='cycle';
+  $('#missionCycle').hidden=mode.value==='tower';
+  $('#towerPlan').textContent=team.value==='All'?
+   T('Main DPS → Sub DPS → Infra DPS. ACX stops when no daily claims remain.'):
+   T('Use one daily claim, starting with ')+team.value+'.'
+ };
+ mode.onchange=team.onchange=update;
  update();
+ const enabled=$('#cycleEnabled'),time=$('#cycleTime');
+ enabled.onchange=time.onchange=()=>{
+  if(!time.value){post('dailySchedule',{action:'read'});return}
+  const [hours,minutes]=time.value.split(':').map(Number);
+  enabled.disabled=time.disabled=true;
+  post('dailySchedule',{action:'set',enabled:enabled.checked,minute:hours*60+minutes})
+ };
+ post('dailySchedule',{action:'read'})
 }
 function startPlay(){
  for(let i=0;i<routeCount(p);i++){
@@ -3332,6 +3396,8 @@ function receive(ev){
  if(ev.kind==='player'&&ev.done)refreshHoliday();
  if(ev.kind==='load')startup(ev.value);
  if(ev.kind==='updates'){updateState=ev;refreshUpdate();if(updateDialogOpen)updatesDialog()}
+ if(ev.kind==='dailySchedule')missionSchedule(ev);
+ if(ev.kind==='dailyStart')launchCycle();
  if(ev.kind==='dailyChest')dailyResponse(ev);
  if(ev.kind==='holidayCounter')holidayResponse(ev);
  if(ev.kind==='saved')saved(ev.good);

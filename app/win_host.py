@@ -8,6 +8,7 @@ from recorder import Take
 from keymap import Bindings,vkey
 from updates import Updater
 from victories import daily_chest_command, holiday_command
+from daily_schedule import DailySchedule
 import webview
 
 HERE=Path(__file__).resolve().parent
@@ -54,6 +55,7 @@ class PlayerWindow:
         self.shortcuts=Keys(lambda:self.player.held.copy() if self.player else ())
         self.shortcuts.configure('off')
         self.language='en'
+        self.schedule=DailySchedule(STATE.with_name('daily-schedule.json'),atomic)
         self.updater=Updater(self.send)
     def send(self,**msg):
         if not closing.is_set():self.window.run_js('receive('+json.dumps(msg,ensure_ascii=True)+');')
@@ -106,6 +108,8 @@ class PlayerWindow:
                 self.updater.start((library or {}).get('updateMinutes',15))
             elif op=='appearance':
                 self.language=msg.get('language')
+            elif op=='dailySchedule':
+                self.schedule.message(self,msg)
             elif op=='dailyChest':
                 daily_chest_command(self,msg,STATE.with_name('victorias.json'))
             elif op=='holidayCounter':
@@ -127,6 +131,7 @@ class PlayerWindow:
             elif op=='pickWindow' and not self.busy():
                 self.send(kind='message',text='This edition uses Roblox.')
             elif op=='shortcuts':
+                self.schedule.ready=True
                 diag.event("shortcut.configure",preset=msg.get("preset") if msg.get("preset") in ("classic","other","off","custom") else "none")
                 if os.getenv('RAID_TEST_ISOLATED')!='1':self.shortcuts.configure(msg.get('preset','classic'),msg.get('bindings'))
             elif op=='forgetAccess':
@@ -256,6 +261,7 @@ class PlayerWindow:
                 action=self.shortcuts.poll()
                 if action:self.shortcut(action)
                 if self.take and not self.take.done:self.take.tick()
+                self.schedule.tick(self,active_window)
         finally:
             self.updater.close()
             diag.event("window.close")
