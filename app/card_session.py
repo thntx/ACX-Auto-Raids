@@ -18,7 +18,7 @@ else:
     from gi.repository import Gio, GLib, Gst
 from PIL import Image
 
-from buffs import UNKNOWN, bounds, inspect_cards, transition, order_of
+from buffs import bounds, inspect_cards, transition
 from recorder import TRACKER, TRACKER_PATH, focused
 from geometry import is_game
 
@@ -33,6 +33,10 @@ V=GLib.Variant
 
 class Stop(Exception):
     pass
+
+
+class FocusLost(Stop):
+    """The selected game is no longer the active window."""
 
 
 class ReleaseDrift(Stop):
@@ -151,7 +155,7 @@ class Desktop:
         active=self.active()
         if not active or active[0]!=rect[0]:
             diag.event('window.focus_lost',level='warning')
-            raise Stop('Window changed. Assistant stopped.')
+            raise FocusLost('Window changed. Assistant stopped.')
         if tuple(active)!=tuple(rect):
             if not isinstance(rect,list) or not is_game(getattr(self,'target',None)):
                 raise Stop('The macro window moved or changed size.')
@@ -305,33 +309,13 @@ class Desktop:
             except GLib.Error:pass
 
 
-def same_offer(a,b):
-    return bool(a and b and a['chosen']==b['chosen'] and
-                [c['name'] for c in a['cards']]==[c['name'] for c in b['cards']])
-
-
 def same_row(a,b):
-    # Only the selected card needs a stable centre. Animated borders on
-    # neighbouring cards do not change the click target.
+    # Compare the selected hit area only. Names, text and borders on the
+    # neighbouring cards can all change while the pointer hovers.
     if not a or not b or len(a['cards'])!=len(b['cards']) or a['chosen']!=b['chosen']:return False
     x,y=(row['cards'][row['chosen']] for row in (a,b))
-    return (x['name']==y['name'] and
+    return (abs(x['width']-y['width'])<=x['width']*.16 and
             max(abs(x[k]-y[k]) for k in ('x','y'))<=max(6,min(x['width'],y['width'])*.10))
-
-
-def clear_offer(row):
-    return bool(row and not row.get('partial') and row['cards'] and
-                all(c['name']!=UNKNOWN and c.get('confidence',0)>=.90 for c in row['cards']))
-
-
-def refined_offer(before,after):
-    """Allow an unreadable title to resolve, without replacing any known card."""
-    if not before or not after or len(before['cards'])!=len(after['cards']):return False
-    return all((a['name']==UNKNOWN or a['name']==b['name']) and
-               abs(a['x']-b['x'])<=a['width']*.18 and
-               abs(a['y']-b['y'])<=a['width']*.18 and
-               abs(a['width']-b['width'])<=a['width']*.16
-               for a,b in zip(before['cards'],after['cards']))
 
 
 def card_point(result,attempt=0,boxes=None):
@@ -374,7 +358,6 @@ class CardSession:
     def __init__(self,token,mode,order,send):
         self.token=token
         self.count=3 if mode=='holiday' else 2
-        self.order=order_of(order)
         self.send=send
         self.stop=threading.Event()
         self.status=''
@@ -407,7 +390,7 @@ class CardSession:
         GLib.idle_add(lambda:self.send(kind='buffLive',token=self.token,text=msg,done=done,result=result))
 
     def run(self):
-        diag.begin('cards',count=self.count,priority=self.order)
+        diag.begin('cards',count=self.count,card_choice='middle')
         screen=None
         reason='Assistant stopped.'
         try:
@@ -443,14 +426,11 @@ class CardSession:
         integrated=bool(during and getattr(self,'raid',None))
         def clock():return time.monotonic()-getattr(self,'delay',0)
         opened=phase_start=clock()
-        seen_since=None
         def press(frame,button):
             sent=press_advance(screen,rect,frame,button,click_allowed(self))
             if sent and integrated and hasattr(self,'measure'):self.measure('button',clock()-phase_start)
             return sent
-        partial_streak=0
         saw_cards=False
-        saw_titles=False
         self.show('Active · waiting '+str(self.count)+' cards in Roblox.')
         # On resume read immediately, using a fresh frame in case the user
         # selected a card during the handoff from the room detector.
@@ -462,7 +442,7 @@ class CardSession:
             boxes=bounds(frame,self.count)
             now=clock()
             diag.image_event(frame,'cards.scan',state=mode,expected=expected,boxes=boxes,attempts=attempts,
-                             elapsed_ms=round((now-phase_start)*1000),missing=missing,partial=partial_streak)
+                             elapsed_ms=round((now-phase_start)*1000),missing=missing)
             saw_cards=saw_cards or bool(boxes)
             if integrated and mode=='scan' and now-phase_start>4 and not boxes:
                 retry=getattr(screen,'retry_capture',None)
@@ -470,8 +450,7 @@ class CardSession:
             if integrated and now-phase_start>35:
                 if mode=='advance':issue='Advance button missing'
                 elif mode=='chosen':issue='The offer is still visible after clicking'
-                elif saw_titles:issue='Selection changed before the click was confirmed'
-                elif saw_cards:issue='Cards are visible but titles are unreadable'
+                elif saw_cards:issue='Card row not confirmed'
                 else:issue='Cannot locate cards'
                 raise Stop(f'{issue} in 35 s · {frame.width} × {frame.height}.')
             if integrated and not advance and mode=='scan' and not boxes:
@@ -492,26 +471,20 @@ class CardSession:
                     missing=0
                     if now-clicked_at<.85:continue
                     # A known offer can survive a full set of five click
-                    # positions. Back off, then rank it again without a prompt.
+                    # positions. Back off, then locate the same card again.
                     if attempts>=5:
                         if not integrated or not self.loop:
                             if now-clicked_at<4:continue
                             raise Stop('Offer still open. Selection not confirmed in Roblox.')
                         if now-clicked_at<4:continue
-                    again=inspect_cards(frame,self.count,self.order,boxes,recover=integrated)
-                    if not refined_offer(pending,again):
-                        prev=None
-                        continue
-                    if not same_row(prev,again):
+                    again=inspect_cards(frame,self.count,boxes=boxes)
+                    if not again or not same_row(prev,again):
                         prev=again
                         continue
-                    # A newly readable buff may itself win. Re-rank only
-                    # after two matching reads, before moving the pointer.
-                    same=same_offer(pending,again)
-                    if not same:
-                        diag.image_event(frame,'cards.refined',previous=pending['chosen'],chosen=again['chosen'])
+                    # A resize starts at the new centre. Retries never
+                    # change the selected card or wait for title OCR.
+                    pt=card_point(again,attempts%5 if same_row(pending,again) else 0,boxes)
                     pending=again
-                    pt=card_point(again,attempts%5 if same else 0,boxes)
                     self.show('Card still visible. Retrying · '+again['cards'][again['chosen']]['name'])
                     if self.press_card(screen,rect,frame,again,pt,attempts):
                         attempts+=1
@@ -544,27 +517,11 @@ class CardSession:
                 prev=None
                 continue
             if not boxes or now<rearm:
-                prev=None
-                seen_since=None
-                partial_streak=0
                 continue
-            if seen_since is None:seen_since=now
-            recover=integrated and now-phase_start>=2
-            result=inspect_cards(frame,self.count,self.order,boxes,recover=recover)
-            if not result or (not result.get('partial') and all(card['name']==UNKNOWN for card in result['cards'])):
-                self.show('Cards detected. Waiting for readable titles…')
-                prev=None
-                partial_streak=0
+            result=inspect_cards(frame,self.count,boxes=boxes)
+            if not result:
+                self.show('Checking card positions…')
                 continue
-            saw_titles=True
-            if not clear_offer(result) and not same_row(prev,result):
-                prev=result
-                partial_streak=1
-                continue
-            if result.get('partial'):
-                partial_streak+=1
-                if partial_streak<3 or now-seen_since<3:continue
-                self.show('Stable selection · using unknown card priority.')
             card=result['cards'][result['chosen']]
             if self.press_card(screen,rect,frame,result,card_point(result)):
                 self.show('Click sent · '+card['name']+' · waiting for the offer to close.',result=result)

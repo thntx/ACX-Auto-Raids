@@ -35,7 +35,8 @@ class Teams(unittest.TestCase):
     def test_defaults_and_validation(self):
         r=RaidRecovery(SimpleNamespace(count=2),True)
         self.assertEqual((r.raid_slot,r.chest_slot,r.key_chest),(1,4,False))
-        for args in [(0,4,False),(1,6,False),(True,1,False),(1,4,'yes')]:
+        self.assertFalse(r.check_raid_key)
+        for args in [(1,4,True,'yes'),(0,4,False),(1,6,False),(True,1,False),(1,4,'yes')]:
             with self.assertRaises(ValueError):r.configure(*args)
 
     def test_holiday_break(self):
@@ -58,6 +59,27 @@ class Teams(unittest.TestCase):
 
 
 class Loot(unittest.TestCase):
+    def test_already_dismissed_result_never_clicks_retry_early(self):
+        clock=[0.]
+        def wait(seconds):clock[0]+=seconds
+        frames=[]
+        def frame(rect):
+            frames.append(rect)
+            return SimpleNamespace(size=(1292,678))
+        stop=threading.Event()
+        stop.wait=wait
+        p=SimpleNamespace(count=2,delay=0,stop=stop,paused=threading.Event(),
+                          screen=SimpleNamespace(frame=frame),rect=None,
+                          checkpoint=lambda:None,show=lambda *_:None)
+        r=RaidRecovery(p,True)
+        with patch.multiple(recovery,time=SimpleNamespace(monotonic=lambda:clock[0]),
+                reward_space=lambda _:None,reward_prompt=lambda _:False,
+                inventory_panel=lambda _:None,team_panel=lambda _:False,
+                team_tab=lambda _:False,confirm_retry=lambda _:None,
+                retry_button=lambda *_:('Retry',300,420)):
+            r.clear_reward()
+        self.assertEqual(len(frames),2)
+
     def test_first_e_needs_no_frame(self):
         for slot in (1,4):
             sent=[]
@@ -74,7 +96,7 @@ class Loot(unittest.TestCase):
                 self.assertEqual(sent,[(18,True),(18,False)])
                 self.assertIsNotNone(p.raid.first_attempt_at)
 
-    def simulate(self,*,enabled=True,key=True,attempt=True,late=False,manual=False,modal=False,
+    def simulate(self,*,enabled=True,key=True,check=True,attempt=True,late=False,manual=False,modal=False,
                  same=False,ambiguous=False,cancel=False,theme=None,path=None,free=False):
         now=0.
         state='result' if manual else 'reward'
@@ -128,8 +150,8 @@ class Loot(unittest.TestCase):
         p.theme=theme
         p.count=3 if theme=='holiday' else 2
         r=RaidRecovery(p,True,path)
-        r.configure(5 if same else 2,5,enabled)
-        r.slot=5
+        r.configure(5 if same else 2,5,enabled,check)
+        r.slot=r.chest_slot
         r.restore_pending=True
         r.first_attempt_at=(-60 if late else 0) if attempt else None
         def equip(slot):
@@ -143,6 +165,7 @@ class Loot(unittest.TestCase):
             if reason=='completed' and im.kind in ('world','near','result','stale'):return ('Retry',25,24)
         def panel(im):return (1,1,512) if im.kind=='items' else None
         def items(im):
+            self.assertTrue(check and not free)
             if not ambiguous and panel(im):return key
         with patch.multiple(recovery,time=SimpleNamespace(monotonic=lambda:now),
                 read_inventory=items,inventory_panel=panel,reward_prompt=rewards,
@@ -163,16 +186,26 @@ class Loot(unittest.TestCase):
             r.restore_combat()
         expected=['result' if manual else 'reward']
         if attempt and not manual and (free or (enabled and not late)):
-            if not free:expected.extend([35,35])
-            if free or (key and not ambiguous):
+            if not free and check:expected.extend([35,35])
+            if free or not check or (key and not ambiguous):
                 expected.append(30)
                 if modal!='during_move':
                     expected.extend([18,'extra' if modal=='extra' else 'result' if modal else 'second'])
-        if not same:expected.append(('team',2))
+        if not same:expected.append(('team',r.raid_slot))
         self.assertEqual(log,expected)
         self.assertEqual(r.victories.status()[0],1)
         self.assertFalse(held)
         self.assertFalse(r.restore_pending)
+
+    def test_optional_inventory_check(self):
+        for present in (False,True):
+            self.simulate(check=False,key=present)
+        self.simulate(check=False,ambiguous=True)
+        self.simulate(check=False,enabled=False)
+        self.simulate(check=False,late=True)
+        self.simulate(check=False,modal='during_move')
+        self.simulate(check=False,manual=True)
+        self.simulate(check=False,cancel=True)
 
     def test_only_one_paid_action(self):
         self.simulate()
@@ -205,6 +238,7 @@ class Loot(unittest.TestCase):
             self.simulate(theme='holiday',path=path,enabled=False,key=False,free=True)
             self.simulate(theme='holiday',path=path,enabled=False)
             self.simulate(theme='holiday',path=path,enabled=True)
+            self.simulate(theme='desert',path=path,enabled=False,free=True)
 
     def test_daily_opt_out_does_not_change_paid_setting(self):
         with tempfile.TemporaryDirectory() as td:

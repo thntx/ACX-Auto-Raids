@@ -20,4 +20,4 @@ with tempfile.TemporaryDirectory() as work:
     if not result.exists():raise RuntimeError(f'Missing self-test report. Exit code {proc.returncode}')
     data=json.loads(result.read_text(encoding='utf-8'))
     print(data,flush=True)
-    assert proc.returncode==0 and data==dict(status='ok',version=VERSION,project='Curse',ocr=True,ui=True)
+    assert proc.returncode==0 and data==dict(status='ok',version=VERSION,project='Holiday',ocr=True,ui=True)

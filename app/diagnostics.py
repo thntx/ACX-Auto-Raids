@@ -90,6 +90,7 @@ class Journal:
         self.size=0
         self.closed=False
         self.activity=None
+        self.team_aliases={}
         self.worker=threading.Thread(target=self._writer,name='ACX-Log',daemon=True)
         self.worker.start()
         self.put('app.start',version=VERSION,schema=FORMAT,os=sys.platform,
@@ -104,6 +105,19 @@ class Journal:
             data=dict(time=datetime.now(timezone.utc).isoformat(timespec='milliseconds'),seq=self.seq,
                       ms=round((now-self.zero)*1000,1),session=self.session,event=name,level=level,
                       **self.context)
+            # Team labels come from personal settings. Export roles only.
+            if self.team_aliases:
+                for key in ('team','slot','raid_team','chest_team'):
+                    value=fields.get(key)
+                    if isinstance(value,str):fields[key]=self.team_aliases.get(value,value)
+                for key in ('text','reason'):
+                    value=fields.get(key)
+                    if isinstance(value,str):
+                        for label,role in self.team_aliases.items():
+                            if value in ('Checking '+label,'Skipping tired team · '+label,
+                                         'Could not verify '+label+' in Teams.'):
+                                fields[key]=value.replace(label,'['+role+']')
+                                break
             data['data']=fields
             if level=='error':
                 self.errors+=1
@@ -273,9 +287,10 @@ def event(name,level='info',**fields):
         if _current:_current.put(name,level,**fields)
     except Exception:pass
 
-def begin(kind,**settings):
+def begin(kind,*,team_names=None,**settings):
     if not _current:return
     with _current.lock:
+        _current.team_aliases={label:role for role,label in (team_names or {}).items()}
         _current.run+=1
         _current.context={'run':_current.run}
         _current.activity=(threading.get_ident(),kind,time.perf_counter())
@@ -291,6 +306,7 @@ def end(**result):
     with _current.lock:
         _current.activity=None
         _current.context={}
+        _current.team_aliases={}
 
 def captured(owner,im,method,elapsed):
     if not _current:return
@@ -355,7 +371,7 @@ def command(host,msg):
     return False
 
 def theme(name):
-    return name if name in ('curse','marine','ants','holiday','ninja','tower','cycle') else 'custom'
+    return name if name in ('curse','marine','ants','holiday','desert','ninja','tower','cycle') else 'custom'
 
 def library(db):
     try:

@@ -13,6 +13,39 @@ from PIL import Image, ImageDraw
 
 
 class TowerTests(unittest.TestCase):
+    def test_map_shortcut_fallback_needs_travel_and_green_planet(self):
+        frame=Image.new('RGB',(1800,1000))
+        labels=[('travel',90,(65,300)),('store',80,(65,395))]
+        with patch.object(tower,'lines',return_value=labels):
+            self.assertIsNone(tower.travel_icon(frame))
+            ImageDraw.Draw(frame).rectangle((42,250,92,280),fill='#00cc00')
+            self.assertEqual(tower.travel_icon(frame),(65,264))
+            labels.pop(0)
+            self.assertIsNone(tower.travel_icon(frame))
+
+    def test_map_close_ignores_other_dialogs_and_missing_cross(self):
+        image=Image.new('RGB',(1800,1000))
+        with patch.object(tower,'locate',return_value=(145,105)) as travel, \
+             patch.object(tower,'city_button',return_value=None):
+            self.assertIsNone(tower.travel_close(image))
+            draw=ImageDraw.Draw(image)
+            draw.line((1727,88,1743,104),fill='white',width=4)
+            draw.line((1743,88,1727,104),fill='white',width=4)
+            self.assertEqual(tower.travel_close(image),(1735,96))
+            travel.return_value=None
+            self.assertIsNone(tower.travel_close(image))
+
+    def test_active_sword_does_not_toggle_off(self):
+        frame=Image.new('RGB',(1800,1000))
+        draw=ImageDraw.Draw(frame)
+        draw.rectangle((1320,890,1360,930),fill=(27,29,30))
+        draw.rectangle((1341,890,1360,930),fill=(65,75,76))
+        draw.rectangle((1336,890,1344,930),fill=(106,129,135))
+        with patch.object(tower,'lines',return_value=[('auto',95,(1340,960))]):
+            self.assertTrue(tower.auto_disabled(frame))
+            draw.rectangle((1341,890,1360,930),fill=(0,113,127))
+            self.assertFalse(tower.auto_disabled(frame))
+
     def setUp(self):
         self.now = 0
         self.actions = []
@@ -221,6 +254,27 @@ class TowerTests(unittest.TestCase):
         self.assertEqual(self.actions.count((503, 480)), 1)
         self.assertNotIn((50, .15), self.actions)
         self.assertIn(2, [c.args[1] for c in self.player.screen.scroll_teams.call_args_list])
+
+    def test_generic_play_prompt_after_raids_still_travels_to_tower(self):
+        self.route.from_raids = True
+        self.starting_place.return_value = ('Entrance', None, None)
+        self.named_team.return_value = ('Equipped', 600, 350)
+        self.route.run()
+        self.assertEqual(self.actions[:3], [(50,.15), (100,150), (700,300)])
+
+    def test_results_wait_requires_same_window_and_fresh_result(self):
+        self.player.screen.active.side_effect = [None, self.player.rect]
+        self.result.side_effect = [tower.FocusLost(), None, self.back]
+        with patch.object(self.player.stop, 'wait', return_value=False):
+            self.route.finish()
+        self.assertEqual(self.actions, [(503,480)])
+
+    def test_results_wait_rejects_another_game_window(self):
+        self.player.screen.active.return_value = (999,0,0,1000,600)
+        self.result.side_effect = [tower.FocusLost(), self.back]
+        with patch.object(self.player.stop, 'wait', return_value=False), self.assertRaises(Stop):
+            self.route.finish()
+        self.assertEqual(self.actions, [])
 
     def test_many_floor_timers_then_claim_confirm_return(self):
         self.result.side_effect = [None]*500 + [self.claim, self.confirm, self.back]

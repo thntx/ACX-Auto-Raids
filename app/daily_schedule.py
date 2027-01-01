@@ -15,7 +15,8 @@ class DailySchedule:
         self.atomic = atomic
         self.next_poll = 0
         self.enabled = False
-        self.minute = 8*60
+        self.minute = 9*60+5
+        self.handoff = None
         self.first = self.last = None
         self.ready = False
         self.invalid = False
@@ -51,6 +52,9 @@ class DailySchedule:
 
     def configure(self, enabled, minute, first=None):
         self.save(enabled, minute, first or date.today(), self.last)
+        if self.handoff:
+            self.handoff[1].return_after_raid = False
+            self.handoff = None
         diag.event('schedule.configured', enabled=enabled, minute=minute)
 
     def due(self, now):
@@ -68,7 +72,25 @@ class DailySchedule:
             return False
         self.next_poll = stamp+2
         now = now or datetime.now()
-        if not self.due(now) or host.busy() or getattr(host, 'choosing', False):
+        # If today's queue overlaps a manual raid, let the current round
+        # finish and keep its place even beyond the normal startup grace.
+        if self.handoff:
+            day, owner = self.handoff
+            if day != now.date() or owner.stop.is_set() or host.player is not owner:
+                owner.return_after_raid = False
+                self.handoff = None
+        if not self.due(now) and not self.handoff:
+            return False
+        if host.busy():
+            player = getattr(host, 'player', None)
+            if (not self.handoff and getattr(player, 'structured', False) is True
+                    and player.started and player.loop and not player.paused.is_set()
+                    and not player.stop.is_set()):
+                self.handoff = now.date(), player
+                player.return_after_raid = True
+                diag.event('schedule.handoff')
+            return False
+        if getattr(host, 'choosing', False):
             return False
         if host.card_session and host.card_session.thread.is_alive():
             return False
@@ -78,6 +100,7 @@ class DailySchedule:
             # Reserve the date on disk before dispatch. A restart, a repeated
             # local hour or toggling the setting must not cause another start.
             self.save(True, self.minute, self.first, now.date())
+            self.handoff = None
             diag.event('schedule.start', minute=self.minute)
             host.send(kind='dailyStart')
             return True

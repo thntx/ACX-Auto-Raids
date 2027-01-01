@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 import unittest
+from PIL import Image,ImageDraw
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'app'))
@@ -14,7 +15,7 @@ def panel(number, *, auto=None, rows=(), left=25):
 
 class TierTests(unittest.TestCase):
     def setUp(self):
-        self.p = Mock(tower_team='All', delay=0, rect=[1, 0, 0, 900, 600])
+        self.p = Mock(team_names={'chest':'LOOT','tower1':'Main DPS','tower2':'Sub DPS','tower3':'Infra DPS'},tower_team='All', delay=0, victories_path=None, rect=[1, 0, 0, 900, 600])
         self.raid = AutoRaid(self.p, True)
         self.time = 0
         self.raid.now = lambda: self.time
@@ -26,6 +27,124 @@ class TierTests(unittest.TestCase):
 
     def wait(self, seconds):
         self.time += seconds
+
+    def test_return_in_same_city_forces_new_spawn_before_walk(self):
+        r=self.raid
+        r.hold=Mock()
+        r.prompt=Mock(return_value=True)
+        r.walk_to_holiday=Mock()
+        r.capture.side_effect=['map','city','planet','lobby','map','new_city','lobby','entry']
+        with patch('auto_raid.city_button',return_value=(122,120)), \
+             patch('auto_raid.city_action',side_effect=[('return',(450,480)), ('travel',(455,480))]), \
+             patch('auto_raid.blue_planet',return_value=(120,200)), \
+             patch('auto_raid.blue_planet_travel',return_value=(510,430)), \
+             patch('auto_raid.lobby',side_effect=lambda f:f=='lobby'):
+            r.travel()
+        self.assertEqual(self.pressed(),[(122,120),(120,200),(510,430),(122,120),(455,480)])
+        self.assertEqual([c.args for c in r.hold.call_args_list],[(50,),(50,)])
+        r.walk_to_holiday.assert_called_once()
+
+    def test_return_cannot_substitute_for_fresh_spawn(self):
+        r=self.raid
+        r.hold=Mock()
+        r.walk_to_holiday=Mock()
+        r.capture.return_value='map'
+        with patch('auto_raid.city_button',return_value=(122,120)), \
+             patch('auto_raid.city_action',return_value=('return',(450,480))), \
+             patch('auto_raid.blue_planet',return_value=(120,200)), \
+             patch('auto_raid.blue_planet_travel',return_value=(510,430)), \
+             patch('auto_raid.lobby',return_value=True):
+            with self.assertRaises(Stop):r.travel()
+        self.assertNotIn((450,480),self.pressed())
+        r.walk_to_holiday.assert_not_called()
+
+    def test_from_another_world_retries_travel_directly(self):
+        r=self.raid
+        r.hold=Mock()
+        r.prompt=Mock(return_value=True)
+        r.walk_to_holiday=Mock()
+        r.capture.side_effect=['map','city']+['pending']*5+['lobby']*2
+        with patch('auto_raid.city_button',return_value=(122,120)), \
+             patch('auto_raid.city_action',return_value=('travel',(450,480))), \
+             patch('auto_raid.lobby',side_effect=lambda f:f=='lobby'):
+            r.travel()
+        self.assertEqual(self.pressed(),[(122,120),(450,480),(450,480)])
+        r.walk_to_holiday.assert_called_once()
+
+    def test_animated_caption_does_not_replace_bottom_travel(self):
+        from auto_raid import city_action
+        im=Image.new('RGB',(1853,1048),'#160e3a')
+        ImageDraw.Draw(im).rectangle((951,798,1143,841),fill='#18b5ff')
+        with patch('auto_raid.title_height',return_value=37), \
+                patch('auto_raid.raid_portal',return_value=(1412,463)), \
+                patch('auto_raid.lines',return_value=[('travel',95,(1091,695))]) as words:
+            self.assertIsNone(city_action(im))
+            words.return_value=[('travel',96,(1047,820))]
+            self.assertEqual(city_action(im),('travel',(1047,820)))
+            ImageDraw.Draw(im).rectangle((951,798,1143,841),fill='#160e3a')
+            self.assertIsNone(city_action(im))
+
+    def test_hand_over_travel_leaves_two_blue_edges_but_not_on_return(self):
+        from auto_raid import city_action
+        im=Image.new('RGB',(1853,1048),'#160e3a')
+        draw=ImageDraw.Draw(im)
+        for y,color in [(809,(86,214,255)),(821,(32,181,255)),(833,(17,143,221))]:
+            draw.rectangle((951,y-4,1143,y+4),fill=color)
+        draw.rectangle((990,803,1104,840),fill='white')
+        with patch('auto_raid.title_height',return_value=37), \
+                patch('auto_raid.raid_portal',return_value=(1412,463)), \
+                patch('auto_raid.travel_close',return_value=(1786,133)) as close, \
+                patch('auto_raid.lines',return_value=[]):
+            name,(x,y)=city_action(im)
+            self.assertEqual(name,'travel')
+            self.assertTrue(960<x<990 and 817<y<825)
+            close.return_value=None
+            self.assertIsNone(city_action(im))
+            close.return_value=(1786,133)
+            draw.rectangle((951,798,1143,841),fill=(57,121,137))
+            self.assertIsNone(city_action(im))
+
+    def test_open_map_reuses_travel_without_toggling_m(self):
+        r=self.raid
+        r.resume_map=True
+        r.hold=Mock()
+        r.prompt=Mock(return_value=True)
+        r.walk_to_holiday=Mock()
+        r.capture.side_effect=['city']+['pending']*5+['lobby']*2
+        with patch('auto_raid.city_action',side_effect=[('travel',(540,421)),None]), \
+                patch('auto_raid.lobby',side_effect=lambda f:f=='lobby'), \
+                patch('tower.travel_close') as close:
+            r.travel()
+        r.hold.assert_not_called()
+        close.assert_not_called()
+        self.assertEqual(self.pressed(),[(540,421)])
+        r.walk_to_holiday.assert_called_once()
+
+    def test_missed_travel_never_walks_or_closes_unknown_map(self):
+        r=self.raid
+        r.resume_map=True
+        r.walk_to_holiday=Mock()
+        r.capture.return_value='map'
+        with patch('auto_raid.city_action',return_value=('travel',(540,421))), \
+                patch('auto_raid.lobby',return_value=False),patch('tower.travel_close') as close:
+            with self.assertRaises(Stop):r.travel()
+        close.assert_not_called()
+        r.walk_to_holiday.assert_not_called()
+        self.assertTrue(len(self.pressed())>1)
+        self.assertEqual(set(self.pressed()),{(540,421)})
+
+    def test_reconnect_needs_both_labels_when_heading_offset(self):
+        from auto_raid import reconnect
+        frame=Image.new('RGB',(1853,1048),'#222222')
+        ImageDraw.Draw(frame).rectangle((968,580,1190,645),fill='white')
+        with patch('auto_raid.locate',return_value=(790,390)) as heading, \
+                patch('auto_raid.title_height',return_value=0), \
+                patch('auto_raid.read_words',return_value=[('Reconnect',91,(516,110))]) as words:
+            self.assertEqual(reconnect(frame),(1072,613))
+            words.return_value=[('Leave',95,(516,110))]
+            self.assertIsNone(reconnect(frame))
+            heading.return_value=None
+            self.assertIsNone(reconnect(frame))
 
     def test_descends_one_by_one_and_scrolls_for_hidden_rows(self):
         p17 = panel(17, rows=[16,17])
@@ -92,14 +211,19 @@ class TierTests(unittest.TestCase):
             self.raid.start_auto(Mock(), panel(13,auto=(680,490)))
         self.assertEqual(self.pressed(), [(680,490),(540,530),(547,530)])
 
-    def test_verify_loot_before_using_e(self):
-        self.raid.open_picker = Mock()
-        self.raid.verify_team = Mock(side_effect=Stop('no team'))
-        self.raid.hold = Mock()
-        with self.assertRaises(Stop):
-            self.raid.open_menu(self.raid.panel)
-        self.assertEqual(self.raid.team,'LOOT')
-        self.raid.hold.assert_not_called()
+    def test_raid_entrance_keeps_active_team(self):
+        for holiday in (True, False):
+            with self.subTest(holiday=holiday):
+                raid = AutoRaid(self.p, holiday)
+                raid.open_picker = Mock()
+                raid.verify_team = Mock()
+                raid.hold = Mock()
+                raid.until = Mock(return_value=(None, panel(4)))
+                raid.open_menu(raid.panel)
+                raid.open_picker.assert_not_called()
+                raid.verify_team.assert_not_called()
+                raid.hold.assert_called_once_with(18)
+                self.assertEqual(raid.until.call_args_list[0].args[1], raid.prompt)
 
     def test_limit_closes_menu_without_start(self):
         for holiday in (False, True):
@@ -111,7 +235,7 @@ class TierTests(unittest.TestCase):
                 self.raid.open_menu = Mock(return_value=(Mock(),empty))
                 self.raid.start_auto = Mock()
                 self.raid.click.reset_mock()
-                with patch('auto_raid.lobby', return_value=True):
+                with patch('auto_raid.lobby', return_value=True), patch('auto_raid.TeamSelector'):
                     self.assertFalse(self.raid.begin())
                 self.assertEqual(self.pressed(),[(780,122)])
                 self.raid.start_auto.assert_not_called()
@@ -123,9 +247,21 @@ class TierTests(unittest.TestCase):
         self.raid.start_auto = Mock()
         self.raid.panel.side_effect = [panel(14, rows=(13,14)), panel(13,auto=(680,490)),
                                        panel(13,auto=(680,490))]
-        self.assertTrue(self.raid.begin())
+        with patch('auto_raid.TeamSelector') as picker:
+            self.assertTrue(self.raid.begin())
+            picker.assert_called_once_with(self.p,'LOOT')
+            picker.return_value.verify_team.assert_called_once()
         self.assertEqual(self.pressed(), [(622,340),(620,130)])
         self.assertEqual(self.raid.start_auto.call_args.args[1].selected,13)
+
+    def test_walk_resamples_obscured_portal_then_stops_on_play(self):
+        self.raid.hold=Mock()
+        with patch.object(self.raid,'prompt',side_effect=[False,False,False,False,True]), \
+                patch('auto_raid.lobby',return_value=True), \
+                patch('auto_raid.holiday_offset',side_effect=[-.01,None,-.02,.01]):
+            self.raid.walk_to_holiday()
+        self.assertEqual([c.args for c in self.raid.hold.call_args_list],
+                         [(17,3.55),(17,.50),(17,.50),(17,.50)])
 
     def test_holiday_corrects_only_with_visible_portal(self):
         self.raid.hold = Mock()
@@ -160,6 +296,17 @@ class CycleTests(unittest.TestCase):
             self.assertTrue(self.cycle.wait_for_result())
         self.cycle.click.assert_called_once_with(self.cycle.capture.return_value, (400,520))
         self.player.button.assert_not_called()
+
+    def test_ignored_back_click_retries_center_on_fresh_results_only(self):
+        result = ('return', (825,947))
+        def after(retry):
+            self.assertFalse(retry('still-running'))
+            self.assertTrue(retry('same-results'))
+        self.cycle.after_results = after
+        with patch('auto_raid.auto_state',side_effect=[result,('running',None),result]), \
+                patch('auto_raid.bars',return_value=[(784,916,1068,980)]):
+            self.assertTrue(self.cycle.wait_for_result())
+        self.assertEqual([c.args[1] for c in self.cycle.click.call_args_list], [(825,947),(926,947)])
 
     def test_disconnect_is_not_a_completion(self):
         with patch('auto_raid.auto_state',return_value=None), \

@@ -11,9 +11,8 @@ from pathlib import Path
 import re
 
 HTML = Path(__file__).resolve().parents[1] / 'app' / 'Curse.html'
-LAYOUT = {'curse': ((0, 3), (range(1, 4),)),
-          'holiday': ((0, 1, 2), (range(1, 5), range(5, 10))),
-          'marine': ((0, 3), (range(1, 5),))}
+LAYOUT = {name: ((0, 1, 2), (range(1, 5), range(5, end+1)))
+          for name, end in (('holiday', 9), ('desert', 7))}
 KEYS = {17, 30, 31, 32, 57}  # W A S D Space
 
 
@@ -68,15 +67,13 @@ def template(project):
     indices, rooms = LAYOUT[theme]
     boss = indices[-1]
     parts = [empty() for _ in range(boss+3)]
-    for j, i in enumerate(indices):
-        parts[i] = movement(project['parts'][i], rooms[j] if i != boss else None)
-    if theme != 'holiday':
-        for i in (1, 2):
-            parts[i]['link'] = True
-    # Chests and the ending are common application logic, never an author's clicks.
-    parts[boss+1]['moves'] = [[0, 'KP', 18], [104915, 'KR', 18]]
-    result = dict(name=theme.title(), mode='holiday' if theme == 'holiday' else 'standard',
-                  theme=theme, rooms=4 if theme == 'marine' else 3, id=theme, parts=parts, loop=True,
+    # A blank recording stays empty, including its automatic chest and ending.
+    if theme != 'desert' or any(project['parts'][i]['moves'] for i in indices):
+        for j, i in enumerate(indices):
+            parts[i] = movement(project['parts'][i], rooms[j] if i != boss else None)
+        parts[boss+1]['moves'] = [[0, 'KP', 18], [104915, 'KR', 18]]
+    result = dict(name=theme.title(), mode='holiday',
+                  theme=theme, rooms=3, id=theme, parts=parts, loop=True,
                   autoCards=True, autoZones=True, keyChest=False)
     if 'stepGap' in project:
         value = project['stepGap']

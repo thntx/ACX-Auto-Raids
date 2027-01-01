@@ -37,6 +37,19 @@ class WindowsVision(unittest.TestCase):
         self.game=self.uniform.copy()
         ImageDraw.Draw(self.game).rectangle((270,88,555,400),fill='blue')
 
+    def test_playback_timer_scope(self):
+        target=Mock()
+        target.timeBeginPeriod.return_value=0
+        with patch('ctypes.WinDLL',create=True,return_value=target):
+            self.desktop.open(keyboard=False)
+            target.timeBeginPeriod.assert_not_called()
+            self.desktop.open(keyboard=True)
+            self.desktop.open(keyboard=True)
+            target.timeBeginPeriod.assert_called_once_with(1)
+            self.desktop.close()
+            self.desktop.close()
+            target.timeEndPeriod.assert_called_once_with(1)
+
     def test_blank_then_valid_secondary_display(self):
         with patch.object(self.cap.ImageGrab,'grab',side_effect=[self.uniform,self.game]) as grab:
             self.assertEqual(self.desktop.frame(self.rect),self.game)

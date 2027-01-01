@@ -43,13 +43,146 @@ class Checkpoints(unittest.TestCase):
                     documentElement:{dataset:{host:'windows'}}};
                 const document=stub,window=stub;
                 function fixture(theme){
-                    const q=blank(raidTitle(theme),theme==='holiday'?'holiday':'standard',theme);
+                    const q=blank(raidTitle(theme),raidTemplates.includes(theme)?'holiday':'standard',theme);
                     last(q.parts).tail=0;
                     return {...q,loop:true,autoCards:true,keyChest:false}
                 }
         """
+        legacy=Path(__file__).with_name('legacy_routes.json').read_text(encoding='utf-8')
+        stub+='const legacy='+legacy+'; const legacyRaid=k=>copy(legacy[k]);'
         result=subprocess.run(['node','-'],input=(stub+js+tests).encode(),capture_output=True,timeout=20)
         self.assertEqual(result.returncode,0,result.stderr[-1400:].decode(errors='replace'))
+
+    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
+    def test_two_segment_maps_and_independent_local_variants(self):
+        self.editor("""
+        const assert=require('node:assert/strict');
+        db=fresh();db.routeSources={};
+        for(const theme of ['curse','marine','ants','ninja','holiday','holiday']){
+          const id='route'+Object.keys(db.routeSources).length;
+          const q=blank(id,'holiday',theme);
+          q.routeId=id;q.stepGap=null;
+          for(let i=0;i<3;i++)q.parts[i].moves=[[0,'KP',17],[100000,'KR',17]];
+          q.parts[0].zonePoints=[100000];q.parts[0].waitRules=[[1,4]];
+          if(theme==='marine')q.parts[2].afterBoss=[[0,'KP',32],[70000,'KR',32]];
+          prepareProject(q);db.routeSources[id]=copy(q);
+          assert.equal(defaultKey(q),id);
+          const parts=playbackPlan(q);
+          assert.deepEqual(parts[0].waitRules,[[1,4],[1,0],[2,0],[3,0],[4,0]]);
+          assert.equal(parts[1].waitRules.length,theme==='holiday'?5:3);
+          assert.equal(parts[2].bossAt,theme==='marine'?2:undefined);
+          assert.deepEqual(parts[3].events.map(e=>e[2]),[18,18]);
+          assert.ok(parts[4].visualEnding && visibleProject(q) && hasDailyChest(q));
+          const edited=copy(q);edited.parts[0].moves[1][0]++;
+          rememberRoute(edited);
+          assert.deepEqual(newRaid(id).parts,edited.parts);
+          assert.deepEqual(db.routeSources[id],q);
+          assert.equal(newRaid(id).theme,theme);
+        }
+        assert.equal(templateOptions().length,6);
+        delete db.localRoutes.route4;
+        assert.notDeepEqual(newRaid('route4').parts,newRaid('route5').parts);
+        const invalid=newRaid('route1');
+        invalid.parts[2].afterBoss=[[0,'KP',18],[1000,'KR',18]];
+        assert.throws(()=>playbackPlan(invalid));
+        assert.ok(!visibleProject(legacyRaid('curse')));
+        """)
+
+    def test_approach_only_at_released_marine_boss_boundary(self):
+        empty=dict(events=[],duration=0,cards=False)
+        boss=dict(events=[[0,'KP',17],[10,'KR',17],[10,'KP',32],[50,'KR',32]],
+                  duration=50,cards=False,bossClear=True,bossAt=2)
+        def plan(**changes):
+            return [empty,empty,dict(boss,**changes),empty,empty]
+        playback.validate(plan(),'marine')
+        for bad in (True,1,-1,4,None):
+            with self.assertRaises(ValueError):playback.validate(plan(bossAt=bad),'marine')
+        with self.assertRaises(ValueError):playback.validate(plan(),'curse')
+        with self.assertRaises(ValueError):
+            playback.validate(plan(events=boss['events'][:2]+[[10,'KP',18],[50,'KR',18]]),'marine')
+
+    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
+    def test_device_presets_and_saved_queue(self):
+        self.editor("""
+        const assert=require('node:assert/strict');
+        db=fresh(); installTemplates(db);
+        const original=JSON.stringify(db.projects);
+        assert.deepEqual(taskQueue(),['holiday','regular','tower']);
+        db.tasks=['regular','holiday','tower3','tower1'];
+        const snapshot=taskQueue();
+        db.tasks.shift();
+        assert.equal(snapshot[0],'regular');
+        for(const broken of [[],['wrong'],['__proto__'],['tower4'],Array(33).fill('tower')])
+          assert.throws(()=>taskQueue(broken));
+        db.teamNames={raid:'Red 1',chest:'Gold',tower3:'Red 2'};
+        assert.equal(taskNames().tower3,'Tower · Red 2');
+        assert.equal(teamNames().tower2,'Sub DPS');
+        assert.throws(()=>teamNames({tower2:'main-dps'}));
+        assert.throws(()=>teamNames({chest:' '}));
+        assert.equal(JSON.stringify(db.projects),original);
+        const q=copy(db.projects[0]);
+        q.stepGap=150000;
+        q.keyChest=true;
+        q.parts[2].moves[1][0]++;
+        rememberRoute(q);
+        const local=newRaid('holiday');
+        assert.deepEqual(local.parts,q.parts);
+        assert.equal(local.keyChest,false);
+        assert.notEqual(local.parts[2].moves[1][0],builtIn.holiday.parts[2].moves[1][0]);
+        assert.equal(local.stepGap,150000);
+        q.parts[2].moves[1][0]--;
+        resetRoute(q);
+        assert.deepEqual(q.parts,local.parts);
+        assert.equal(JSON.stringify(db.projects),original);
+        assert.equal(installTemplates(db),false);
+        """)
+
+    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
+    def test_import_stage_movements_and_checkpoints_without_menu_inputs(self):
+        self.editor(r"""
+        const assert=require('node:assert/strict');
+        db=fresh();
+        const original=JSON.stringify(db);
+        function sample(map,sizes){
+         const lines=['ACX-RAID-MACRO 1','[settings]','raid='+map,'hotkey=F1','chest=big'];
+         for(const [i,n] of sizes.entries()){
+          lines.push('[section] Stage '+(i+1),'when=always','enabled=1');
+          for(let j=1;j<=n;j++){
+           lines.push('down W','wait '+(i+10),'hold A 100 ; diagonal','up W','wait fight_s'+(i+1)+'_r'+j)
+          }
+          lines.push('press NAV','click 1 5 3 800','wait load_stage');
+         }
+         return lines.concat(['[section] Boss + small chest','when=chest:small','hold D 400',
+           'wait fight_boss-250','press INTERACT 5 300','click 10 20']).join('\r\n')
+        }
+        for(const [map,theme,sizes] of [['curse','curse',[3,3,3]],['ant','ants',[3,3,3]],
+         ['fire','ninja',[3,3,3]],['marines','marine',[4,4,4]],
+         ['deadmansrun','desert',[4,3]],['holiday','holiday',[4,5]]]){
+         const q=parseRaidMacro(sample(map,sizes));
+         assert.equal(q.theme,theme);
+         assert.ok(visibleProject(q));
+         assert.equal(q.keyChest,false);
+         const plan=playbackPlan(q);
+         assert.equal(plan.length,sizes.length+3);
+         assert.deepEqual(editorParts(q),sizes.map((_,i)=>i).concat(sizes.length));
+         for(const [i,n] of sizes.entries()){
+          const t=(110+i)*1000;
+          assert.equal(plan[i].duration,t*n);
+          assert.deepEqual(plan[i].points,Array.from({length:n},(_,k)=>t*(k+1)));
+          assert.equal(plan[i].events.length,n*4);
+          assert.deepEqual(plan[i].events.slice(0,4),[[0,'KP',17],[(10+i)*1000,'KP',30],[t,'KR',30],[t,'KR',17]]);
+         }
+         assert.deepEqual(plan.at(-3).events,[[0,'KP',32],[400000,'KR',32]]);
+         assert.deepEqual(plan.at(-2).events,[[0,'KP',18],[104915,'KR',18]]);
+         assert.deepEqual(plan.at(-1).events,[]);
+        }
+        const src=sample('ant',[3,3,3]);
+        for(const bad of ['down E','wait -1','up W','press Enter','hold W 99999999','click 20 60','hold A 0'])
+          assert.throws(()=>parseRaidMacro(src.replace('hold A 100',bad)));
+        assert.throws(()=>parseRaidMacro(src.replace('fight_s1_r1','fight_s1_r2')));
+        assert.throws(()=>parseRaidMacro(sample('desert',[3,3,3])));
+        assert.equal(JSON.stringify(db),original);
+        """)
 
     @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
     def test_playback_shortcut_profiles(self):
@@ -62,6 +195,41 @@ class Checkpoints(unittest.TestCase):
             db.keys=profile;
             assert.equal(keyName('play'),key);
         }
+        """)
+
+    @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
+    def test_desert_blank_then_record_reload_and_reset(self):
+        self.editor("""
+        const assert=require('node:assert/strict');
+        db=fresh();installTemplates(db);
+        const before=JSON.stringify(db.projects[0]);
+        p=db.projects[1];
+        const empty=copy(p);
+        validate(prepareProject(p));
+        assert.equal(p.theme,'desert');
+        assert.equal(routeCount(p),2);
+        assert.equal(p.parts.length,5);
+        assert.deepEqual(p,empty);
+        assert.ok(p.parts.every(s=>!s.moves.length&&!s.cards.length&&!s.lead.length&&
+            !s.wait&&!s.tail&&!s.link&&!s.zonePoints&&!s.waitRules));
+        assert.throws(startPlay,/Record or import actions/);
+        for(const [i,s] of p.parts.slice(0,3).entries()){
+            s.moves=[[0,'KP',17],[(i+1)*1000000,'KR',17]];
+        }
+        validate(prepareProject(p));
+        const plan=playbackPlan(p);
+        assert.deepEqual(plan[0].waitRules,[[1,0],[2,0],[3,0],[4,0]]);
+        assert.deepEqual(plan[1].waitRules,[[5,0],[6,0],[7,0]]);
+        assert.equal(labels(p)[1],'Rooms 5–7');
+        assert.ok(plan[2].bossClear&&plan[4].visualEnding);
+        assert.deepEqual(plan[3].events,[[0,'KP',18],[104915,'KR',18]]);
+        const reopened=copy(db);
+        assert.equal(installTemplates(reopened),false);
+        assert.deepEqual(reopened.projects[1],p);
+        assert.deepEqual(newRaid('desert'),empty);
+        resetRoute(p);
+        assert.deepEqual(p,empty);
+        assert.equal(JSON.stringify(db.projects[0]),before);
         """)
 
     @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
@@ -85,14 +253,14 @@ class Checkpoints(unittest.TestCase):
         """)
 
     @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
-    def test_bundled_routes_are_playable_and_independent(self):
+    def test_recorded_and_legacy_routes_are_playable_and_independent(self):
         self.editor("""
         const assert=require('node:assert/strict');
         db=fresh();
         assert.equal(installTemplates(db),true);
         assert.equal(installTemplates(db),false);
         for(const theme of ['curse','holiday','marine']){
-            const q=db.projects.find(x=>x.theme===theme);
+            const q=theme==='holiday'?db.projects[0]:legacyRaid(theme);
             validate(prepareProject(q));
             const plan=playbackPlan(q),boss=routeCount(q);
             assert.equal(q.keyChest,false);
@@ -109,7 +277,7 @@ class Checkpoints(unittest.TestCase):
             const ends=plan.slice(0,boss).flatMap(s=>s.waitRules.filter(r=>!r[1]).map(r=>r[0]));
             assert.deepEqual(ends,theme==='holiday'?[1,2,3,4,5,6,7,8,9]:theme==='marine'?[1,2,3,4,1,2,3,4,1,2,3,4]:[1,2,3,1,2,3,1,2,3]);
             q.parts[0].moves=[];
-            assert.ok(newRaid(theme).parts[0].moves.length);
+            assert.ok((theme==='holiday'?newRaid(theme):legacyRaid(theme)).parts[0].moves.length);
         }
         """)
 
@@ -117,7 +285,7 @@ class Checkpoints(unittest.TestCase):
     def test_marine_waits_follow_releases_and_cover_three_stages(self):
         self.editor("""
         const assert=require('node:assert/strict');
-        const q=newRaid('marine');
+        const q=legacyRaid('marine');
         assert.deepEqual(editorParts(q),[0,3]);
         assert.deepEqual(q.parts[0].zonePoints,[12341173,20149443,40768278,53877203]);
         for(const gap of [undefined,0,250000,null]){
@@ -155,7 +323,7 @@ class Checkpoints(unittest.TestCase):
         }
         // Never substitute legacy searches or imported clicks for the verified chest.
         q.parts[4].moves.push([2000000,'KP',18],[2090000,'KR',18]);
-        assert.deepEqual(playbackPlan(q)[4].events,curseProject.parts[4].moves);
+        assert.deepEqual(playbackPlan(q)[4].events,legacy.curse.parts[4].moves);
         """)
 
     @unittest.skipUnless(shutil.which('node'),'Node needed to exercise the editor')
@@ -164,6 +332,7 @@ class Checkpoints(unittest.TestCase):
         const assert=require('node:assert/strict');
         db=fresh();
         installTemplates(db);
+        db.projects.push(legacyRaid('marine'));
         p=db.projects.find(x=>x.theme==='marine');
         part=3;tab='moves';
         const before=playbackPlan(p),rooms=copy(p.parts.slice(0,3));
@@ -188,7 +357,7 @@ class Checkpoints(unittest.TestCase):
         self.editor("""
         const assert=require('node:assert/strict');
         for(const kind of ['absent','empty','edited','copy']){
-            db=fresh();db.projects.pop();db.bundledRoutes={};db.chestTeam=3;
+            db=fresh();db.bundledRoutes={};db.chestTeam=3;
             const q=fixture('marine');
             if(kind==='copy')q.name='Private';
             if(kind==='edited'||kind==='copy')q.parts[0].moves=[[0,'KP',17],[300000,'KR',17]];
@@ -198,10 +367,8 @@ class Checkpoints(unittest.TestCase):
             assert.equal(db.current,selected);
             assert.equal(db.chestTeam,3);
             assert.equal(db.projects.length,kind==='absent'?2:3);
-            if(kind==='empty'){
-                assert.equal(db.bundledRoutes.marine.id,q.id);
-                assert.deepEqual(q.parts,marineProject.parts);
-            }else assert.equal(JSON.stringify(q),before);
+            assert.equal(JSON.stringify(q),before);
+            assert.ok(!visibleProject(q));
             assert.equal(installTemplates(db),false);
             db.projects=db.projects.filter(x=>x.theme!=='marine');
             assert.equal(installTemplates(db),false);
@@ -217,8 +384,12 @@ class Checkpoints(unittest.TestCase):
         draw=save=toast=close=()=>{};
         for(const theme of raidTemplates){
             p=db.projects.find(q=>q.theme===theme);
+            if(theme==='desert'){
+                for(const s of p.parts.slice(0,3))s.moves=[[0,'KP',17],[1000000,'KR',17]];
+                prepareProject(p);
+            }
             p.name='My route';p.keyChest=true;p.stepGap=333000;
-            p.buffOrder=copy(defaultBuffs).reverse();
+            p.buffOrder=['Legacy priority'];
             p.parts[0].moves[1][0]++;
             p.parts[routeCount(p)].moves[1][0]++;
             p.parts[0].zonePoints[0]--;
@@ -251,7 +422,7 @@ class Checkpoints(unittest.TestCase):
         const assert=require('node:assert/strict');
         const q=fixture('holiday');q.keyChest=true;q.stepGap=300000;
         db={...fresh(),raidTemplatesV2:true,roomWaitsV1:true,current:q.id};
-        db.projects[1]=q;
+        db.projects[0]=q;
         const manual=fixture('holiday');
         manual.parts[0].moves=[[0,'KP',17],[230000,'KR',17]];
         const previous=JSON.stringify(manual);
@@ -266,12 +437,12 @@ class Checkpoints(unittest.TestCase):
         assert.deepEqual(q.parts,holidayProject.parts);
         assert.equal(installTemplates(db),false);
         const untouched=copy(db), user=copy(db);
-        const changed=user.projects[1];
+        const changed=user.projects[0];
         changed.parts[0].moves[1][0]++;
         const editedSnapshot=JSON.stringify(changed);
         holidayProject.parts[0].moves[1][0]+=2;
         assert.equal(installTemplates(untouched),true);
-        assert.deepEqual(untouched.projects[1].parts,holidayProject.parts);
+        assert.deepEqual(untouched.projects[0].parts,holidayProject.parts);
         assert.equal(installTemplates(untouched),false);
         installTemplates(user);
         assert.equal(JSON.stringify(changed),editedSnapshot);
@@ -316,14 +487,15 @@ class Checkpoints(unittest.TestCase):
         assert.equal(localeCode('de-DE'),'en');
         assert.equal(localeCode('en_US'),'en');
         db=fresh();installTemplates(db);
-        assert.deepEqual(db.projects.map(q=>q.theme),['curse','holiday','marine']);
-        for(const theme of ['ants','ninja'])db.projects.push(fixture(theme));
-        assert.deepEqual(db.projects.filter(visibleProject).map(q=>q.theme),['curse','holiday','marine']);
+        assert.deepEqual(db.projects.map(q=>q.theme),['holiday','desert']);
+        for(const theme of ['ants','ninja','marine','curse'])db.projects.push(fixture(theme));
+        assert.deepEqual(db.projects.filter(visibleProject).map(q=>q.theme),['holiday','desert']);
         const before=JSON.stringify(db.projects);
         window.pywebview=null;
         systemLocale='ca_ES';systemDark=true;appearance();
         assert.equal(document.documentElement.dataset.theme,'dark');
-        assert.equal(labels(db.projects[1])[1],'Sales 5–9');
+        assert.equal(labels(db.projects[0])[1],'Sales 5–9');
+        assert.equal(labels(db.projects[1])[1],'Sales 5–7');
         assert.equal(keyNames[57],'Espai');
         assert.equal(messageText('Room 2/5 · Remaining 4'),'Sala 2/5 · En queden 4');
         db.language='en';db.appearance='light';appearance();
@@ -409,7 +581,7 @@ class Checkpoints(unittest.TestCase):
     def test_waits_in_split_steps_and_shared_routes(self):
         self.editor("""
         const assert=require('node:assert/strict');
-        p=newRaid('curse');part=0;db={projects:[p]};
+        p=legacyRaid('curse');part=0;db={projects:[p]};
         draw=save=close=toast=()=>{};
         const s=p.parts[0];
         s.moves=[[0,'KP',17],[300,'KR',17],[330,'KP',32],[430,'KR',32]];
@@ -437,7 +609,7 @@ class Checkpoints(unittest.TestCase):
     def test_new_stops_stack_at_end_without_splitting_or_adding_time(self):
         self.editor("""
         const assert=require('node:assert/strict');
-        const q=newRaid('curse'),s=q.parts[0];
+        const q=legacyRaid('curse'),s=q.parts[0];
         s.moves=[[0,'KP',17],[800000,'KR',17]];delete s.cuts;delete s.zonePoints;delete s.waitRules;
         validate(prepareProject(q));
         for(const part of playbackPlan(q).slice(0,3)){
@@ -479,14 +651,14 @@ class Checkpoints(unittest.TestCase):
         assert.deepEqual(plan[0].waitRules,[[2,4],[1,0],[2,0],[3,0],[4,0]]);
         assert.ok(plan[0].finalClear && plan[0].cards);
         assert.ok(plan[2].bossClear && !plan[2].duration);
-        assert.deepEqual(plan[3].events,curseProject.parts[4].moves);
+        assert.deepEqual(plan[3].events,legacy.curse.parts[4].moves);
         assert.ok(plan[4].visualEnding && !plan[4].events.length);
         q.stepGap=250000;
         assert.equal(playbackPlan(q)[0].duration,3250000);
         q.stepGap=null;
         assert.deepEqual(playbackPlan(q)[0].events,s.moves);
         assert.deepEqual(playbackPlan(q)[0].points,[5000000,...Array(4).fill(10000000)]);
-        const c=newRaid('curse');
+        const c=legacyRaid('curse');
         assert.deepEqual(editorParts(c),[0,3]);
         assert.deepEqual(playbackPlan(c)[0].waitRules,[[1,0],[2,0],[3,0]]);
         delete c.parts[0].waitRules;c.parts[0].zonePoints.length=2;c.zoneLimits=[1,3];
@@ -611,7 +783,7 @@ class Checkpoints(unittest.TestCase):
     def test_insert_inside_split_hold_and_shared_route(self):
         self.editor("""
         const assert=require('node:assert/strict');
-        const q=newRaid('curse'),s=q.parts[0];
+        const q=legacyRaid('curse'),s=q.parts[0];
         s.moves=[[0,'KP',17],[400000,'KP',57],[600000,'KR',57],[1000000,'KR',17]];
         s.cuts=[200000,500000,800000];
         s.zonePoints=[300000,700000];

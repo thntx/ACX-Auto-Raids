@@ -5,17 +5,19 @@ import threading
 from card_session import GLib
 from recorder import GAME_KEYS, BUTTONS
 from geometry import is_game, valid_rect, project
-from recovery import RaidRecovery, TimedOut, OPPOSITE
-from labels import finished_stage, stage_number, team_panel, confirm_retry
-from zones import watch, PointGate, ClearGate, CheckpointHUD, read_hud
-from buffs import UNKNOWN, bounds, inspect_cards, offer_header, transition
+from recovery import RaidRecovery, TimedOut, OPPOSITE, Returned, RaidDisconnected
+from tower import auto_disabled, auto_sword, zero_dps
+from labels import reward_prompt, chest_field, finished_stage, stage_number, team_panel, confirm_retry
+from zones import raid_rooms, watch, PointGate, ClearGate, CheckpointHUD, read_hud
+from buffs import bounds, inspect_cards, offer_header, transition
 from card_session import Desktop, CardSession, Stop, V, RD
 
 MOUSE={name:code for code,name in BUTTONS.items()}
 LIMIT=86400_000_000
 
 
-def validate(parts):
+def validate(parts,theme=None):
+    rooms=raid_rooms(theme)
     if not isinstance(parts,list) or not 1<=len(parts)<=6:
         raise ValueError('Invalid section count.')
     total=0
@@ -35,8 +37,17 @@ def validate(parts):
         total+=duration
         held=set()
         prev=0
-        for e in events:
+        gate=part.get('bossAt')
+        if 'bossAt' in part:
+            if (theme!='marine' or len(parts)!=5 or index!=2 or not part.get('bossClear')
+                    or type(gate)!=int or not 0<=gate<len(events) or len(events)-gate>64):
+                raise ValueError('Invalid boss approach.')
+        for pos,e in enumerate(events):
             t,op,*args=e
+            if gate is not None and pos>=gate:
+                if ((pos==gate and held) or op not in ('KP','KR') or not args or args[0] not in OPPOSITE
+                        or t-events[gate][0]>5000000):
+                    raise ValueError('Invalid movement after the boss.')
             if type(t)!=int or not prev<=t<=duration:raise ValueError('Invalid action time.')
             prev=t
             if op in ('KP','KR'):
@@ -70,7 +81,7 @@ def validate(parts):
             stage_rooms=part.get('stageRooms',3)
             if type(stage_rooms)!=int or stage_rooms not in (3,4):
                 raise ValueError('Invalid standard room count.')
-            first,last=(1,stage_rooms) if standard else ((1,4) if index==0 else (5,9))
+            first,last=(1,stage_rooms) if standard else ((1,4) if index==0 else (5,rooms))
             room=first
             for rule in waits:
                 if (not isinstance(rule,list) or len(rule)!=2 or any(type(n)!=int for n in rule)
@@ -106,7 +117,7 @@ def validate(parts):
             for t,rule in rules.items():
                 if (t not in keys or type(rule)!=list or len(rule)!=2
                     or any(type(n)!=int for n in rule) or not 0<=rule[1]<=99
-                    or (rule[0]!=0 and rule[0] not in (range(1,5) if index==0 else range(5,10)))):
+                    or (rule[0]!=0 and rule[0] not in (range(1,5) if index==0 else range(5,rooms+1)))):
                     raise ValueError('Check the room and enemy count at the checkpoint.')
     if not (keyboard or pointer) or total>LIMIT:raise ValueError('No valid actions.')
     return keyboard,pointer or video,video
@@ -160,11 +171,11 @@ def room_suffix(part,room):
     return part
 
 
-def holiday_part(part,room):
+def holiday_part(part,room,rooms=9):
     """Keep the first possible movement in the live room, including partial waits."""
     if not part['events']:
         raise Stop('Holiday · no route for room %d.'%room)
-    first,last=(1,4) if room<=4 else (5,9)
+    first,last=(1,4) if room<=4 else (5,rooms)
     if room==first:return part
     if part.get("waitRules"):return room_suffix(part,room)
     # Assign unnamed full stops backwards. A final separator with no movement
@@ -185,21 +196,145 @@ def holiday_part(part,room):
     return route_suffix(part,cut) if cut is not None else part
 
 
+class AutoCombat:
+    """T toggles Auto. Only send it after two visible off states in live combat."""
+    def __init__(self):
+        self.last=None
+        self.next_check=0
+        self.sent=False
+
+    @staticmethod
+    def on_entry(player):
+        """Enable Auto before starting the first route clock, never on a blind toggle."""
+        rooms=raid_rooms(player.theme)
+        previous=None
+        for attempt in range(5):
+            if attempt:player.stop.wait(.14)
+            player.checkpoint()
+            frame=player.screen.frame(player.rect)
+            hud=read_hud(frame,allow_partial=True)
+            if hud and hud[:2] not in ((1,rooms),(1,4)):return
+            state=auto_sword(frame) if hud and hud[2] else None
+            diag.image_event(frame,'combat.auto_entry',hud=hud,state=state)
+            if state=='on':return
+            if state=='off' and not player.paused.is_set():
+                marker=(hud[:2],frame.size,player.delay)
+                if marker==previous:
+                    player.screen.check_focus(player.rect)
+                    if player.stop.is_set() or player.held:return
+                    diag.image_event(frame,'combat.auto_enable',hud=hud,entry=True)
+                    player.raid.tap(20,.16)
+                    return
+                previous=marker
+            else:
+                previous=None
+
+    def observe(self,player,frame,hud):
+        if self.sent or not getattr(player,'raid',None):return
+        if not hud or not hud[2] or player.held or player.paused.is_set():
+            self.last=None
+            return
+        now=time.monotonic()
+        if now<self.next_check:return
+        self.next_check=now+.2
+        if not auto_disabled(frame):
+            self.last=None
+            self.next_check=now+2
+            return
+        marker=(hud,player.delay,frame.size)
+        if not self.last or marker!=self.last[0] or now-self.last[1]>1.5:
+            self.last=marker,now
+            return
+        if player.stop.is_set() or player.paused.is_set() or player.skip_zone.is_set():return
+        player.screen.check_focus(player.rect)
+        self.sent=True
+        diag.image_event(frame,'combat.auto_enable',hud=hud)
+        player.raid.tap(20,.16)
+
+
+def route_directions(sequence, rules):
+    """First sustained movement between consecutive room endings on this timeline."""
+    result = [None] * len(rules)
+    held = {}
+    index = -1
+    def record(key, start, end):
+        if not 0 <= index < len(rules)-1:
+            return
+        room, limit = rules[index]
+        if not room or limit or rules[index+1][0] != room+1:
+            return
+        # Ignore short taps and never replay a jump, click or interaction.
+        if end-start >= 500_000 and (not result[index] or start < result[index][0]):
+            result[index] = (start, key, min(2., (end-start)/1e6))
+
+    for t, op, *args in sequence:
+        if op == 'ZONE':
+            # Split held directions exactly where playback releases them.
+            for key, start in held.items():
+                record(key, start, t)
+                held[key] = t
+            index += 1
+        elif op == 'KP' and args[0] in OPPOSITE:
+            held[args[0]] = t
+        elif op == 'KR' and args[0] in OPPOSITE:
+            key = args[0]
+            record(key, held.pop(key, t), t)
+    return [entry[1:] if entry else None for entry in result]
+
+
 class CombatWait:
     """Track only confirmed live enemies in one uninterrupted combat wait."""
+    STALL_SECONDS=20.0
+    ENTRY_RETRY_SECONDS=10.0
+    # A full crossing takes twice the outward time. Each trio has zero
+    # net commanded displacement, then the next axis uses the same radius.
+    LEGS=((31,1),(17,2),(31,1),(32,1),(30,2),(32,1))
+
+    @classmethod
+    def movement(cls,attempt):
+        lap,phase=divmod(attempt,len(cls.LEGS))
+        key,scale=cls.LEGS[phase]
+        return key,(lap+1)*.5*scale
+
     def __init__(self,player):
         self.player=player
-        self.direction=getattr(player,'last_movement',None)
+        self.has_route=getattr(player,'last_movement',None) in OPPOSITE
         self.previous=None
         self.attempt=0
         self.since=self.last=None
         self.delay=player.delay
 
-    def observe(self,hud,limit=0):
+        # Keep the direction as recorded. Jump and recovery inputs may
+        # subsequently point away from the turn that led into this room.
+        self.arrival = getattr(player, 'last_movement', None)
+        self.guided_step = {'approach': 0, 'advance': 0}
+        self.idle_damage = False
+
+    def detour(self,guide,phase):
+        """Try the recorded heading from the centre and each side of a wall."""
+        forward,budget=guide
+        side=self.arrival
+        if side in (forward,OPPOSITE[forward]) or side not in OPPOSITE:
+            side=30 if forward in (17,31) else 17
+        # A double jump straight at the same building won't get around it.
+        # Check combat from the new lane before trying forward again. The
+        # scan covers both sides and has zero net lateral travel if unobstructed.
+        first=min(1.,budget)
+        rest=budget-first
+        plan=[(forward,first),(side,1.5)]
+        if rest>=.5:plan.append((forward,.5 if rest>=1. else rest))
+        plan.append((OPPOSITE[side],3.))
+        if rest>=1.:plan.append((forward,.5))
+        plan.append((side,1.5))
+        return plan[phase] if phase<len(plan) else None
+
+    def observe(self,hud,limit=0,*,frame=None,approach=None,advance=None):
         p=self.player
-        if self.direction not in OPPOSITE:return
+        if not self.has_route:return
         now=time.monotonic()
-        if not hud or hud[2] is None or hud[2]<=limit or p.paused.is_set():
+        # Even a legacy checkpoint can see the boss HUD. Never leave the chest position.
+        if (not hud or hud[:2]==(1,1) or hud[2] is None or p.paused.is_set()
+                or (hud[2]<=limit and not (approach and hud[2]==0))):
             self.previous=None
             return
         if hud!=self.previous or p.delay!=self.delay or now-self.last>1.5:
@@ -207,14 +342,45 @@ class CombatWait:
             self.delay=p.delay
             self.since=now
             self.attempt=0
+            self.idle_damage=False
         self.last=now
-        if now-self.since<10 or p.held or p.stop.is_set() or p.skip_zone.is_set():return
-        key=self.direction if self.attempt%2==0 else OPPOSITE[self.direction]
-        self.attempt+=1
-        duration=self.attempt*.5
+        if p.held or p.stop.is_set() or p.skip_zone.is_set():return
+        elapsed=now-self.since
+        # A cleared room awaiting entry has no live enemies to wait for.
+        wait=self.ENTRY_RETRY_SECONDS if approach and hud[2]==0 else self.STALL_SECONDS
+        if elapsed < wait-.6:return
+        # A previous room at zero means the route has not reached its next
+        # trigger. In the actual room require two independent zero-DPS reads
+        # before preferring the recorded exit over the usual search pattern.
+        reason='approach' if approach else 'advance'
+        guide=approach or advance
+        phase=self.guided_step[reason]
+        step=self.detour(guide,phase) if guide else None
+        guided=False
+        if step:
+            if approach and hud[2]==0:
+                guided=True
+            elif not limit and frame is not None:
+                idle=zero_dps(frame)
+                guided=idle and self.idle_damage
+                self.idle_damage=idle
+                if idle and not guided:return
+        if elapsed<wait:return
+        if p.stop.is_set() or p.paused.is_set() or p.skip_zone.is_set():return
+        if guided:
+            key,duration=step
+            self.guided_step[reason]+=1
+            self.idle_damage=False
+            diag.event('zone.route_retry',reason=reason,phase=phase,hud=hud,duration_s=duration,
+                       direction={17:'W',31:'S',30:'A',32:'D'}[key])
+        else:
+            if not hud[2] and not approach:return
+            key,duration=self.movement(self.attempt)
+            self.attempt+=1
         p.screen.check_focus(p.rect)
+        if p.stop.is_set() or p.paused.is_set() or p.skip_zone.is_set():return
         diag.event('combat.reposition',hud=hud,duration_s=duration,attempt=self.attempt,
-                   direction={17:'W',31:'S',30:'A',32:'D'}[key])
+                   direction={17:'W',31:'S',30:'A',32:'D'}[key],guided=guided)
         try:
             p.button(key,True)
             start=time.monotonic()
@@ -241,27 +407,86 @@ class CombatWait:
         self.since=self.last=time.monotonic()
 
 
+class BossScreenWatch:
+    """Bound unreadable boss waits without inferring victory or a click from time."""
+    UNKNOWN_SECONDS=120
+    CHECK_INTERVAL=4
+
+    def __init__(self):
+        self.since=None
+        self.next_check=0
+        self.previous=None
+
+    def observe(self,player,frame,sample,proof):
+        if proof or (sample and sample[:2]==(1,1) and sample[2] is not None):
+            self.since=self.previous=None
+            return
+        now=time.monotonic()-player.delay
+        if self.since is None:
+            self.since=now
+            self.next_check=now+self.CHECK_INTERVAL
+        if now<self.next_check:return
+        self.next_check=now+self.CHECK_INTERVAL
+        age=now-self.since
+        from auto_raid import reconnect
+        point=reconnect(frame) if hasattr(frame,'crop') else None
+        diag.image_event(frame,'boss.unreadable',seconds=round(age,1),
+                         disconnected=bool(point),hud=sample)
+        if player.paused.is_set() or player.stop.is_set():
+            self.previous=None
+            return
+        if point and point==self.previous:
+            raise RaidDisconnected('Roblox disconnected during the boss fight.')
+        self.previous=point
+        if age>=self.UNKNOWN_SECONDS:
+            diag.event('boss.unresolved',level='warning',seconds=round(age,1))
+            raise Stop('Boss screen unrecognised for two minutes. No result or chest confirmed.')
+
+
 class Playback(CardSession):
     def __init__(self,msg,send,window=None,*,victories_path=None):
         self.theme=diag.theme(msg.get('theme'))
         self.window=window
-        super().__init__(msg['token'],msg['mode'],msg['order'],send)
+        super().__init__(msg['token'],msg['mode'],msg.get('order'),send)
+        from tower import team_preferences, lineup
+        self.team_names = team_preferences(msg.get('teams'))
+        self.victories_path=victories_path
+        self.return_after_raid=False
         self.daily = msg['mode'] == 'daily'
         if self.daily:
             self.tower_team = msg.get('towerTeam', 'All')
-            if self.tower_team not in ('Main DPS', 'Sub DPS', 'Infra DPS', 'All'):
+            from auto_raid import task_queue
+            self.tasks = task_queue(msg.get('tasks'))
+            self.resume_queue = msg.get('resumeQueue') is True
+            self.single_task = msg.get('singleTask') is True and len(self.tasks)==1
+            self.route_hint = msg.get('routeHint') if isinstance(msg.get('routeHint'),str) else None
+            self.queue_progress = None
+            self.task_progress = None
+            self.daily_mode = msg.get('dailyMode', 'full')
+            if self.daily_mode not in ('full', 'auto'):
+                raise ValueError('Invalid daily raid mode.')
+            # The mode and tier settings are an immutable choice for this run.
+            # Built-in Auto Raid does not need any movement recordings.
+            self.daily_routes = {} if self.daily_mode == 'auto' else msg.get('dailyRoutes')
+            if self.daily_routes is not None:
+                from missions import options
+                self.daily_options = options(msg.get('dailyRaids'))
+                if not isinstance(self.daily_routes,dict):raise ValueError('Invalid daily routes.')
+                for theme,route in self.daily_routes.items():validate(route,theme)
+            if self.tower_team not in (*lineup(self.team_names), 'All'):
                 raise ValueError('Unknown Tower team.')
             self.parts = []
             self.keyboard = self.pointer = self.video = True
         else:
             self.parts = msg['parts']
-            self.keyboard,self.pointer,self.video=validate(self.parts)
+            self.keyboard,self.pointer,self.video=validate(self.parts,self.theme)
         if msg['mode']=='macro' and self.video:raise ValueError('Macros do not analyse the screen.')
         self.loop=msg.get('loop') is True
         self.stage_rooms=4 if self.theme=='marine' else 3
         self.routes=2 if msg['mode']=='holiday' else 3
         self.structured=(msg.get('structured') is True and msg['mode'] in ('standard','holiday')
                          and len(self.parts)==self.routes+3)
+        self.named_teams = self.structured and (msg['mode']=='holiday' or 'teams' in msg)
         self.raid=RaidRecovery(self,msg.get('guard') is True,victories_path) if self.structured else None
         if self.raid and self.raid.teams:
             # Standard and Holiday routes share one automatic chest press.
@@ -271,7 +496,8 @@ class Playback(CardSession):
                     or chest[0][1:]!=['KP',18] or chest[1][1:]!=['KR',18]):
                 raise ValueError('Automatic chest requires a single E press.')
         if self.raid:
-            self.raid.configure(msg.get('raidTeam',1),msg.get('chestTeam',4),msg.get('keyChest',False))
+            self.raid.configure(self.raid.raid_slot,self.raid.chest_slot,msg.get('keyChest',False),
+                                msg.get('checkRaidKey',False))
         if self.raid and (self.loop or self.raid.teams or self.parts[-1].get('visualEnding')):
             self.video=self.pointer=True
             if self.raid.teams:self.keyboard=True
@@ -295,9 +521,10 @@ class Playback(CardSession):
     def show(self,msg,*,done=False,result=None):
         wins=self.raid.victories.label() if self.raid else None
         measured=self.measured.copy()
+        task=getattr(self,"task_progress",None)
         def publish():
             self.send(kind='player',token=self.token,text=msg,done=done,
-                      lap=lap,index=index,paused=paused,running=running,result=result,wins=wins,measured=measured)
+                      lap=lap,index=index,paused=paused,running=running,result=result,wins=wins,measured=measured,task=task)
         lap,index,paused,running=self.lap,self.index,self.paused.is_set(),self.started
         diag.event('player.status',text=diag.clean(msg) if not done else 'done',done=done,
                    lap=lap,part=index,paused=paused,running=running,wins=wins)
@@ -314,16 +541,66 @@ class Playback(CardSession):
             self.paused.set()
             self.pause_count+=1
 
+    def restore_stage(self):
+        """Read the live raid before playing a standalone or queued route."""
+        frame=self.screen.frame(self.rect)
+        direct_chest=self.raid.teams and self.parts[-1].get('visualEnding')
+        if direct_chest and team_panel(frame):
+            frame=self.raid.reveal_chest_room()
+        result=self.raid.result_at(frame)
+        confirmation=self.loop and self.parts[-1].get('visualEnding') and confirm_retry(frame)
+        reading=read_hud(frame,allow_partial=True) if direct_chest and not result and not confirmation else None
+        if direct_chest and not result and not confirmation:
+            result=self.raid.resolve_banner(frame,reading)
+        if confirmation:
+            self.raid.resume_confirmation()
+        elif not result and not reading and self.raid.victories.regular_done is True:
+            from tower import lobby
+            if lobby(frame):
+                self.show('Regular raids · daily limit reached.')
+                raise Returned()
+            raise Stop('Regular raids · daily limit reached.')
+        elif result and self.loop and self.parts[-1].get('visualEnding'):
+            # Starting from a finished raid must not play the first route
+            # on top of the results screen. restart rechecks the UI.
+            self.raid.restart(result[0],initial=True)
+        elif result:
+            raise Stop('Raid already finished.')
+        elif reading==(1,1,0) or (reading==(1,1,None) and
+                                   (chest_field(frame) or reward_prompt(frame))):
+            self.pending_stage='chest'
+        elif self.parts[self.routes]['events'] and self.raid.live_boss(frame):
+            self.show('Room 1/1 · checking if the boss is already visible…')
+            self.wait_until(time.monotonic()+.2-self.delay)
+            if not self.raid.live_boss(self.screen.frame(self.rect)):
+                raise Stop('Boss room changed. Playback stopped.')
+            self.pending_stage='boss'
+        elif self.count==2 and self.parts[0].get('stageStops') and self.parts[0]['cards']:
+            self.pending_stage='standard'
+        elif self.count==2 and self.parts[0]['cards']:
+            ready=finished_stage(frame,self.stage_rooms)
+            if ready and self.parts[ready[0]-1]['cards']:self.pending_stage=ready[0]
+            elif not ready and self.offer_on_screen(frame,read_hud(frame,allow_partial=True)):
+                self.pending_offer=True
+        elif self.count==3 and any(p['cards'] for p in self.parts[:self.routes]):
+            # Resolve Holiday inside play() so a timeout during the
+            # initial card or boss check uses normal retry handling.
+            self.pending_stage='holiday'
+        # A partially covered result can still show the empty boss HUD.
+        # Only a live room can clear a persisted win on resume.
+        if not result and reading and reading[2] is not None and reading[2]>0:
+            self.raid.victories.new_raid()
+
     def run(self):
-        diag.begin('play',theme=self.theme,structured=self.structured,loop=self.loop,
+        diag.begin('play',team_names=self.team_names,theme=self.theme,structured=self.structured,loop=self.loop,
                    video=self.video,pointer=self.pointer,keyboard=self.keyboard,parts=len(self.parts),
                    raid_team=self.raid.raid_slot if self.raid else None,chest_team=self.raid.chest_slot if self.raid else None,
-                   key_chest=self.raid.key_chest if self.raid else False,priority=self.order if self.raid else None)
+                   key_chest=self.raid.key_chest if self.raid else False,
+                   check_raid_key=self.raid.check_raid_key if self.raid else False,card_choice="middle" if self.raid else None)
         self.screen=None
         outcome='stopped'
         reason='Playback stopped.'
         try:
-            if self.raid:self.raid.wait_limit()
             self.show('Preparing playback…')
             self.screen=self.acquire_screen(self.window,keyboard=self.keyboard,pointer=self.pointer,video=self.video)
             self.show('Waiting for the selected window…')
@@ -340,56 +617,26 @@ class Playback(CardSession):
             self.show('Window ready. Playback starts in one second.')
             self.wait_until(time.monotonic()+1)
             self.started=True
-            if self.raid and self.video:
-                frame=self.screen.frame(self.rect)
-                direct_chest=self.raid.teams and self.parts[-1].get('visualEnding')
-                if direct_chest and team_panel(frame):
-                    frame=self.raid.reveal_chest_room()
-                result=self.raid.result_at(frame)
-                confirmation=self.loop and self.parts[-1].get('visualEnding') and confirm_retry(frame)
-                reading=read_hud(frame,allow_partial=True) if direct_chest and not result and not confirmation else None
-                if direct_chest and not result and not confirmation:
-                    result=self.raid.resolve_banner(frame,reading)
-                if confirmation:
-                    self.raid.resume_confirmation()
-                elif result and self.loop and self.parts[-1].get('visualEnding'):
-                    # Starting from a finished raid must not play the first route
-                    # on top of the results screen. restart rechecks the UI.
-                    self.raid.restart(result[0],initial=True)
-                elif result:
-                    raise Stop('Raid already finished.')
-                elif reading==(1,1,0):
-                    self.pending_stage='chest'
-                elif self.parts[self.routes]['events'] and self.raid.live_boss(frame):
-                    self.show('Room 1/1 · checking if the boss is already visible…')
-                    self.wait_until(time.monotonic()+.2-self.delay)
-                    if not self.raid.live_boss(self.screen.frame(self.rect)):
-                        raise Stop('Boss room changed. Playback stopped.')
-                    self.pending_stage='boss'
-                elif self.count==2 and self.parts[0].get('stageStops') and self.parts[0]['cards']:
-                    self.pending_stage='standard'
-                elif self.count==2 and self.parts[0]['cards']:
-                    ready=finished_stage(frame,self.stage_rooms)
-                    if ready and self.parts[ready[0]-1]['cards']:self.pending_stage=ready[0]
-                    elif not ready and self.offer_on_screen(frame,read_hud(frame,allow_partial=True)):
-                        self.pending_offer=True
-                elif self.count==3 and any(p['cards'] for p in self.parts[:self.routes]):
-                    # Resolve Holiday inside play() so a timeout during the
-                    # initial card or boss check uses normal retry handling.
-                    self.pending_stage='holiday'
-                # A partially covered result can still show the empty boss HUD.
-                # Only a live room can clear a persisted win on resume.
-                if not result and reading and reading[2] is not None and reading[2]>0:
-                    self.raid.victories.new_raid()
-            if self.raid and self.loop:self.screen.observer=self.raid.observe
-            if self.daily and self.theme == 'cycle':
-                from auto_raid import DailyCycle
-                DailyCycle(self).run()
-            elif self.daily:
-                from tower import Tower
-                Tower(self).run()
-            else:
-                self.play()
+            try:
+                if self.raid and self.video:self.restore_stage()
+                if self.raid and self.loop:self.screen.observer=self.raid.observe
+                if self.daily and self.theme == 'cycle':
+                    from auto_raid import DailyCycle
+                    DailyCycle(self).run()
+                elif self.daily:
+                    from tower import Tower
+                    Tower(self).run()
+                else:
+                    self.play()
+                    if self.raid and not self.loop and self.parts[-1].get('visualEnding'):
+                        from missions import return_lobby
+                        return_lobby(self,'completed')
+                        raise Returned()
+            except Returned:
+                self.screen.observer=None
+                if not self.return_after_raid:
+                    from missions import park
+                    park(self)
             outcome='complete'
             reason='Playback finished.'
         except Stop as e:
@@ -442,7 +689,7 @@ class Playback(CardSession):
         self.screen.call(RD,'NotifyPointerButton' if key in BUTTONS else 'NotifyKeyboardKeycode',
                          V('(oa{sv}iu)',(self.screen.session,{},key,int(down))),timeout=700)
         if not down:self.held.remove(key)
-        label={17:'W',30:'A',31:'S',32:'D',18:'E',35:'H',46:'C',50:'M',20:'T',28:'Enter',57:'Space',
+        label={17:'W',30:'A',31:'S',32:'D',18:'E',34:'G',35:'H',46:'C',50:'M',20:'T',28:'Enter',57:'Space',
                103:'Up',105:'Left',106:'Right',108:'Down'}.get(key,'other')
         diag.event('input.sent',device='mouse' if key in BUTTONS else 'keyboard',down=down,
                    control=(BUTTONS.get(key) or label) if self.structured or self.daily else None,held=len(self.held))
@@ -513,37 +760,89 @@ class Playback(CardSession):
         if self.held:raise Stop('Controls still held at the end of the boss route.')
         self.skip_zone.clear()
         diag.event('boss.wait')
+        # The recorded approach already ends at the normal chest. Respawns
+        # and intermittent counts must not restart a movement here.
         gate=ClearGate('boss')
-        combat=CombatWait(self)
-        first=last=None
+        watch=BossScreenWatch()
+        auto=AutoCombat()
+        evidence=None
+        missing=0
+        probe_at=0
+        first=last=last_zero=None
+        results=0
         previous=None
         while True:
             delay=self.delay
             self.checkpoint()
-            sample=read_hud(self.screen.frame(self.rect),allow_partial=True)
+            frame=self.screen.frame(self.rect)
+            sample=read_hud(frame,allow_partial=True)
             now=time.monotonic()
             if (delay!=self.delay or self.paused.is_set() or
                 (last is not None and now-last>1.0)):
                 gate.observe(None)
-                first=None
+                first=last_zero=None
+                results=missing=0
+                evidence=None
             last=now
             if self.paused.is_set():continue
-            combat.observe(sample if sample and sample[:2]==(1,1) else None)
-            confirmed=gate.observe(sample)
-            diag.event("boss.sample",hud=sample,confirmed=confirmed)
+            # A hidden counter is never zero. Once the HUD fades, the
+            # post-combat sidebar or the actual result can still prove a win.
+            claimed=False
+            if sample in (None,(1,1,None)):
+                missing+=1
+                recent=(sample==(1,1,None) and gate.streak>=2 and
+                        last_zero is not None and now-last_zero<=1.5)
+                if not recent:
+                    gate.observe(None)
+                    first=last_zero=None
+                confirmed=False
+                if recent or (missing>=3 and now>=probe_at):
+                    proof=None
+                    if recent and chest_field(frame):
+                        proof='sidebar'
+                    elif self.raid:
+                        result=self.raid.result_at(frame)
+                        if result and result[0]=='timeout':raise TimedOut()
+                        if result:proof='result'
+                        elif reward_prompt(frame):proof='reward'
+                        elif sample==(1,1,None) and chest_field(frame):proof='sidebar'
+                    results=(results+1 if evidence==proof else 1) if proof else 0
+                    evidence=proof
+                    # The next sample gap starts after OCR, which may take
+                    # over a second even on a perfectly stable screen.
+                    last=time.monotonic()
+                    probe_at=last+(.2 if proof else 1.)
+                    confirmed=results>=2
+                    claimed=proof in ('reward','result')
+                    diag.image_event(frame,'boss.evidence',proof=proof,consecutive=results)
+            else:
+                missing=results=0
+                evidence=None
+                probe_at=0
+                confirmed=gate.observe(sample)
+                if sample==(1,1,0):
+                    if first is None:first=now
+                    last_zero=now
+                    confirmed=confirmed and (now-first>=1 or (gate.streak>=4 and now-first>=.6))
+                else:
+                    first=last_zero=None
+            if self.raid and not confirmed:
+                watch.observe(self,frame,sample,evidence)
+            auto.observe(self,frame,sample if sample and sample[:2]==(1,1) else None)
+            diag.event("boss.sample",hud=sample,confirmed=confirmed,results=results)
+            if confirmed:
+                self.checkpoint()
+                if delay!=self.delay:
+                    gate.observe(None)
+                    first=last_zero=None
+                    results=missing=0
+                    evidence=None
+                    continue
+                self.show('Room 1/1 cleared · starting chest route.')
+                return claimed
             if sample==(1,1,0):
-                if first is None:first=now
-                if confirmed and now-first>=1.0:
-                    self.checkpoint()
-                    if delay!=self.delay:
-                        gate.observe(None)
-                        first=None
-                        continue
-                    self.show('Room 1/1 cleared · starting chest route.')
-                    return
                 status='confirming zero enemies'
             else:
-                first=None
                 status=('enemies remaining · %d'%sample[2] if sample and sample[:2]==(1,1)
                         and sample[2] is not None else 'waiting for the room 1/1 counter')
             if status!=previous:self.show('Boss · '+status+'. Chests locked.')
@@ -620,13 +919,14 @@ class Playback(CardSession):
     def resume_holiday(self):
         """The first offer loads room five directly. Only the last leads to Fight Boss."""
         self.show('Holiday · checking room, cards and boss access…')
+        rooms=raid_rooms(getattr(self,'theme',None))
         chosen=False
         def locate(frame):
             hud=read_hud(frame,allow_partial=True)
             if bounds(frame,3):
                 if chosen:return None
                 return ('cards',0,0)
-            if not hud or hud[:2] in ((9,9),(5,5)):
+            if not hud or hud[:2] in ((rooms,rooms),(rooms-4,rooms-4)):
                 button=transition(frame,'Fight Boss')
                 if button:return button
             if not hud:return None
@@ -634,13 +934,13 @@ class Playback(CardSession):
             if total==1:
                 if self.raid.live_boss(frame):return ('boss',0,0)
                 return None
-            if total not in (4,5,9) or not 1<=room<=total or n is None:return None
-            if total==5:room+=4
+            if total not in (4,rooms-4,rooms) or not 1<=room<=total or n is None:return None
+            if total==rooms-4:room+=4
             if chosen and (room!=5 or n==0):return None
             if n==0:
                 # The overlay may lag behind the last enemy. Never take a
-                # cleared 4/9 or 9/9 as permission to start walking again.
-                if room in (4,9):return None
+                # cleared final room as permission to start walking again.
+                if room in (4,rooms):return None
                 room+=1
             return (room,0,0)
         def active():
@@ -664,24 +964,27 @@ class Playback(CardSession):
                 return self.routes,None
             if target=='boss':return self.routes,None
             index=int(target>=5)
-            part=holiday_part(self.parts[index],target)
+            part=holiday_part(self.parts[index],target,rooms)
             self.show('Holiday · resuming from room %d.'%target)
             return index,part
 
     def wait_clear(self,kind,point=None):
         """Require a confirmed threshold or a later room. Never advance on a timer."""
-        gate=ClearGate(kind,holiday_first=self.count==3 and self.index==0,point=point)
+        rooms=raid_rooms(getattr(self,'theme',None))
+        gate=ClearGate(kind,holiday_first=self.count==3 and self.index==0,point=point,rooms=rooms)
         self.skip_zone.clear()
         combat=CombatWait(self)
+        auto=AutoCombat()
         numbered=kind in (1,2)
         guard=None
         if point is not None or numbered:
-            totals=(self.stage_rooms,) if numbered or self.count==2 else ((4,9) if self.index==0 else (5,9))
+            totals=(self.stage_rooms,) if numbered or self.count==2 else ((4,rooms) if self.index==0 else (rooms-4,rooms))
             guard=getattr(self,'checkpoint_hud',None)
             if not guard or guard.totals!=totals:
                 guard=self.checkpoint_hud=CheckpointHUD(totals)
             guard.limit=point[1] if point else 0
-        diag.event("zone.wait",gate=kind,point=point)
+        incoming,outgoing=getattr(self,'room_legs',(None,None)) if kind=='point' else (None,None)
+        diag.event("zone.wait",gate=kind,point=point,incoming=incoming,outgoing=outgoing)
         first=None
         if numbered:
             # Decide before releasing a held key or extending the movement clock.
@@ -728,11 +1031,10 @@ class Playback(CardSession):
             if reading is None or overlay:
                 # The offer can replace the HUD before the second zero frame.
                 # This is read-only. Only monitor() can click after clearance.
-                row=inspect_cards(frame,self.count,self.order,recover=bool(self.raid and time.monotonic()-before>2))
-                if row and ((not overlay and row.get('partial')) or any(c['name']!=UNKNOWN for c in row['cards'])):
-                    offer=tuple(c['name'] for c in row['cards'])
+                row=inspect_cards(frame,self.count)
+                if row:offer=tuple(c['name'] for c in row['cards'])
             if self.paused.is_set():
-                gate=ClearGate(kind,holiday_first=self.count==3 and self.index==0,point=point)
+                gate=ClearGate(kind,holiday_first=self.count==3 and self.index==0,point=point,rooms=rooms)
                 previous=last_offer=None
                 continue
             diag.image_event(frame,'zone.sample',gate=kind,hud=reading,overlay=bool(overlay),
@@ -751,12 +1053,21 @@ class Playback(CardSession):
                 break
             # A changed room, card overlay or unreadable count never triggers movement.
             valid=reading and not (offer or overlay) and reading[1]>1
+            approach=advance=None
             if valid and point and point[0]:
-                actual=reading[0]+(4 if kind=='point' and self.index==1 and reading[1]==5 else 0)
+                actual=reading[0]+(4 if kind=='point' and self.index==1 and reading[1]==rooms-4 else 0)
                 # An earlier Holiday room with live enemies can also block
                 # arrival at the next checkpoint. Never nudge a later room.
                 valid=actual<=point[0]
-            combat.observe(reading if valid else None,point[1] if point else 0)
+                if kind=='point' and reading[1] in guard.totals and not point[1]:
+                    if actual==point[0]-1:approach=incoming
+                    if actual==point[0]:advance=outgoing
+            # A missed frame is not a change of enemy count. CombatWait
+            # expires a gap over 1.5 s on the next positive observation.
+            auto.observe(self,frame,reading if valid else None)
+            if reading is not None or offer or overlay:
+                combat.observe(reading if valid else None,point[1] if point else 0,
+                               frame=frame,approach=approach,advance=advance)
             if kind=='final' and not offer and time.monotonic()-before>4:
                 retry=getattr(self.screen,'retry_capture',None)
                 if retry:retry()
@@ -827,13 +1138,27 @@ class Playback(CardSession):
 
     def wait_until(self,end,*,motion=False):
         while True:
+            started=time.monotonic()
             self.checkpoint()
-            left=end+self.delay-time.monotonic()
+            checked=time.monotonic()
+            left=end+self.delay-checked
             if left<=0:return
             if motion and self.raid and left>getattr(type(self.screen),'motion_margin',0):
                 self.raid.poll()
                 left=max(0,end+self.delay-time.monotonic())
-            self.stop.wait(min(left,.055))
+            if motion:
+                # A compositor round trip on the deadline used to add its
+                # latency to every key transition in a continuous hold.
+                # Schedule that check early and keep the last wait bounded.
+                if left<=.025:
+                    if self.stop.wait(left) or self.paused.is_set() or self.waiting:continue
+                    if self.zone_error:raise self.zone_error
+                    if self.raid:self.raid.finish_scan()
+                    return
+                reserve=min(.045,checked-started+.012)
+                self.stop.wait(min(.055,max(0,left-reserve)))
+            else:
+                self.stop.wait(min(left,.055))
 
     def event(self,e):
         op=e[1]
@@ -882,7 +1207,7 @@ class Playback(CardSession):
                 self.delay=0
                 self.raid.restart('timeout')
 
-    def chest_step(self,opening=False,final=False):
+    def chest_step(self,opening=False,final=False,claimed=False):
         # Freeze the recording during visual checks as well as team changes.
         # Never stretch a key press or replay a burst of overdue input.
         if self.held:raise Stop('Controls still held while checking the chest.')
@@ -890,7 +1215,13 @@ class Playback(CardSession):
         completed=False
         if opening:
             self.raid.begin_loot()
-            completed=self.raid.prepare_chest(allow_retry=self.last_movement is not None)
+            if claimed:
+                # The overlay may already be fading. Never replay E on a
+                # result confirmed twice while the counter was hidden.
+                self.raid.restore_pending=True
+                completed=True
+            else:
+                completed=self.raid.prepare_chest(allow_retry=self.last_movement is not None)
         else:
             completed=self.raid.loot_result(final)
         if final or completed:
@@ -908,11 +1239,12 @@ class Playback(CardSession):
             self.delay=0
             start=0
             resumed=None
+            already_claimed=False
             if self.lap==1 and self.pending_offer:
                 self.pending_stage=self.resume_offer()
             if self.lap==1 and self.pending_stage=='chest':
                 self.index=self.routes
-                self.finish_boss()
+                already_claimed=self.finish_boss() is True
                 start=self.routes+1
             elif self.lap==1 and self.pending_stage=='boss':
                 start=self.routes
@@ -924,6 +1256,11 @@ class Playback(CardSession):
                 start=self.pending_stage
                 self.index=start-1
                 self.raid.resume_stage(start)
+            # Both daily and manual routes enter here. Retry retains Auto.
+            if self.lap==1 and start==0 and self.raid and self.raid.teams and self.started and self.routes==2:
+                AutoCombat.on_entry(self)
+            # Keep the active team on entry and resume. Chest handling alone
+            # switches to the loot team and restores combat before Retry.
             lap_start=time.monotonic()-self.delay
             base=lap_start
             next_index=start
@@ -958,6 +1295,7 @@ class Playback(CardSession):
                 self.show('Boss · playing recorded route.' if self.index==self.routes and self.raid else 'Playing…')
                 rules=part.get('pointRules')
                 waits=part.get('waitRules')
+                legs=route_directions(sequence,waits) if waits else []
                 separate=part.get('stageStops')
                 zone=part.get('zoneOffset',0) if part is resumed else 0
                 early_cards=False
@@ -970,6 +1308,15 @@ class Playback(CardSession):
                 for step,e in enumerate(sequence):
                     target=base+e[0]/1e6
                     self.wait_until(target,motion=motion)
+                    if step==part.get('bossAt'):
+                        # Marines has a short walk that becomes possible only
+                        # after the boss is gone. Keep it out of automatic E.
+                        before=time.monotonic()-self.delay
+                        if self.raid:self.raid.finish_scan(wait=True)
+                        already_claimed=self.finish_boss() is True
+                        self.delay=time.monotonic()-before
+                        if already_claimed:break
+                        self.checkpoint()
                     late=time.monotonic()-self.delay-target
                     if e[1]!='M' or step%40==0:
                         diag.event('timeline.step',step=step,action=e[1],expected_us=e[0],
@@ -980,12 +1327,16 @@ class Playback(CardSession):
                     if motion and e[1] in ('KP','KR') and late>.005:
                         self.delay+=late
                         diag.event('timeline.rebased',step=step,late_ms=round(late*1000,2))
-                    if automatic_chest and step==0 and self.chest_step(opening=True):break
+                    if automatic_chest and step==0 and self.chest_step(opening=True,claimed=already_claimed):break
                     if e[1]=='ZONE':
                         zone+=1
                         if waits or separate or rules:
                             if waits:
-                                early_cards=self.wait_clear('point',waits[zone-1])
+                                self.room_legs=(legs[zone-2] if zone>1 else None,legs[zone-1])
+                                try:
+                                    early_cards=self.wait_clear('point',waits[zone-1])
+                                finally:
+                                    self.room_legs=(None,None)
                             elif separate:
                                 limit=part.get('zoneLimits',[0,0])[zone-1]
                                 early_cards=self.wait_clear(zone,[zone,limit]) if limit else self.wait_clear(zone)
@@ -1001,6 +1352,7 @@ class Playback(CardSession):
                 if marks or final:self.end_zones()
                 if final and not waits and not early_cards:self.wait_clear('final')
                 end=base+part['duration']/1e6
+                if already_claimed and self.index==self.routes:end=time.monotonic()-self.delay
                 if early_cards and events:end-=max(0,events[-1][0]-e[0])/1e6
                 if self.watcher:
                     # Keep watching the last zone through the planned wait.
@@ -1039,7 +1391,8 @@ class Playback(CardSession):
                     if remaining>.1:
                         self.show('Boss · recorded pause of %.2f s before reading the counter.'%remaining)
                 self.wait_until(end)
-                if part.get('bossClear'):self.finish_boss()
+                if part.get('bossClear') and 'bossAt' not in part:
+                    already_claimed=self.finish_boss() is True
                 base=max(end,time.monotonic()-self.delay)
             diag.event("lap.end",elapsed_s=round(time.monotonic()-lap_start,2))
             if not self.loop:return

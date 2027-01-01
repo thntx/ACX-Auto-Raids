@@ -36,11 +36,24 @@ class WindowsDesktop(Desktop):
         self.next_retry=0
         self.card_attempt=None
         self.verified_click=False
+        self.timer=None
+
     def open(self,**kwargs):
         self.previous_dpi=physical_pixels()
         diag.event("capture.open",platform="windows",physical=bool(self.previous_dpi))
         self.origin=tuple(u.GetSystemMetrics(k) for k in (76,77))
         self.size=tuple(u.GetSystemMetrics(k) for k in (78,79))
+        # Match the timer request to the lifetime of timed key playback.
+        # A read-only screen probe does not need the higher resolution.
+        if kwargs.get('keyboard') and not self.timer:
+            import ctypes
+            try:
+                winmm=ctypes.WinDLL('winmm')
+                if winmm.timeBeginPeriod(1)==0:
+                    self.timer=winmm
+                    diag.event('clock.resolution',requested_ms=1)
+            except (AttributeError,OSError):
+                diag.event('clock.default')
     def active(self):
         w=active_window()
         if not w:return None
@@ -205,6 +218,9 @@ class WindowsDesktop(Desktop):
             try:send(code,False)
             except OSError:pass
         self.pressed.clear()
+        if self.timer:
+            timer,self.timer=self.timer,None
+            timer.timeEndPeriod(1)
         restore_pixels(self.previous_dpi)
         self.previous_dpi=None
 
@@ -212,7 +228,7 @@ class WindowsDesktop(Desktop):
 class ScreenProbe(CardSession):
     """Explicit read-only foreground check. No mouse, keys, files or network."""
     def run(self):
-        from buffs import bounds,inspect_cards,offer_header,UNKNOWN
+        from buffs import bounds,inspect_cards,offer_header
         from zones import read_hud
         diag.begin('probe',count=self.count)
         screen=None
@@ -237,8 +253,8 @@ class ScreenProbe(CardSession):
                     previous=None
                 frame=screen.frame(rect)
                 boxes=bounds(frame,self.count)
-                row=inspect_cards(frame,self.count,self.order,boxes,recover=True)
-                named=row and any(c['name']!=UNKNOWN for c in row['cards'])
+                row=inspect_cards(frame,self.count,boxes=boxes)
+                named=bool(row)
                 stable=named and same_row(previous,row)
                 previous=row
                 header=bool(offer_header(frame))
@@ -251,8 +267,8 @@ class ScreenProbe(CardSession):
                     if hud:caption+=f' · Room {hud[0]}/{hud[1]}'
                     if header:caption+=' · Choose a card'
                     if stable:msg='Stable selection · '+row['cards'][row['chosen']]['name']
-                    elif named:msg='Cards are readable but the selection is still changing.'
-                    elif boxes:msg='Cards visible, titles unreadable.'
+                    elif named:msg='Waiting for the card row to settle.'
+                    elif boxes:msg='Card row not confirmed.'
                     elif header:msg='Heading visible, card row missing.'
                     else:msg='Image received. No card selection detected.'
                     frame.thumbnail((700,365),Image.Resampling.LANCZOS)

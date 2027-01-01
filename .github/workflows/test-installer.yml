@@ -47,7 +47,7 @@ jobs:
           if ($shortcut.TargetPath -ne "$root\runtime\pythonw.exe" -or $shortcut.Arguments -ne ('"' + $root + '\ACX Auto Raids.py"')) { throw 'Wrong shortcut target or arguments' }
           if (!(Test-Path "$root\ACX Auto Raids.py")) { throw 'Missing launch script' }
           if (!(Test-Path "$root\Uninstall.exe")) { throw 'Missing uninstaller' }
-      - name: Test packaged Python, screen capture import, OCR and Curse UI
+      - name: Test packaged Python, screen capture import, OCR and Holiday UI
         run: |
           $root = "$env:LOCALAPPDATA\Programs\ACX Auto Raids"
           New-Item -ItemType Directory -Force "$root\packaging\windows" | Out-Null
@@ -58,4 +58,4 @@ jobs:
           $code = $LASTEXITCODE
           $result = Get-Content acx-test-report.json -Raw | ConvertFrom-Json
           $result | Format-List
-          if ($code -or $result.status -ne 'ok' -or $result.project -ne 'Curse' -or !$result.ocr -or !$result.ui -or "v$($result.version)" -ne $env:TAG) { throw 'Windows self-test failed' }
+          if ($code -or $result.status -ne 'ok' -or $result.project -ne 'Holiday' -or !$result.ocr -or !$result.ui -or "v$($result.version)" -ne $env:TAG) { throw 'Windows self-test failed' }

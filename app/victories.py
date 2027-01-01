@@ -1,6 +1,7 @@
 """Local-clock limits. A visible result remains one win until a new raid begins."""
 from datetime import date, timedelta
 import diagnostics as diag
+from zones import SEVEN_ROOM_MAPS
 import json
 import os
 import tempfile
@@ -9,6 +10,7 @@ from pathlib import Path
 
 
 DEFAULT_RESET = 9 * 60
+REGULAR_LIMIT = 60
 
 
 def valid_reset(value):
@@ -16,10 +18,13 @@ def valid_reset(value):
 
 
 class Victories:
-    def __init__(self,path=None,clock=time.time,*,holiday=False):
-        self.holiday=holiday
-        self.limit=25 if holiday else 15
-        self.group='holiday' if holiday else 'standard'
+    def __init__(self,path=None,clock=time.time,*,holiday=False,theme=None):
+        # Preserve the existing daily balance. Seven-room maps share the
+        # regular allowance, regardless of the free chest for each map.
+        regular=theme=='desert' or (holiday and theme in SEVEN_ROOM_MAPS)
+        self.group='desert' if regular else ('holiday' if holiday else 'standard')
+        self.holiday=self.group=='holiday'
+        self.limit=25 if self.holiday else REGULAR_LIMIT
         self.path=Path(path) if path else None
         self.clock=clock
         self.data={}
@@ -32,7 +37,8 @@ class Victories:
                         or type(row.get('count')) is not int or row['count']<0
                         or type(row.get('pending')) is not bool):raise ValueError()
                 holiday_row=self.data.get('holiday',{})
-                if not valid_reset(holiday_row.get('reset',DEFAULT_RESET)):raise ValueError()
+                for group in ('holiday','desert'):
+                    if not valid_reset(self.data.get(group,{}).get('reset',DEFAULT_RESET)):raise ValueError()
                 # Legacy rows used the calendar date. Map a pre-09:00 save to
                 # the previous raid day when the file timestamp corroborates it.
                 if holiday_row and 'reset' not in holiday_row:
@@ -45,7 +51,7 @@ class Victories:
 
     @property
     def reset(self):
-        return self.data.get('holiday',{}).get('reset',DEFAULT_RESET)
+        return self.data.get(self.group,{}).get('reset',DEFAULT_RESET)
 
     @staticmethod
     def _day(now,reset):
@@ -59,9 +65,7 @@ class Victories:
         return today.isoformat(),boundary(today+timedelta(days=1))
 
     def _period(self,now):
-        if self.holiday:return self._day(now,self.reset)[0]
-        # Distinguish both local hours at the autumn clock change.
-        return time.strftime('%Y-%m-%dT%H%z',time.localtime(now))
+        return self._day(now,self.reset)[0]
 
     def _count(self,period):
         row=self.data.get(self.group,{})
@@ -69,34 +73,51 @@ class Victories:
 
     def status(self):
         now=self.clock()
-        if self.holiday:
-            period,end=self._day(now,self.reset)
-            return self._count(period),end-now,'%02d:%02d'%divmod(self.reset,60)
-        dt=time.localtime(now)
-        remaining=3600-dt.tm_min*60-dt.tm_sec-(now-int(now))
-        return self._count(self._period(now)),remaining,time.strftime('%H:%M',time.localtime(now+remaining))
+        period,end=self._day(now,self.reset)
+        return self._count(period),end-now,'%02d:%02d'%divmod(self.reset,60)
 
     def snapshot(self):
-        if not self.holiday:raise ValueError('Holiday only')
         now=self.clock()
         period,end=self._day(now,self.reset)
-        return dict(period=period,remaining=max(0,self.limit-self._count(period)),
+        return dict(period=period,limit=self.limit,remaining=max(0,self.limit-self._count(period)),
                     reset=self.reset,refresh=int((end-now)*1000)+100)
 
+    @property
+    def regular_done(self):
+        """Seven-room maps share one daily small-chest budget."""
+        return self.group == 'desert' and self.status()[0] >= self.limit
+
+    def observe_remaining(self, remaining, *, result=False):
+        """A game reading can use up allowance, never re-open a completed day."""
+        if type(remaining) is not int or not 0 <= remaining <= self.limit:
+            return
+        snap=self.snapshot()
+        if self.group=='desert':
+            # An old panel can stay open across the daily reset.
+            if (result and self.pending and
+                    self.data[self.group]['period']!=snap['period']):
+                return
+            if remaining>=snap['remaining']:
+                return
+        if remaining!=snap['remaining']:
+            self.set_remaining(remaining,snap['reset'],snap['period'])
+
     def set_remaining(self,remaining,reset,expected):
-        if (not self.holiday or type(remaining) is not int or not 0<=remaining<=self.limit
-                or not valid_reset(reset)):raise ValueError('Invalid Holiday counter')
+        if (type(remaining) is not int or not 0<=remaining<=self.limit
+                or not valid_reset(reset)):raise ValueError('Invalid daily counter')
         now=self.clock()
-        if expected!=self._period(now):raise ValueError('Holiday day changed')
+        if expected!=self._period(now):raise ValueError('Raid day changed')
         period=self._day(now,reset)[0]
         # A visible result already counted before the correction stays counted.
         self._save(dict(period=period,count=self.limit-remaining,pending=self.pending,reset=reset))
 
     def label(self):
-        return '%d/%d wins %s'%(self.status()[0],self.limit,'today' if self.holiday else 'this hour')
+        count=self.status()[0]
+        if self.group=='desert':count=min(count,self.limit)
+        return '%d/%d wins %s'%(count,self.limit,'today')
 
     def _save(self,entry):
-        if self.holiday:entry.setdefault('reset',self.reset)
+        entry.setdefault('reset',self.reset)
         updated={**self.data,self.group:entry}
         if self.path:
             self.path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
@@ -118,7 +139,11 @@ class Victories:
     def win(self):
         if self.pending:return False
         period=self._period(self.clock())
-        self._save(dict(period=period,count=self._count(period)+1,pending=True))
+        count=self._count(period)
+        # Keep any historical overrun from an older app intact.
+        if self.group!='desert' or count<self.limit:
+            count+=1
+        self._save(dict(period=period,count=count,pending=True))
         return True
 
     def new_raid(self):
@@ -132,28 +157,32 @@ class Victories:
 
 def holiday_command(host,msg,path):
     """Both desktop hosts serialize edits with playback and recording starts."""
+    theme=msg.get('theme','holiday')
+    if theme!='holiday' and theme not in SEVEN_ROOM_MAPS:
+        host.send(kind='holidayCounter',theme=theme,error='counter')
+        return
     save=msg.get('action')=='save'
     try:
         if save and host.busy():
-            host.send(kind='holidayCounter',error='busy')
+            host.send(kind='holidayCounter',theme=theme,error='busy')
             return
-        counter=Victories(path=path,holiday=True)
+        counter=Victories(path=path,holiday=True,theme=theme)
         if save:
             current=counter.snapshot()
             revision=[current[k] for k in ('period','remaining','reset')]
             if msg.get('previous')!=revision:
-                host.send(kind='holidayCounter',error='stale',value=current)
+                host.send(kind='holidayCounter',theme=theme,error='stale',value=current)
                 return
             counter.set_remaining(msg.get('remaining'),msg.get('reset'),current['period'])
-        host.send(kind='holidayCounter',value=counter.snapshot(),saved=save)
+        host.send(kind='holidayCounter',theme=theme,value=counter.snapshot(),saved=save)
     except (OSError,ValueError):
         diag.fault('holiday.counter')
-        host.send(kind='holidayCounter',error='counter')
+        host.send(kind='holidayCounter',theme=theme,error='counter')
 
 
 class DailyChest:
     """One local attempt per raid type and 09:00 game day."""
-    THEMES=('curse','marine','holiday')
+    THEMES=('holiday',*SEVEN_ROOM_MAPS)
 
     def __init__(self,path,theme,clock=time.time):
         if theme not in self.THEMES:raise ValueError('Unsupported free chest')

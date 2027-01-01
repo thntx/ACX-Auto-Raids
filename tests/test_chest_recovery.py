@@ -34,6 +34,22 @@ class Prompt(unittest.TestCase):
         self.assertIsNone(marker(('E Open Chest',30,(570,390))))
 
 
+    def test_results_sidebar_only_allows_walking_and_rejects_key_prompts(self):
+        image=Image.new('RGB',(800,600))
+        side=[('Mounts Results',89,(90,150)),('Items',94,(48,90))]
+        with patch('buffs.read_words',side_effect=[[],side]):
+            self.assertEqual(labels.normal_chest_prompt(image,search=True),('Search',0,0))
+        for text in ['E Open Key Chest','1 Raid Key','Reward','Opening','E Open Chest 1']:
+            with patch('buffs.read_words',return_value=[(text,92,(90,90)),*side]):
+                self.assertIsNone(labels.normal_chest_prompt(image,search=True))
+        with patch('buffs.read_words',side_effect=[[],[('Forfeit',88,(80,120))]]):
+            self.assertEqual(labels.normal_chest_prompt(image,search=True),('Unclear',0,0))
+
+
+class Frame(str):
+    size=(800,600)
+
+
 class ChestTests(unittest.TestCase):
     def setUp(self):
         self.now=0.
@@ -45,7 +61,7 @@ class ChestTests(unittest.TestCase):
         self.p=p=SimpleNamespace(loop=True,count=3,delay=0,pause_count=0,held=[],rect=['client',0,0,800,600],
             stop=threading.Event(),paused=threading.Event(),skip_zone=threading.Event(),
             show=Mock(),button=self.press,checkpoint=Mock(),wait_until=lambda end:self.wait(end-self.now),
-            screen=SimpleNamespace(frame=lambda _:self.state(),check_focus=Mock()))
+            screen=SimpleNamespace(frame=lambda _:Frame(self.state()),check_focus=Mock()))
         p.stop.wait=self.wait
         self.r=r=RaidRecovery(p,True)
         r.configure(1,4,False)
@@ -58,7 +74,8 @@ class ChestTests(unittest.TestCase):
         r.try_key_chest=Mock()
         patcher=patch.multiple(recovery,raid_tiers=lambda im:set(),time=SimpleNamespace(monotonic=lambda:self.now),
             read_hud=lambda im,**kw:(1,1,0) if im!='unknown' else None,
-            normal_chest_prompt=lambda im:((800,600),550 if im=='different' else 400,320)
+            normal_chest_prompt=lambda im,search=False:('Search',0,0) if search and im=='field'
+                else ('Closed',550 if im=='different' else 400,320)
                 if im in ('closed','different','banner','result','reward','menu') else None,
             reward_prompt=lambda im:im=='reward',banner_hint=lambda im:im=='banner',
             team_tab=lambda im:False,team_panel=lambda im:im=='menu',inventory_panel=lambda im:False,
@@ -89,14 +106,44 @@ class ChestTests(unittest.TestCase):
         self.assertTrue(self.r.loot_result(True))
         self.assertFalse(self.p.held)
 
-    def test_same_chest_allows_two_stationary_e_retries(self):
+    def test_full_legs_increase_until_reward_without_spending_keys(self):
         self.r.key_chest=True
+        self.state=lambda:'closed' if len(self.holds)<10 else 'reward'
         self.open()
-        self.assertEqual(self.holds,[(18,.1),(18,.1)])
+        self.assertEqual(self.holds,[(17,1),(18,.1),(31,2),(18,.1),(17,3),(18,.1),
+                                    (31,4),(18,.1),(17,5),(18,.1)])
         self.assertGreaterEqual(self.controls[0][1],5)
-        self.assertGreaterEqual(self.controls[1][1]-self.controls[0][1],5)
         self.r.try_key_chest.assert_not_called()
         self.r.clear_reward.assert_called_once()
+
+    def test_out_of_range_walks_both_directions_then_releases_before_e(self):
+        self.r.key_chest=True
+        self.state=lambda:'field' if len(self.holds)<5 else 'closed' if len(self.holds)==5 else 'reward'
+        self.open()
+        self.assertEqual(self.holds,[(17,1),(18,.1),(31,2),(18,.1),(17,3),(18,.1)])
+        self.r.try_key_chest.assert_not_called()
+        self.r.clear_reward.assert_called_once()
+
+    def test_search_does_not_start_a_partial_leg(self):
+        with patch.object(recovery,'CHEST_SEARCH_S',12):
+            self.open()
+        self.assertEqual(self.holds,[(17,1),(18,.1),(31,2),(18,.1)])
+
+    def test_movement_does_not_authorise_blind_interaction(self):
+        for state in ('key','unknown','menu','opening','banner','reward','result'):
+            with self.subTest(state=state):
+                self.now=0
+                self.holds.clear()
+                self.r.begin_loot()
+                self.state=lambda:'field' if not self.holds else state if self.now<8 else 'reward'
+                self.open()
+                self.assertEqual(self.holds,[(17,1)])
+
+    def test_search_releases_direction_on_pause(self):
+        self.state=lambda:'reward' if self.holds else 'field'
+        self.on_tick=lambda:self.p.paused.set() if self.p.held else self.p.paused.clear()
+        self.open()
+        self.assertEqual(self.holds,[(17,.04)])
 
     def test_delayed_reward_alone_does_not_authorise_movement(self):
         self.state=lambda:'unknown' if self.now<40 else 'reward'
@@ -118,9 +165,9 @@ class ChestTests(unittest.TestCase):
                 self.assertFalse(self.controls)
 
     def test_reward_after_first_retry_stops_retries(self):
-        self.state=lambda:'reward' if self.holds else 'closed'
+        self.state=lambda:'reward' if len(self.holds)>=2 else 'closed'
         self.open()
-        self.assertEqual(self.holds,[(18,.1)])
+        self.assertEqual(self.holds,[(17,1),(18,.1)])
 
     def test_stop_pause_skip_move_or_focus_loss_releases_key(self):
         for action in ('stop','paused','skip_zone','window','focus'):
@@ -143,7 +190,7 @@ class ChestTests(unittest.TestCase):
                 if action in ('focus','stop'):
                     with self.assertRaises(Stop):self.open()
                 else:self.open()
-                self.assertEqual(self.holds,[(18,.04)])
+                self.assertEqual(self.holds,[(17,.04)])
                 self.assertFalse(p.held)
 
     def test_result_before_or_after_equipping_vetoes_e(self):
@@ -155,6 +202,19 @@ class ChestTests(unittest.TestCase):
                 self.assertTrue(self.r.restore_pending)
                 self.assertIsNone(self.r.chest_anchor)
                 self.assertFalse(self.controls)
+
+    def test_confirmed_reward_skips_opening_even_if_overlay_fades(self):
+        p=self.p
+        p.raid=self.r
+        p.last_movement=17
+        self.r.slot=self.r.raid_slot
+        self.r.restore_combat=Mock()
+        self.r.prepare_chest=Mock(side_effect=AssertionError('would replay E'))
+        with patch.object(playback,'time',SimpleNamespace(monotonic=lambda:self.now)):
+            self.assertTrue(playback.Playback.chest_step(p,opening=True,claimed=True))
+        self.r.restore_combat.assert_called_once()
+        self.assertTrue(self.r.restore_pending)
+        self.assertFalse(self.controls)
 
     def test_reject_legacy_chest_movement_before_sending_input(self):
         empty=dict(events=[],duration=0,cards=False)
@@ -204,7 +264,7 @@ class ChestTests(unittest.TestCase):
         self.marine_run('chest')
         self.assertEqual(self.holds,[(18,.105)])
 
-    def test_real_route_boundary_retries_in_place_and_restores_raid(self):
+    def test_real_route_boundary_searches_then_restores_raid(self):
         empty=dict(events=[],duration=0,cards=False)
         boss=dict(empty,events=[[0,'KP',17],[100000,'KR',17]],duration=100000,bossClear=True)
         chest=dict(empty,events=[[0,'KP',18],[104915,'KR',18]],duration=104915)
@@ -220,11 +280,11 @@ class ChestTests(unittest.TestCase):
         p.finish_boss=Mock()
         p.raid=self.r
         self.r.player=p
-        self.state=lambda:'result' if len(self.holds)>=3 else 'closed'
+        self.state=lambda:'result' if len(self.holds)>=4 else 'closed'
         p.pending_stage='boss'
         with patch.object(playback,'time',SimpleNamespace(monotonic=lambda:self.now)):
             p.play_runs()
-        self.assertEqual(self.holds,[(17,.1),(18,.105),(18,.1)])
+        self.assertEqual(self.holds,[(17,.1),(18,.105),(17,1),(18,.1)])
         self.assertEqual(self.slot,1)
         self.assertEqual(self.r.victories.status()[0],1)
 
@@ -254,6 +314,6 @@ class ChestTests(unittest.TestCase):
                         p.run()
                     p.button.assert_not_called()
                     p.play.assert_not_called()
-                    if confirmed:p.raid.equip.assert_called_once_with(1)
+                    if confirmed:p.raid.equip.assert_called_once_with('Main DPS')
                     else:p.raid.equip.assert_not_called()
                     self.assertEqual(p.raid.victories.status()[0],int(confirmed or initial=='unknown'))

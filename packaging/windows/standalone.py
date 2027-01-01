@@ -45,17 +45,17 @@ def self_test():
                             const recorded = holiday && holiday.parts.length === 5 &&
                                 holiday.parts.slice(0, 3).every(s => s.moves.length > 0) &&
                                 !!document.querySelector('[data-act="select:holiday"]');
-                            const marine = typeof db === 'object' && db?.projects?.find(q => q.theme === 'marine');
-                            const shared = marine && marine.parts.length === 6 &&
-                                marine.parts[0].waitRules?.length === 4 && marine.parts[3].moves.length > 0 &&
-                                !!document.querySelector('[data-act="select:marine"]');
-                            return ready && heading && recorded && shared ? heading.textContent.trim() : '';
+                            const desert = typeof db === 'object' && db?.projects?.find(q => q.theme === 'desert');
+                            const blank = desert && desert.parts.length === 5 &&
+                                desert.parts.every(s => !s.moves.length) &&
+                                !!document.querySelector('[data-act="select:desert"]');
+                            return ready && heading && recorded && blank ? heading.textContent.trim() : '';
                         })()""")
-                        if response == 'Curse':
+                        if response == 'Holiday':
                             result.append('ok')
                             break
                 time.sleep(.25)
-            if not result:raise RuntimeError('Could not load the Curse, Holiday and Marine routes.')
+            if not result:raise RuntimeError('Could not load the Holiday and Desert templates.')
         except Exception:
             result.append(traceback.format_exc())
         finally:
@@ -65,7 +65,7 @@ def self_test():
     win_host.main()
     worker.join(4)
     if result != ['ok']:raise RuntimeError(str(result))
-    return dict(status='ok',version=updates.VERSION,project='Curse',ocr=True,ui=True)
+    return dict(status='ok',version=updates.VERSION,project='Holiday',ocr=True,ui=True)
 
 
 def main():

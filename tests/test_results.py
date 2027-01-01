@@ -63,6 +63,26 @@ def teams_menu(slots=None,*,title=True,cross=True,numbers=5):
 
 
 class Results(unittest.TestCase):
+    def test_dismiss_reward_on_colourful_background_requires_prompt(self):
+        for w,h in ((1292,678),(800,637),(2401,1341)):
+            im=Image.new('RGB',(w,h),'#173aff')
+            with patch.multiple(labels,team_panel=lambda _:None,team_tab=lambda _:None,
+                    timeout_choice=lambda _:None,confirm_retry=lambda _:None,
+                    result_choice=lambda *_:None,title_height=lambda _:0), \
+                    patch('inventory.panel',return_value=None), \
+                    patch('zones.read_hud',return_value=(1,1,0)):
+                with patch.object(labels,'reward_prompt',return_value=False):
+                    self.assertIsNone(labels.reward_space(im))
+                with patch.object(labels,'reward_prompt',return_value=True):
+                    self.assertEqual(labels.reward_space(im),('Reward',round(.31*w),round(.53*h)))
+                    for name in ('team_panel','team_tab','confirm_retry','timeout_choice'):
+                        with patch.object(labels,name,return_value=True):
+                            self.assertIsNone(labels.reward_space(im))
+                    with patch('inventory.panel',return_value=True):
+                        self.assertIsNone(labels.reward_space(im))
+                    with patch('zones.read_hud',return_value=(1,1,2)):
+                        self.assertIsNone(labels.reward_space(im))
+
     def test_hovered_timeout_button_keeps_its_centre(self):
         # Only the button scales. The heading and panel do not move.
         def loss(zoom,heading=True,button=True):
@@ -84,6 +104,29 @@ class Results(unittest.TestCase):
                 self.assertIsNone(labels.retry_button(im,'completed'))
         self.assertIsNone(labels.timeout_choice(loss(1.10,heading=False)))
         self.assertIsNone(labels.timeout_choice(loss(1.10,button=False)))
+
+    def test_unfamiliar_defeat_needs_red_panel_and_both_labels(self):
+        # Use the measured Fire Clan control positions, with a different
+        # title. Stub only the Return OCR. Retry is read from pixels.
+        def loss(colour='#ef1032',heading=True,retry=True,bar=True):
+            im=Image.new('RGB',(1853,1048),'#101933')
+            d=ImageDraw.Draw(im)
+            d.rectangle((224,111,817,197),fill=colour)
+            if heading:d.rectangle((350,138,507,154),fill='white')
+            if bar:d.rectangle((333,806,916,856),fill='#ed1436')
+            d.rectangle((944,806,1527,856),fill='#ffc200')
+            if retry:word(im,'retry',1204,831,30)
+            return im
+        original=labels.matches
+        def read(frame,box,names,*args,**kwargs):
+            if names=={'return'}:return 'return' if box[0]<602<box[2] else None
+            return original(frame,box,names,*args,**kwargs)
+        with patch.object(labels,'matches',read):
+            self.assertEqual(labels.timeout_choice(loss()),('Retry',1236,832))
+            for variant in (loss('#13da29'),loss(heading=False),loss(retry=False),loss(bar=False),panel()):
+                self.assertIsNone(labels.timeout_choice(variant))
+        self.assertIsNone(labels.timeout_choice(loss()))
+        self.assertIsNone(labels.defeat_panel(panel()))
 
     def test_retry_is_separate_from_lime_even_on_a_wide_client(self):
         for lime in [(175,254,32),(220,230,30)]:
@@ -166,6 +209,26 @@ class Results(unittest.TestCase):
             self.assertIsNone(labels.timeout_choice(image))
             self.assertIsNone(labels.dismiss_results(image,'completed'))
             self.resume(image)
+
+    def test_red_scenery_touching_return_does_not_hide_retry(self):
+        for red in ('#a12837','#ea1234'):
+            im=panel()
+            # A continuous red strip spills into the background. The old
+            # row scan joined it to Return and discarded the whole panel.
+            ImageDraw.Draw(im).rectangle((63,600,288,860),fill=red)
+            self.assertFalse(labels.bars(im,'red',(.035,.52,.45,.98),.06,.31))
+            for w in (1720,945):
+                frame=im.resize((w,round(910*w/1720)))
+                hit=labels.retry_button(frame,'completed')
+                self.assertIsNotNone(hit,(w,red))
+                self.assertAlmostEqual(hit[1],756*w/1720,delta=2)
+                self.assertAlmostEqual(hit[2],734*w/1720,delta=2)
+                self.assertIsNone(labels.timeout_choice(frame))
+            for box in ((745,712,820,754),(220,52,608,122),(289,710,583,757),
+                        (930,710,1400,757)):
+                blocked=im.copy()
+                ImageDraw.Draw(blocked).rectangle(box,fill='#142031')
+                self.assertIsNone(labels.retry_button(blocked,'completed'),(red,box))
 
     def test_only_middle_button(self):
         image=panel()

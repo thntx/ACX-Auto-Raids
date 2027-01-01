@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mU5IbY889dPJMz+uv4T2U+ja6xBF9ogZJu/BJ2vBHRY='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-akFdWLiZ2jYUk94l/E+bpNvY6iiUpp4N4S4eoi81WmU='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>ACX Auto Raids</title><style>:root{--ink:#1d2338;--sub:#677087;--rule:#e4e6f0;--accent:#5d4ce3;--soft:#efedff;--base:#f6f7fb;--bg:white}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:14px/1.45 "Ubuntu Sans","Noto Sans",system-ui,sans-serif;background:var(--base);display:flex;min-height:100vh;--rail:216px}
@@ -185,6 +185,7 @@ input,select{accent-color:var(--accent)}.field input,.field select{width:100%}
 @media(max-width:820px){.actLabel .mergeBtn{padding:0 5px}.actLabel .mergeBtn svg{display:none}.actLabel:has(.mergeBtn){gap:4px}}
 .edrow [data-act^="split:"]:hover{color:var(--accent);background:#eeecff}
 @media(max-width:820px){.edrow{grid-template-columns:24px minmax(100px,1.3fr) minmax(82px,1fr) 68px 92px}.edrow .bar,.edrow.head span:nth-child(4){display:none}}
+.badge.desert{color:#995119;background:#ffecd2}
 .badge.holiday{color:#3174b7;background:#e0f3ff}.badge.ninja{color:#8151c4;background:#f2e7ff}.badge.marine{color:#087b82;background:#d6f5f4}.badge.ants{color:#407526;background:#e2f5d6}
 .lootOptions,.keyGroup,.teamBtn,.keyOption{display:flex;align-items:center}
 .lootOptions{flex-wrap:wrap;justify-content:space-between;gap:6px 12px;margin:12px 0 0;background:#fff;border:1px solid var(--rule);border-radius:13px;padding:5px 12px 5px 6px}
@@ -192,7 +193,7 @@ input,select{accent-color:var(--accent)}.field input,.field select{width:100%}
 .lootOptions button:hover{background:#f3f2fd}
 .lootOptions .holidayCount{font-variant-numeric:tabular-nums;gap:6px}
 .holidayCount b{color:var(--accent);font-size:14px}.holidayCount small{font-size:12px}
-.lootOptions .teamBtn{font-size:11px;letter-spacing:.04em;color:var(--sub)}
+.lootOptions .teamBtn{gap:6px;white-space:nowrap;padding:0 6px;font-size:11px;letter-spacing:.04em;color:var(--sub)}
 .teamBtn b{font-size:14px;color:var(--ink);padding-left:2px}.teamBtn>svg:first-child{color:var(--accent)}
 .keyGroup{flex-wrap:wrap}#dailyNote{flex-basis:100%;padding:0 6px 5px;text-align:right;font-size:12px;color:var(--sub)}.keyPrice{font-size:12px;color:var(--sub);padding-left:3px}
 .lever{display:block;position:relative;width:30px;height:17px;border-radius:20px;background:#a0a6ba}
@@ -255,6 +256,10 @@ html[data-theme=dark] .keycap.c{color:#ffc585;background:#432e1f;border-color:#8
 html[data-theme=dark] .keycap.m{color:#73deeb;background:#13383f;border-color:#235966}
 html[data-theme=dark] .badge.curse{color:#ff9e7b;background:#4b2b29}
 html[data-theme=dark] .badge.marine{color:#8ce4dd;background:#12484f}
+html[data-theme=dark] .badge.ninja{color:#d0adff;background:#382354}
+html[data-theme=dark] .badge.ants{color:#b4e892;background:#254327}
+.project b{white-space:normal;text-align:left;line-height:1.2;overflow-wrap:anywhere}
+html[data-theme=dark] .badge.desert{color:#ffcf81;background:#56371d}
 html[data-theme=dark] .badge.holiday{color:#8ed2ff;background:#183c5b}
 html[data-theme=dark] #toast{background:#353f61}
 html[data-theme=dark] dialog::backdrop{background:#050814a6}
@@ -268,14 +273,94 @@ html[data-theme=dark] .part.chosen{background:#292546;color:#d6ceff}
 html[data-theme=dark] .stageStop.fixedStop .editStop{background:#13332f;border-color:#377569;color:#91e7cf}
 .roomWarning{margin:0 12px 12px}
 @media(max-width:850px){.stageStop .stopKind{display:none}.stageStop .stopLine{margin:0}}
+.missions.resumeQueue{margin-top:-7px;color:var(--ink)}
+.quickMissions{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.quickMissions button{flex:1 1 auto}
+@media(max-width:680px){.missions.resumeQueue{margin-top:5px}}
+#queueList{list-style:none;padding:0 12px;margin:0;border:1px solid var(--rule);border-radius:12px;max-height:34vh;overflow-y:auto}
+#queueList li{padding:7px 0;gap:6px}
+#queueList li+li{border-top:1px solid var(--rule)}
+#queueList strong{font-size:14px;min-width:0;overflow-wrap:anywhere}
+#queueList .keycap{margin-right:5px}
+#queueList .square{flex:none}
+.addTask .field{flex:1;min-width:0}
+.queueSchedule{align-items:center;border-top:1px solid var(--rule);padding-top:12px}
+.towerNames{grid-template-columns:repeat(3,minmax(0,1fr))}
+.teamBtn{max-width:100%}.teamBtn span{overflow:hidden;text-overflow:ellipsis}
+.teamBtn svg{flex-shrink:0}
+@media(max-width:540px){.towerNames,.queueSchedule{grid-template-columns:1fr}#queueList{padding:0 6px}}
+#modal:has(#dailyEditor){width:min(720px,96vw);max-height:95vh}
+#modal:has(#dailyEditor) :is(.dhead,.dfoot){padding:12px 20px;flex-wrap:wrap}
+#modal:has(#dailyEditor) .dbody{padding:16px 21px}
+#dailyEditor [hidden]{display:none}
+#dailyEditor{display:flex;flex-direction:column;gap:12px}
+.qSchedule{display:grid;grid-template-columns:auto 1fr auto auto;gap:14px;align-items:center;background:var(--base);border-radius:12px;padding:12px 15px}
+.qSchedule label,.quickMissions strong{font-weight:620}
+.qSchedule label,.qCard,.qRaid label{cursor:pointer}
+.qSchedule small{display:block;font-size:12px}
+#cycleEnabled{appearance:none;position:relative;width:41px;height:24px;border:0;border-radius:20px;margin:0;background:#838ca3;cursor:pointer}
+#cycleEnabled:checked{background:#6551df}
+#cycleEnabled:before{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;background:white;border-radius:50%;box-shadow:0 1px 3px #0003}
+#cycleEnabled:checked:before{left:20px}
+#cycleTime{font-weight:600;min-width:105px;font-variant-numeric:tabular-nums}
+.qModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border:none;padding:0;margin:0;min-width:0}
+.qModes #qModeTitle{grid-column:1/-1;font-size:15px;font-weight:650;margin-bottom:-3px;padding:0}
+.qCard{padding:12px 14px;position:relative;border:1px solid var(--rule);border-radius:12px;min-width:0}
+.qCard:hover{border-color:var(--accent)}
+.qCard:has(:checked){background:var(--soft);border-color:var(--accent);box-shadow:inset 0 0 0 .5px var(--accent)}
+.qCard:has(:checked) .qCaption{color:var(--accent)}
+.qCard input[type=radio]{appearance:none;position:absolute;right:13px;top:13px;width:16px;height:16px;padding:0;margin:0;border:1px solid var(--sub);border-radius:50%;background:var(--bg);cursor:pointer}
+.qCard input[type=radio]:checked{border:5px solid var(--accent)}
+.qCaption{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:650;padding-right:25px}
+.qCard small{display:block;margin-top:5px;font-size:13px;overflow-wrap:anywhere}
+.qRaid{display:grid;grid-template-columns:minmax(105px,1.3fr) auto minmax(100px,1fr) minmax(165px,1.45fr);gap:14px;align-items:center;min-height:44px}
+.qRaid+.qRaid{border-top:1px solid var(--rule)}
+.qRaid>span{font-weight:550}
+.qRaid label{display:flex;align-items:center;gap:6px;font-size:13px;overflow-wrap:anywhere}
+.qRaid :is(input,select){margin:0}.qRaid select{height:32px;padding:3px 6px}
+.qRaid label:has(input:disabled){color:var(--sub)}
+#dailyEditor[data-mode=auto] .qKey{display:none}
+#autoTierHint,.qFootnote{display:block;font-size:12px}
+#autoTierHint{margin-top:5px}
+#dailyEditor .qHead{gap:4px;margin-bottom:-7px}
+.qHead h3{margin:0}.qHead button{height:30px;font-size:13px;padding:0 7px}
+#dailyEditor #queueList{max-height:28vh}
+#dailyEditor #queueList li{padding:5px 0}
+#dailyEditor #queueList .keycap{background:var(--soft);color:var(--accent);border:0}
+#dailyEditor .quickMissions{border-top:1px solid var(--rule);padding-top:13px}
+#dailyEditor .quickMissions button{height:33px;padding:0 10px;font-size:13px}
+#dailyEditor .quickMissions strong{margin-right:5px;font-size:13px}
+.nextQueueMode{display:flex;align-items:center;gap:10px;justify-content:space-between;border-top:1px solid var(--rule);padding-top:12px}
+@media(max-width:620px){
+ #modal:has(#dailyEditor) :is(.dhead,.dfoot,.dbody){padding:11px 12px}
+ .qSchedule{gap:9px;padding:10px}.qSchedule>.badge{display:none}.qSchedule{grid-template-columns:1fr auto auto}
+ .qRaid{grid-template-columns:1fr 1fr;gap:7px;padding:7px 0}
+ #modal:has(#dailyEditor) .dfoot button{padding:0 8px;font-size:13px}
+ .qCard{padding:10px}.qCaption svg{display:none}
+ .qCard input[type=radio]{right:9px;top:12px}
+}
+#dailyEditor[data-mode=auto] #qRaidSettings:not([hidden]){display:flex;flex-wrap:wrap;column-gap:13px;row-gap:5px}
+#dailyEditor[data-mode=auto] .qRaid{display:flex;flex:1 1 205px;justify-content:space-between;border:0;gap:7px;min-height:36px}
+#dailyEditor[data-mode=auto] .qRaid>span{padding-left:3px}
+#dailyEditor[data-mode=auto] .qRaid[hidden]{display:none}
+#autoTierHint{flex-basis:100%}
+#dailyEditor .qModes{align-content:start}
+#dailyEditor #queueList .keycap{box-shadow:none}
+@media(min-width:621px) and (max-height:840px){
+ #dailyEditor{gap:9px}
+ #dailyEditor .qCard{padding:9px 13px}
+ #dailyEditor .qSchedule{padding:8px 13px}
+ #dailyEditor #queueList li{padding:2px 0}
+ #dailyEditor .quickMissions{padding-top:9px}
+}
 </style><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNjQgNjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJsIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YzY5ZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM1MDQyZGIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNyIgZmlsbD0idXJsKCNsKSIvPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Im05IDQ1IDE4LTMxIDEzIDIyaC05bC00LTctOSAxNnptMjQtMjAgNi0xMCAxOCAzMEgyNWw1LThoMTN6Ii8+PC9zdmc+Cg=="></head>
 <body><aside id="rail"></aside><main><div id="updateBanner" role="status" hidden></div><header id="top"></header><article><section id="hero"></section><div id="parts"></div><section id="editor"></section></article></main>
-<dialog id="modal"></dialog><div role="status" id="toast"></div><input hidden type="file" id="file" accept=".json,.macro"><script>
-const curseProject={"name":"Curse","mode":"standard","theme":"curse","rooms":3,"id":"curse","parts":[{"moves":[[0,"KP",30],[1520893,"KR",30],[1639104,"KP",17],[1970013,"KR",17],[2026383,"KP",30],[2714217,"KR",30],[2814778,"KP",17],[3063532,"KR",17],[3140778,"KP",30],[3861210,"KR",30],[3906545,"KP",17],[4271665,"KR",17],[4334905,"KP",30],[4766475,"KR",30],[4885256,"KP",32],[5652319,"KR",32],[5829634,"KP",17],[8668120,"KR",17],[8859456,"KP",30],[11229652,"KR",30],[11587685,"KP",31],[16256157,"KR",31],[16576147,"KP",30],[18593609,"KR",30],[19025424,"KP",17],[28549183,"KR",17],[28911992,"KP",31],[29562418,"KR",31],[29904539,"KP",30],[31462439,"KR",30],[31586694,"KP",17],[32697067,"KR",17],[32913416,"KP",31],[33239685,"KR",31],[33429351,"KP",32],[33976908,"KR",32],[34086631,"KP",17],[38062468,"KR",17],[38062468,"KP",32],[38562468,"KR",32]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false,"cuts":[23787303],"zonePoints":[23787303,33976908,38562468],"waitRules":[[1,0],[2,0],[3,0]]},{"moves":[],"cards":[],"lead":[],"wait":0,"tail":0,"link":true},{"moves":[],"cards":[],"lead":[],"wait":0,"tail":0,"link":true},{"moves":[[0,"KP",31],[2330270,"KR",31],[2391807,"KP",32],[4392696,"KR",32],[4666251,"KP",30],[5280829,"KR",30],[5620993,"KP",17],[9611898,"KR",17]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[[0,"KP",18],[104915,"KR",18]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[],"cards":[],"lead":[],"wait":0,"tail":0,"link":false}],"loop":true,"autoCards":true,"autoZones":true,"keyChest":false};
-const marineProject={"name":"Marine","mode":"standard","theme":"marine","rooms":4,"id":"marine","parts":[{"moves":[[0,"KP",17],[4000000,"KR",17],[4500005,"KP",31],[5167916,"KR",31],[5642082,"KP",32],[8642082,"KR",32],[8767993,"KP",17],[9994706,"KR",17],[10375215,"KP",31],[10598367,"KR",31],[10873248,"KP",30],[12341173,"KR",30],[12502574,"KP",17],[18502574,"KR",17],[18727182,"KP",31],[20149443,"KR",31],[27093881,"KP",32],[31779714,"KR",32],[33305276,"KP",31],[36305276,"KR",31],[36449163,"KP",32],[37949163,"KR",32],[38337768,"KP",30],[38470072,"KR",30],[38792715,"KP",17],[40768278,"KR",17],[48759368,"KP",17],[53877203,"KR",17]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false,"zonePoints":[12341173,20149443,40768278,53877203],"waitRules":[[1,0],[2,0],[3,0],[4,0]]},{"moves":[],"cards":[],"lead":[],"wait":0,"tail":0,"link":true},{"moves":[],"cards":[],"lead":[],"wait":0,"tail":0,"link":true},{"moves":[[0,"KP",30],[4560108,"KR",30],[4667719,"KP",17],[8926851,"KR",17],[9178383,"KP",31],[11209852,"KR",31],[11306776,"KP",32],[14606776,"KR",32],[15193808,"KP",17],[16293808,"KR",17]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[[0,"KP",18],[104915,"KR",18]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[],"cards":[],"lead":[],"wait":0,"tail":0,"link":false}],"loop":true,"autoCards":true,"autoZones":true,"keyChest":false};
+<dialog id="modal"></dialog><div role="status" id="toast"></div><input hidden type="file" id="file" accept=".json,.macro,.acxmacro"><script>
+const desertProject={"name":"Desert","mode":"holiday","theme":"desert","rooms":3,"id":"desert","parts":[{"moves":[],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[],"cards":[],"lead":[],"wait":0,"tail":0,"link":false}],"loop":true,"autoCards":true,"autoZones":true,"keyChest":false};
 const holidayProject={"name":"Holiday","mode":"holiday","theme":"holiday","rooms":3,"id":"holiday","parts":[{"moves":[[0,"KP",31],[2031000,"KP",30],[4437000,"KR",30],[4453000,"KR",31],[4687000,"KP",17],[5719000,"KP",32],[6734000,"KR",32],[10000000,"KR",17],[10000000,"KP",17],[15343000,"KR",17],[19828000,"KP",32],[20640000,"KP",17],[22062000,"KR",32],[24078000,"KP",30],[25187000,"KR",17],[26125000,"KR",30],[26125000,"KP",17],[31688000,"KR",17],[31688000,"KP",17],[35688000,"KR",17],[41329000,"KP",30],[41704000,"KR",30],[41804000,"KP",17],[43304000,"KR",17]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false,"zonePoints":[10000000,19828000,26125000,31688000,41329000,43304000],"waitRules":[[1,0],[2,5],[2,0],[3,0],[4,6],[4,0]]},{"moves":[[0,"KP",17],[0,"KP",32],[2649949,"KP",57],[2790062,"KR",57],[2893136,"KP",57],[3023159,"KR",57],[3135286,"KP",57],[3246294,"KR",57],[3340553,"KP",57],[3464863,"KR",57],[3577586,"KP",57],[3712397,"KR",57],[4045679,"KP",57],[4165899,"KR",57],[4252630,"KP",57],[4364374,"KR",57],[4460805,"KP",57],[4574790,"KR",57],[4645195,"KP",57],[4773629,"KR",57],[4858459,"KP",57],[4969100,"KR",57],[5050066,"KP",57],[5202994,"KR",57],[5455439,"KP",57],[5554606,"KR",57],[5643107,"KP",57],[5755812,"KR",57],[5849377,"KP",57],[5973687,"KR",57],[6072792,"KP",57],[6162005,"KR",57],[6254676,"KP",57],[6400291,"KR",57],[7469911,"KR",32],[8540132,"KR",17],[8937014,"KP",31],[10521484,"KR",31],[10675692,"KP",30],[11923843,"KP",57],[12050460,"KR",57],[12114922,"KP",57],[12238633,"KR",57],[12324174,"KP",57],[12436892,"KR",57],[12540444,"KP",57],[12629982,"KR",57],[12760080,"KP",57],[12834623,"KR",57],[12942281,"KP",57],[13054430,"KR",57],[13143445,"KP",57],[13257739,"KR",57],[13340729,"KP",57],[13441954,"KR",57],[13523782,"KP",57],[13650022,"KR",57],[14372652,"KP",57],[14446397,"KR",57],[14563056,"KP",57],[14652972,"KR",57],[14752513,"KP",57],[14857755,"KR",57],[14942274,"KR",30],[14942274,"KP",17],[16489197,"KR",17],[16603395,"KP",30],[16975724,"KP",17],[17272587,"KR",30],[17376120,"KR",17],[17476120,"KP",31],[17495642,"KP",32],[18334033,"KR",31],[18369735,"KR",32],[18480037,"KP",30],[18883065,"KP",57],[18990078,"KR",57],[19074657,"KP",57],[19182788,"KR",57],[19550746,"KR",30],[19650746,"KP",17],[20250746,"KR",17],[20250746,"KP",30],[20421899,"KP",57],[20513951,"KR",57],[20602101,"KP",57],[20681902,"KR",57],[20763800,"KP",57],[20841604,"KR",57],[21321455,"KR",30],[22172321,"KP",32],[22972321,"KP",57],[23129694,"KR",57],[23272321,"KP",57],[23401900,"KR",57],[23572321,"KP",57],[23799169,"KR",57],[25281543,"KR",32],[25381543,"KP",17],[25681543,"KR",17],[25934389,"KP",30],[26634389,"KP",57],[26776734,"KR",57],[26934389,"KP",57],[27109885,"KR",57],[27234389,"KP",57],[27369516,"KR",57],[28744889,"KR",30],[28983336,"KP",17],[29332743,"KR",17],[29502023,"KP",32],[30202023,"KP",57],[30385157,"KR",57],[30502023,"KP",57],[30655494,"KR",57],[30802023,"KP",57],[30947620,"KR",57],[32366820,"KR",32],[33040098,"KP",17],[33223944,"KP",57],[33358593,"KR",57],[33540098,"KP",57],[33667549,"KR",57],[33840098,"KP",57],[33935108,"KR",57],[34140098,"KP",57],[34247521,"KR",57],[34440098,"KP",57],[34524254,"KR",57],[34640098,"KR",17],[34740098,"KP",31],[34940098,"KR",31],[35040098,"KP",17],[38440098,"KR",17],[39288226,"KP",30],[42888226,"KR",30],[43055762,"KP",17],[45159172,"KR",17],[45301917,"KP",32],[46567256,"KR",32],[51471902,"KP",17],[55133660,"KR",17],[55466428,"KP",32],[58131122,"KR",32],[63230784,"KP",32],[64562846,"KR",32],[64689620,"KP",32],[65430409,"KR",32],[65725625,"KP",17],[66292400,"KR",17],[66521293,"KP",32],[68290500,"KR",32],[68405146,"KP",17],[69115677,"KR",17],[86028352,"KP",32],[87392487,"KR",32],[87737989,"KP",17],[88962480,"KR",17],[89120139,"KP",32],[93301694,"KR",32],[93662472,"KP",31],[94548978,"KR",31],[108652285,"KP",17],[110595229,"KR",17],[110989172,"KP",32],[113946484,"KR",32],[114291222,"KP",17],[115384673,"KR",17],[115530060,"KP",32],[117735105,"KP",17],[118532208,"KR",17],[119946757,"KP",17],[120211813,"KR",17],[120629145,"KR",32]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false,"cuts":[39788226],"zonePoints":[39788226,59520307,71841777,97620823,120629145],"waitRules":[[5,0],[6,0],[7,0],[8,0],[9,0]]},{"moves":[[0,"KP",17],[1906000,"KR",17],[2171000,"KP",32],[3750000,"KR",32],[3953000,"KP",17],[8750000,"KR",17]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[[0,"KP",18],[104915,"KR",18]],"cards":[],"lead":[],"wait":0,"tail":0,"link":false},{"moves":[],"cards":[],"lead":[],"wait":0,"tail":0,"link":false}],"loop":true,"autoCards":true,"autoZones":true,"keyChest":false};
 ;
 const paths={
+ sun:'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5',
  merge:'M12 3v8m-4-4 4 4 4-4M12 21v-6m-4 4 4-4 4 4M4 13h16',
  log:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4',
  ant:'M12 3a3 3 0 1 1-1 0ZM12 9v4m-3 3a3 4 0 1 0 6 0 3 4 0 1 0-6 0ZM9 11 5 9 4 6m11 5 4-2 1-3M9 14H4l-1 3m12-3h5l1 3M9 17l-3 1-1 4m10-5 3 1 1 4',
@@ -311,9 +396,26 @@ const paths={
  video:'M3 6h12v12H3ZM15 10l6-3v10l-6-3',
  stop:'M5 5h14v14H5Z'
 };
-const themeIcon={ants:'ant',holiday:'snow',ninja:'ninja',curse:'fire',marine:'anchor',custom:'map'};
+const themeIcon={desert:'sun',ants:'ant',holiday:'snow',ninja:'ninja',curse:'fire',marine:'anchor',custom:'map'};
 function icon(k,n=18){return '<svg aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="'+(['play','pause','stop'].includes(k)?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'}
 function scene(key){
+ if(key==='desert')return `<svg class="land" preserveAspectRatio="xMaxYMid slice" viewBox="0 0 980 224" aria-hidden="true">
+ <defs>
+ <linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#563164"/><stop offset=".46" stop-color="#e1755e"/><stop offset=".76" stop-color="#ffc372"/></linearGradient>
+ <linearGradient id="shade"><stop stop-color="#211832"/><stop offset=".42" stop-color="#2d1b3c" stop-opacity=".85"/><stop offset=".8" stop-color="#421d37" stop-opacity="0"/></linearGradient>
+ <path id="cactus" d="M-5 0v-29q-17 0-17-15v-16a4 4 0 0 1 8 0v15q0 7 9 7v-42a5 5 0 0 1 10 0v31q11 0 11-9v-9a4 4 0 0 1 8 0v10q0 16-19 17V0Z"/>
+ </defs>
+ <path fill="url(#dusk)" d="M0 0h980v224H0Z"/>
+ <g fill="#ffe5ae"><circle cx="783" cy="111" r="52"/><circle cx="783" cy="111" r="62" opacity=".14"/>
+ <path d="M600 42l2-6 2 6 6 2-6 2-2 6-2-6-6-2ZM892 46l1-4 1 4 4 1-4 1-1 4-1-4-4-1Z"/>
+ <circle cx="850" cy="25" r="1.7"/><circle cx="693" cy="58" r="1.4"/><circle cx="725" cy="29" r="2"/><circle cx="918" cy="63" r="1.7"/></g>
+ <path fill="#bc5251" d="M400 175l103-42 28-53 40-3 15 42 46 12 13-38 28-3 8 32 96 36 83-36 13-30 27-4 19 29 61-19v126H400Z"/>
+ <path fill="#ffb05e" d="M344 145Q525 212 728 149T980 138v86H344Z"/>
+ <path fill="#d46845" d="M500 198Q673 129 806 157T980 160v64H500Z"/>
+ <path fill="#803747" d="M230 129Q410 82 677 167T980 156v68H230Z"/>
+ <g fill="#3c223c"><path d="M310 224Q491 139 676 197T980 131v93Z"/>
+ <use href="#cactus" transform="translate(908 174) scale(1.12)"/><use href="#cactus" transform="translate(869 191) scale(.47)"/><use href="#cactus" transform="translate(610 185) scale(.74)"/></g>
+ <path fill="url(#shade)" d="M0 0h980v224H0Z"/></svg>`;
  const winter=key==='holiday';
  const [top,sky,light,dark,mid,far,snow]=({
  ants:['#163d31','#52997b','#fadb82','#112f24','#295a39','#58965d','#f3e7ae'],
@@ -359,13 +461,70 @@ function scene(key){
 }
 
 ;
-const defaultBuffs = ["Elemental Fury","Overload","Giant Slayer","Showdown","Finisher","Deadeye","Double Dose","No Respite","Quickcast","Unknown","Second Wind","Brace","Grievous Wounds","Triage","Mend","Overtime"];
 
 ;
 'use strict';
 // Source strings are English. The same catalogue order applies to controls and runtime messages.
 const languageColumns={es:0,ca:1,pt:2,fr:3};
 const labelsByLanguage={
+ "Raid mode":["Modo de raid", "Mode de raid", "Modo de raid", "Mode de raid"],
+ "Full":["Completo", "Complet", "Completo", "Complet"],
+ "Use recorded routes, card selection and chests.":["Usa los recorridos grabados, elige cartas y abre cofres.", "Segueix els recorreguts gravats, tria cartes i obre cofres.", "Usa as rotas gravadas, escolhe cartas e abre baús.", "Suit les parcours enregistrés, choisit les cartes et ouvre les coffres."],
+ "Use the game\u2019s Auto Raid with team":["Usa el Auto Raid del juego con el equipo", "Utilitza l’Auto Raid del joc amb l’equip", "Usa o Auto Raid do jogo com a equipe", "Utilise le raid automatique du jeu avec l’équipe"],
+ "If Auto Raid is unavailable, ACX tries lower tiers. Tower stays the same.":["Si Auto Raid no está disponible, ACX prueba niveles inferiores. La Tower no cambia.", "Si Auto Raid no està disponible, ACX prova nivells inferiors. La Tower no canvia.", "Se Auto Raid não estiver disponível, o ACX testa níveis inferiores. A Tower não muda.", "Si le raid automatique est indisponible, ACX essaie les niveaux inférieurs. La Tour reste identique."],
+ "Run order":["Orden de ejecución", "Ordre d’execució", "Ordem de execução", "Ordre d’exécution"],
+ "Next run":["Próxima ejecución", "Pròxima execució", "Próxima execução", "Prochaine exécution"],
+ "Current mode":["Modo actual", "Mode actual", "Modo atual", "Mode actuel"],
+ "Full uses RAID for combat and CHEST for chests. Auto Raid equips CHEST before entry.":["Completo usa RAID para combatir y CHEST para los cofres. Auto Raid equipa CHEST antes de entrar.", "Complet fa servir RAID per al combat i CHEST per als cofres. Auto Raid equipa CHEST abans d’entrar.", "Completo usa RAID para lutar e CHEST para baús. Auto Raid equipa CHEST antes de entrar.", "Le mode complet utilise RAID pour le combat et CHEST pour les coffres. Le mode auto équipe CHEST avant l’entrée."],
+ "A manual raid is already in progress.":["Ya hay una raid manual en curso.", "Ja hi ha una raid manual en curs.", "Já existe uma raid manual em andamento.", "Un raid manuel est déjà en cours."],
+ "Could not confirm the selected Auto Raid tier.":["No se ha podido confirmar el nivel de Auto Raid.", "No s’ha pogut confirmar el nivell d’Auto Raid.", "Não foi possível confirmar o nível de Auto Raid.", "Impossible de confirmer le niveau du raid automatique."],
+ "Finding Blue Planet":["Buscando Blue Planet", "Cercant Blue Planet", "Procurando Blue Planet", "Recherche de Blue Planet"],
+ "Travelling to Blue Planet":["Viajando a Blue Planet", "Viatjant a Blue Planet", "Viajando para Blue Planet", "Voyage vers Blue Planet"],
+
+ "Right side":["Derecha","Dreta","Direita","Droite"],
+ "Finding the last world":["Buscando el último mundo","Buscant l’últim món","Procurando o último mundo","Recherche du dernier monde"],
+ "Travelling to the last world":["Viajando al último mundo","Viatjant a l’últim món","Viajando ao último mundo","Voyage vers le dernier monde"],
+ "Waiting for room 1":["Esperando la sala 1","Esperant la sala 1","Aguardando a sala 1","En attente de la salle 1"],
+ "Check Raid Key":["Comprobar Raid Key","Comprova la Raid Key","Verificar Raid Key","Vérifier la Raid Key"],
+ "Check inventory before using a key. When off, try the second chest directly.":["Comprueba el inventario antes de usar una llave. Si se desactiva, intenta abrir directamente el segundo cofre.","Comprova l’inventari abans d’utilitzar una clau. Si es desactiva, intenta obrir directament el segon cofre.","Verifica o inventário antes de usar uma chave. Se desativado, tenta abrir o segundo baú diretamente.","Vérifie l’inventaire avant d’utiliser une clé. Si désactivé, tente directement d’ouvrir le deuxième coffre."],
+ "Key Chest · approaching second chest without checking inventory…":["Key Chest · acercándose al segundo cofre sin comprobar el inventario…","Key Chest · apropant-se al segon cofre sense comprovar l’inventari…","Key Chest · aproximando-se do segundo baú sem verificar o inventário…","Key Chest · approche du deuxième coffre sans vérifier l’inventaire…"],
+ "Use original route":["Usar la ruta original","Utilitza el recorregut original","Usar a rota original","Utiliser le parcours d’origine"],
+ "Original route":["Ruta original","Recorregut original","Rota original","Parcours d’origine"],
+ "All seven-room raids share this daily limit. Only wins count.":["Todas las raids de siete salas comparten este límite diario. Solo cuentan las victorias.","Totes les raids de set sales comparteixen aquest límit diari. Només compten les victòries.","Todas as raids de sete salas compartilham este limite diário. Só as vitórias contam.","Toutes les incursions de sept salles partagent cette limite quotidienne. Seules les victoires comptent."],
+ "Reset names":["Restablecer nombres","Restableix els noms","Restaurar nomes","Rétablir les noms"],
+ "Rooms":["Salas","Sales","Salas","Salles"],
+ "Save current route as default":["Guardar la ruta actual como predeterminada","Desa el recorregut actual per defecte","Salvar rota atual como padrão","Enregistrer ce parcours par défaut"],
+ "Default saved locally":["Ruta predeterminada guardada en este equipo","Recorregut per defecte desat en aquest ordinador","Rota padrão salva neste computador","Parcours par défaut enregistré sur cet ordinateur"],
+ "Use bundled route":["Usar la ruta incluida","Utilitza el recorregut inclòs","Usar a rota incluída","Utiliser le parcours intégré"],
+ "The default is saved on this computer.":["La ruta predeterminada está guardada en este ordenador.","El recorregut per defecte està desat en aquest ordinador.","A rota padrão está salva neste computador.","Le parcours par défaut est enregistré sur cet ordinateur."],
+ "Using the bundled route.":["Se usa la ruta incluida en la aplicación.","Es fa servir el recorregut inclòs a l’aplicació.","A rota incluída está em uso.","Le parcours intégré est utilisé."],
+ "Copies use the current default on this computer.":["Las copias usan la ruta predeterminada de este ordenador.","Les còpies utilitzen el recorregut per defecte d’aquest ordinador.","As cópias usam a rota padrão deste computador.","Les copies utilisent le parcours par défaut de cet ordinateur."],
+ "Finish each section before saving this route.":["Completa cada tramo antes de guardar esta ruta.","Completa cada tram abans de desar aquest recorregut.","Conclua cada trecho antes de salvar a rota.","Terminez chaque section avant d’enregistrer ce parcours."],
+ "Unsupported or incomplete raid route.":["Ruta de raid incompleta o incompatible.", "Recorregut incomplet o incompatible.", "Rota de raid incompleta ou incompatível.", "Parcours de raid incomplet ou incompatible."],
+ "Only movements and room checkpoints will be copied. ACX handles cards, chests and Retry.":["Solo se copiarán movimientos y esperas de sala. ACX gestiona cartas, cofres y Retry.", "Només es copiaran moviments i esperes de sala. ACX gestiona les cartes, els cofres i Retry.", "Apenas movimentos e pausas de sala serão copiados. ACX gerencia cartas, baús e Retry.", "Seuls les mouvements et les pauses de salle seront copiés. ACX gère les cartes, les coffres et Retry."],
+ "This older map has three stages. Use it only with the matching game layout.":["Este mapa antiguo tiene tres etapas. Úsalo solo si coinciden con las del juego.", "Aquest mapa antic té tres etapes. Fes-lo servir només si coincideixen amb les del joc.", "Este mapa antigo tem três etapas. Use apenas se corresponderem ao jogo.", "Cette ancienne carte compte trois étapes. Utilisez-la uniquement si elles correspondent au jeu."],
+ "Team names":["Nombres de equipo", "Noms dels equips", "Nomes das equipes", "Noms des équipes"],
+ "Enter a team name with letters or numbers.":["Usa letras o números en el nombre del equipo.", "Fes servir lletres o números al nom de l’equip.", "Use letras ou números no nome da equipe.", "Utilisez des lettres ou des chiffres dans le nom."],
+ "Choose three distinct Tower teams.":["Elige tres equipos distintos para la torre.", "Tria tres equips diferents per a la torre.", "Escolha três equipes diferentes para a torre.", "Choisissez trois équipes différentes pour la tour."],
+ "Use the names shown in Teams. Each Tower claim needs a different team.":["Usa los nombres de Teams. Cada recompensa de la torre necesita un equipo distinto.", "Fes servir els noms de Teams. Cada recompensa de la torre requereix un equip diferent.", "Use os nomes de Teams. Cada recompensa da torre precisa de uma equipe diferente.", "Utilisez les noms de Teams. Chaque récompense de la tour exige une équipe différente."],
+ "Resume queue":["Reanudar cola", "Reprèn la cua", "Retomar fila", "Reprendre la file"],
+ "Run separately":["Ejecutar por separado", "Executa per separat", "Executar separadamente", "Lancer séparément"],
+ "Regular raids":["Raids normales", "Raids normals", "Raids normais", "Raids normales"],
+ "Regular raids · daily limit reached.":["Raids normales · límite diario alcanzado.", "Raids normals · límit diari assolit.", "Raids normais · limite diário atingido.", "Raids normales · limite quotidien atteint."],
+ "Estimated left":["Restantes (est.)", "Restants (est.)", "Restantes (est.)", "Restantes (est.)"],
+ "This estimate never stops playback. A grey Retry button with a countdown ends the raid sequence.":["Esta estimación nunca detiene la reproducción. El botón Retry gris con cuenta atrás indica el final de las raids.", "Aquesta estimació no atura la reproducció. El botó Retry gris amb compte enrere indica el final de les raids.", "Esta estimativa não interrompe a reprodução. O botão Retry cinza com contagem regressiva indica o fim das raids.", "Cette estimation n’arrête pas la lecture. Le bouton Retry gris avec un compte à rebours signale la fin des raids."],
+ "Identifying the current mission":["Identificando la misión actual", "Identificant la missió actual", "Identificando a missão atual", "Identification de la mission en cours"],
+ "Queue already completed.":["La cola ya ha terminado.", "La cua ja ha acabat.", "A fila já terminou.", "La file est déjà terminée."],
+ "Resume from the game or the last saved task.":["Continúa desde la partida o la última tarea guardada.", "Continua des de la partida o la darrera tasca desada.", "Continue do jogo ou da última tarefa salva.", "Reprendre depuis le jeu ou la dernière tâche enregistrée."],
+ "Task queue":["Cola de tareas", "Cua de tasques", "Fila de tarefas", "File de tâches"],
+ "Add task":["Añadir tarea", "Afegeix una tasca", "Adicionar tarefa", "Ajouter une tâche"],
+ "Remove task":["Quitar tarea", "Treu la tasca", "Remover tarefa", "Retirer la tâche"],
+ "Clear queue":["Vaciar cola", "Buida la cua", "Esvaziar fila", "Vider la file"],
+ "Queue saved":["Cola guardada", "Cua desada", "Fila salva", "File enregistrée"],
+ "Run this queue daily":["Ejecutar esta cola cada día", "Executa aquesta cua cada dia", "Executar a fila diariamente", "Exécuter la file chaque jour"],
+ "Add a task to the queue.":["Añade una tarea a la cola.", "Afegeix una tasca a la cua.", "Adicione uma tarefa à fila.", "Ajoutez une tâche à la file."],
+ "Middle card":["Carta central", "Carta del mig", "Carta do meio", "Carte du milieu"],
+ "Keeps checkpoints, sections and key timings.":["Conserva las pausas, los tramos y los tiempos de las teclas.", "Conserva les pauses, els trams i els temps de les tecles.", "Mantém as pausas, os trechos e os tempos das teclas.", "Conserve les pauses, les sections et la durée des touches."],
  "Start in the lobby or at the Tower with Roblox in the foreground.":["Empieza en el vestíbulo o en la torre con Roblox en primer plano.", "Comença al vestíbul o a la torre amb Roblox en primer pla.", "Comece no lobby ou na torre com o Roblox em primeiro plano.", "Commencez dans le salon ou à la tour avec Roblox au premier plan."],
  "Tower teams":["Equipos de Tower", "Equips de Tower", "Equipes da Tower", "Équipes de Tower"],
  "All three teams":["Los tres equipos", "Tots tres equips", "As três equipes", "Les trois équipes"],
@@ -414,6 +573,7 @@ const labelsByLanguage={
  "Shift":["Mayús", "Maj", "Shift", "Maj"],
  "Full raid":["Raid completa", "Raid completa", "Raid completa", "Raid complet"],
  "Rooms 1–4":["Salas 1–4", "Sales 1–4", "Salas 1–4", "Salles 1–4"],
+ "Rooms 5–7":["Salas 5–7", "Sales 5–7", "Salas 5–7", "Salles 5–7"],
  "Rooms 5–9":["Salas 5–9", "Sales 5–9", "Salas 5–9", "Salles 5–9"],
  "Stage 1":["Etapa 1", "Etapa 1", "Etapa 1", "Étape 1"],
  "Stage 2":["Etapa 2", "Etapa 2", "Etapa 2", "Étape 2"],
@@ -468,7 +628,7 @@ const labelsByLanguage={
  "Cancel":["Cancelar", "Cancel·la", "Cancelar", "Annuler"],
  "Add raid":["Añadir raid", "Afegeix una raid", "Adicionar raid", "Ajouter un raid"],
  "Template":["Plantilla", "Plantilla", "Modelo", "Modèle"],
- "Curse, Holiday and Marine include editable routes. Adding a copy preserves your existing recordings.":["Curse, Holiday y Marine incluyen recorridos editables. Al añadir una copia se conservan tus grabaciones actuales.", "Curse, Holiday i Marine inclouen recorreguts editables. Afegir una còpia conserva les gravacions actuals.", "Curse, Holiday e Marine incluem percursos editáveis. Adicionar uma cópia preserva suas gravações atuais.", "Curse, Holiday et Marine incluent des parcours modifiables. L’ajout d’une copie préserve vos enregistrements actuels."],
+ "Holiday includes a recorded route. Desert starts empty.":["Holiday incluye un recorrido grabado. Desert empieza vacía.", "Holiday inclou un recorregut gravat. Desert comença buida.", "Holiday inclui um percurso gravado. Desert começa vazia.", "Holiday inclut un parcours enregistré. Desert est vide au départ."],
  "Add copy":["Añadir copia", "Afegeix una còpia", "Adicionar cópia", "Ajouter une copie"],
  "Team":["Equipo", "Equip", "Equipe", "Équipe"],
  "Raid teams":["Equipos de las raids", "Equips de les raids", "Equipes de raid", "Équipes de raid"],
@@ -512,6 +672,7 @@ const labelsByLanguage={
  "Standard raid":["Raid estándar", "Raid estàndard", "Raid padrão", "Raid standard"],
  "Edit project":["Editar proyecto", "Edita el projecte", "Editar projeto", "Modifier le projet"],
  "Single recording":["Una sola toma", "Una sola gravació", "Gravação única", "Enregistrement unique"],
+ "7 rooms":["7 salas", "7 sales", "7 salas", "7 salles"],
  "9 rooms":["9 salas", "9 sales", "9 salas", "9 salles"],
  "3 stages":["3 etapas", "3 etapes", "3 etapas", "3 étapes"],
  "base time":["de base", "de base", "tempo base", "durée de base"],
@@ -639,7 +800,7 @@ const labelsByLanguage={
  "Split and merge steps":["Dividir y fusionar pasos", "Divideix i fusiona passos", "Dividir e unir passos", "Diviser et fusionner des actions"],
  "The scissors split a row into two editable halves. The first keeps the initial delay. If consecutive steps hold the same key, choose Merge on the second to add the durations and remove the gap. This also rejoins split steps. Move any checkpoint between the steps first. Undo restores the previous state.":["Usa las tijeras de la fila para obtener dos mitades editables. La pausa anterior queda en la primera mitad. Si dos pasos seguidos mantienen la misma tecla, pulsa Fusionar en el segundo para sumar sus duraciones y quitar la pausa. También puedes volver a unir las mitades creadas con las tijeras. Un separador entre los pasos impide fusionarlos. Usa Deshacer para recuperar el estado anterior.", "Les tisores creen dues meitats editables. La primera conserva la pausa anterior. Si dos passos seguits mantenen la mateixa tecla, prem Fusiona al segon per sumar les durades i treure la pausa. També pots tornar a unir les meitats d'un pas. Mou primer els separadors que hi hagi entremig. Desfés recupera l'estat anterior.", "A tesoura divide uma linha em duas metades editáveis. A primeira mantém a pausa inicial. Se dois passos mantêm a mesma tecla, use Unir no segundo para somar as durações sem pausa. Isso também reúne partes divididas. Mova antes as esperas entre elas. Desfazer restaura o estado anterior.", "Les ciseaux divisent une ligne en deux moitiés modifiables. La première conserve le délai initial. Si deux actions maintiennent la même touche, choisissez Fusionner sur la seconde pour additionner les durées sans délai. Cela réunit aussi les actions divisées. Déplacez d’abord les points d’attente entre elles. Annuler rétablit l’état précédent."],
  "Raid segments":["Raids por tramos", "Raids per trams", "Trechos da raid", "Segments du raid"],
- "Record Route ×3 once. In Holiday, record rooms 1–4 and 5–9. Every room has a required checkpoint at zero enemies. Move any missing checkpoints from the end of the route. Record the approach in Boss. Chests and retries are automatic.":["En Recorrido ×3 graba una vez. En Holiday graba las salas 1–4 y 5–9. Cada sala tiene un fin de sala obligatorio a cero enemigos. Mueve los separadores que falten desde el final del tramo. Graba el acercamiento al jefe en Jefe. Después se gestionan los cofres y el reintento automáticamente.", "Grava el Recorregut ×3 una vegada. A Holiday grava les sales 1–4 i 5–9. Cada sala té un final obligatori amb zero enemics. Mou els separadors que faltin des del final del tram. Grava l’aproximació al cap a Cap. Els cofres i els reintents són automàtics.", "Grave Percurso ×3 uma vez. Em Holiday, grave as salas 1–4 e 5–9. Cada sala exige uma espera até zerar os inimigos. Mova os pontos que faltavam do final do percurso. Grave a aproximação em Chefe. Baús e novas tentativas são automáticos.", "Enregistrez Parcours ×3 une fois. Dans Holiday, enregistrez les salles 1–4 et 5–9. Chaque salle exige une attente jusqu’à zéro ennemi. Déplacez les points manquants ajoutés à la fin. Enregistrez l’approche dans Boss. Les coffres et les nouvelles tentatives sont automatiques."],
+ "Record each group of rooms separately. Every room has a required checkpoint at zero enemies. Move any missing checkpoints from the end of the route. Record the approach in Boss. Chests and retries are automatic.":["Graba cada grupo de salas por separado. Cada sala tiene un fin de sala obligatorio a cero enemigos. Mueve los separadores que falten desde el final del tramo. Graba el acercamiento al jefe en Jefe. Después se gestionan los cofres y el reintento automáticamente.", "Grava cada grup de sales per separat. Cada sala té un final obligatori amb zero enemics. Mou els separadors que faltin des del final del tram. Grava l’aproximació al cap a Cap. Els cofres i els reintents són automàtics.", "Grave cada grupo de salas separadamente. Cada sala exige uma espera até zerar os inimigos. Mova os pontos que faltavam do final do percurso. Grave a aproximação em Chefe. Baús e novas tentativas são automáticos.", "Enregistrez chaque groupe de salles séparément. Chaque salle exige une attente jusqu’à zéro ennemi. Déplacez les points manquants ajoutés à la fin. Enregistrez l’approche dans Boss. Les coffres et les nouvelles tentatives sont automatiques."],
  "Pacing and checkpoints":["Ritmo y puntos de espera", "Ritme i punts d'espera", "Ritmo e pontos de espera", "Rythme et points d’attente"],
  "Use the flag on an action to add an intermediate wait. Choose a room and enemy limit. Drag checkpoints or edit their position. The last wait in each room always requires zero enemies.":["La bandera de una acción añade una espera intermedia. Elige la sala y el máximo de enemigos. Mueve los separadores arrastrándolos o editando su posición. La última espera de cada sala siempre exige cero enemigos.", "La bandera d’una acció afegeix una espera intermèdia. Tria la sala i el límit d’enemics. Arrossega els separadors o edita’n la posició. L’última espera de cada sala sempre exigeix zero enemics.", "Use a bandeira de uma ação para adicionar uma espera intermediária. Escolha a sala e o limite de inimigos. Arraste os pontos ou edite a posição. A última espera de cada sala exige zero inimigos.", "Utilisez le drapeau d’une action pour ajouter une attente intermédiaire. Choisissez une salle et un seuil d’ennemis. Faites glisser les points ou modifiez leur position. La dernière attente de chaque salle exige zéro ennemi."],
  "Playback":["Reproducción", "Reproducció", "Reprodução", "Lecture"],
@@ -1154,6 +1315,7 @@ const hostMessages={
  "Retry Raid confirmation":["la confirmación de Retry Raid", "la confirmació de Retry Raid", "confirmação de Retry Raid", "confirmation de Retry Raid"],
  "the result and Retry":["el resultado y Retry", "el resultat i Retry", "o resultado e Retry", "le résultat et Retry"],
  "Holiday · 25 wins. Playback stopped. Daily reset at":["Holiday · 25 victorias. Reproducción detenida. Reinicio diario a las","Holiday · 25 victòries. Reproducció aturada. Reinici diari a les","Holiday · 25 vitórias. Reprodução parada. Reinício diário às","Holiday · 25 victoires. Lecture arrêtée. Réinitialisation à"],
+ "Desert · 60 wins. Playback stopped. Daily reset at":["Desert · 60 victorias. Reproducción detenida. Reinicio diario a las","Desert · 60 victòries. Reproducció aturada. Reinici diari a les","Desert · 60 vitórias. Reprodução parada. Reinício diário às","Desert · 60 victoires. Lecture arrêtée. Réinitialisation à"],
  "Could not verify":["No se pudo verificar", "No s'ha pogut verificar", "Não foi possível verificar", "Vérification impossible pour"],
  "the cleared boss room or raid result":["la sala del jefe despejada o el resultado de la raid", "la sala del cap buida o el resultat de la raid", "a sala do chefe sem inimigos ou o resultado da raid", "la salle du boss sans ennemis ou le résultat du raid"],
  "Teams · selecting slot":["Teams · seleccionando la posición", "Teams · seleccionant la posició", "Teams · selecionando a posição", "Teams · sélection de l’emplacement"],
@@ -1320,13 +1482,42 @@ function appearance(){
 }
 darkMedia?.addEventListener?.('change',()=>{if(db)appearance()});
 window.addEventListener('languagechange',()=>{if(db&&!systemLocale)appearance()});
+const teamDefaults={raid:'Main DPS',chest:'LOOT',tower1:'Main DPS',tower2:'Sub DPS',tower3:'Infra DPS'};
+const teamKey=value=>value.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
+function teamNames(source=db?.teamNames){
+ const names={};
+ for(const [role,fallback] of Object.entries(teamDefaults)){
+  const value=source?.[role]??fallback;
+  ok(typeof value==='string'&&value.trim().length<=42&&teamKey(value)&&!/[\u0000-\u001f\u007f]/.test(value),T('Enter a team name with letters or numbers.'));
+  names[role]=value.trim()
+ }
+ ok(new Set([names.tower1,names.tower2,names.tower3].map(teamKey)).size===3,T('Choose three distinct Tower teams.'));
+ return names
+}
+function teamDialog(back=()=>{}){
+ const current=teamNames();
+ const field=(role,label)=>'<label class="field">'+label+'<input autocomplete="off" id="team-'+role+'" maxlength="42" value="'+esc(current[role])+'"></label>';
+ dialog(T('Team names'),'<div class="stack"><div class="teamFields">'+field('raid','RAID')+field('chest','CHEST')+'</div>'+
+  '<div class="note">'+T('Full uses RAID for combat and CHEST for chests. Auto Raid equips CHEST before entry.')+'</div>'+
+  '<strong>Elemental Tower</strong><div class="teamFields towerNames">'+[1,2,3].map(n=>field('tower'+n,T('Team')+' '+n)).join('')+'</div>'+
+  '<small>'+T('Use the names shown in Teams. Each Tower claim needs a different team.')+'</small></div>',
+  btn('defaults',T('Reset names'),'solid','restart')+'<span class="end"></span>'+
+  btn('cancelNames',T('Cancel'))+btn('ok',T('Save'),'primary'),{
+   cancelNames:()=>{close();back()},
+   defaults:()=>{for(const [k,v] of Object.entries(teamDefaults))$('#team-'+k).value=v},
+   ok:()=>{
+    db.teamNames=teamNames(Object.fromEntries(Object.keys(teamDefaults).map(k=>[k,$('#team-'+k).value])));
+    close();draw();save();toast(T('Teams saved for all raids'));back()
+   }
+  },true)
+}
 function appearanceDialog(){
  const picker=(id,title,options)=>'<label class="field">'+title+'<select id="'+id+'">'+
   Object.entries(options).map(([v,n])=>'<option value="'+v+'" '+(db[id]===v?'selected':'')+'>'+n+'</option>').join('')+'</select></label>';
- dialog(T('Language and appearance'),'<div class="stack">'+
+ dialog(T('Settings'),'<div class="stack">'+
   picker('language',T('Language'),{system:T('System default'),en:'English',es:'Español',ca:'Català',pt:'Português',fr:'Français'})+
   picker('appearance',T('Theme'),{system:T('System default'),light:T('Light'),dark:T('Dark')})+
-  '<p>'+T('These settings apply only to this computer.')+'</p></div>',actions(),{ok:()=>{
+  btn('teams',T('Team names'),'solid','settings')+'<p>'+T('These settings apply only to this computer.')+'</p></div>',actions(),{teams:()=>teamDialog(),ok:()=>{
    db.language=$('#language').value;db.appearance=$('#appearance').value;
    close();appearance();save()
   }})
@@ -1340,11 +1531,14 @@ const copy=x=>JSON.parse(JSON.stringify(x));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 const last=a=>a[a.length-1], lengthUs=a=>last(a)?.[0]||0;
 const shift=(a,t)=>a.map(([v,...e])=>[v+t,...e]);
+// A map can have a legacy three-stage recording and a new two-segment one.
+const sevenRoomMaps={desert:'Dead Man’s Run',curse:'Curse City',ninja:'Fire Clan',ants:'Ant Hive',marine:'Marines'};
+const sevenRooms=q=>q.mode==='holiday'&&Object.hasOwn(sevenRoomMaps,q.theme);
 const routeCount=p=>p.single?0:p.mode==='holiday'?2:3;
-const labels=p=>p.single?[p.mode==='macro'?'Macro':T('Full raid')]:[...(p.mode==='holiday'?[T('Rooms 1–4'),T('Rooms 5–9')]:[T('Stage 1'),T('Stage 2'),T('Stage 3')]),T('Boss'),T('Chests'),T('Ending')];
+const labels=p=>p.single?[p.mode==='macro'?'Macro':T('Full raid')]:[...(p.mode==='holiday'?[T('Rooms 1–4'),T(sevenRooms(p)?'Rooms 5–7':'Rooms 5–9')]:[T('Stage 1'),T('Stage 2'),T('Stage 3')]),T('Boss'),T('Chests'),T('Ending')];
 const section=(p,i,k='moves')=>p.parts[p.parts[i].link&&k==='moves'?0:i];
 const clip=(p,i,k='moves')=>section(p,i,k)[k];
-const partsUs=(p,i)=>lengthUs(clip(p,i))+p.parts[i].wait+lengthUs(p.parts[i].cards)+p.parts[i].tail;
+const partsUs=(p,i)=>lengthUs(clip(p,i))+lengthUs(p.parts[i].afterBoss||[])+p.parts[i].wait+lengthUs(p.parts[i].cards)+p.parts[i].tail;
 const total=p=>p.parts.reduce((t,s,i)=>t+partsUs(p,i),0);
 const prefix=(p,i)=>p.parts.slice(0,i).reduce((t,s,j)=>t+partsUs(p,j),0);
 const blank=(name,mode,theme,rooms=3)=>{
@@ -1358,6 +1552,7 @@ function flatten(p,automatic=false){
  p.parts.forEach((s,i)=>{
   const moves=clip(p,i);
   out.push(...shift(moves,t));t+=lengthUs(moves);
+  if(s.afterBoss){out.push(...shift(s.afterBoss,t));t+=lengthUs(s.afterBoss)}
   if(!automatic)out.push(...shift(s.lead,t));t+=s.wait;
   if(!automatic)out.push(...shift(s.cards,t));t+=lengthUs(s.cards)+s.tail;
  });
@@ -1381,21 +1576,27 @@ function validateEvents(a){
 }
 function validate(p){
  ok(p.single===undefined||typeof p.single==='boolean');
- if(Array.isArray(p.buffOrder)&&p.buffOrder.length===defaultBuffs.length-1&&
-    !p.buffOrder.includes('Quickcast')&&p.buffOrder.includes('Unknown')){
-  p.buffOrder.splice(p.buffOrder.indexOf('Unknown'),0,'Quickcast');
+ if(p.routeId!==undefined)ok(typeof p.routeId==='string'&&/^route[a-z0-9]{1,48}$/.test(p.routeId));
+ if(p.importedStages!==undefined){
+  ok(typeof p.importedStages==='boolean');
+  if(p.importedStages&&p.mode==='standard')ok(p.rooms===(p.theme==='marine'?4:3)&&p.parts.every(s=>!s.link))
  }
- if(p.buffOrder!==undefined)ok(Array.isArray(p.buffOrder)&&p.buffOrder.length===defaultBuffs.length&&defaultBuffs.every(n=>p.buffOrder.includes(n)),T('Incomplete priority list.'));
+ // Legacy buffOrder is inert and preserved for exports.
  ok(typeof p.name==='string'&&p.name.trim().length&&p.name.length<=42);
- for(const k of ['loop','autoCards','autoZones','keyChest'])ok(p[k]===undefined||typeof p[k]==='boolean');
+ for(const k of ['loop','autoCards','autoZones','keyChest','checkRaidKey'])ok(p[k]===undefined||typeof p[k]==='boolean');
  ok(p.mode!=='macro'||p.single);
  if(p.stepGap!=null)ok(us(p.stepGap),T('Invalid default delay.'));
  if(p.zoneLimits!==undefined)ok(p.mode==='standard'&&Array.isArray(p.zoneLimits)&&p.zoneLimits.length===2&&p.zoneLimits.every(v=>Number.isInteger(v)&&v>=0&&v<=99),T('Check both zone limits.'));
- ok((p.mode==='standard'&&['curse','marine','ninja','ants'].includes(p.theme))||(p.mode==='holiday'&&p.theme==='holiday')||(p.mode==='macro'&&p.theme==='custom'));
+ ok((p.mode==='standard'&&['curse','marine','ninja','ants'].includes(p.theme))||(p.mode==='holiday'&&(sevenRooms(p)||p.theme==='holiday'))||(p.mode==='macro'&&p.theme==='custom'));
  ok([3,4].includes(p.rooms)&&p.parts.length===labels(p).length&&typeof p.id==='string'&&/^[a-z0-9]{1,60}$/.test(p.id));
  p.parts.forEach((s,i)=>{
   ok(typeof s.link==='boolean'&&(!s.link||p.mode==='standard'&&i>0&&i<3)&&us(s.wait)&&us(s.tail));
   for(let k of ['moves','cards','lead'])validateEvents(s[k]);
+  if(s.afterBoss!==undefined){
+   ok(!p.single&&p.theme==='marine'&&sevenRooms(p)&&i===routeCount(p));
+   const a=validateEvents(s.afterBoss);
+   ok(a.length>0&&a.length<=64&&lengthUs(a)<=5000000&&a.every(e=>['KP','KR'].includes(e[1])&&[17,30,31,32].includes(e[2])))
+  }
   ok(s.lead.every(e=>e[1]==='M')&&lengthUs(s.lead)<=s.wait);
   if(i>=routeCount(p))ok(!s.cards.length&&!s.wait&&!s.lead.length&&s.zonePoints===undefined);
   if(s.sourceRect!=null)ok(validRect(s.sourceRect),T('Invalid reference window.'));
@@ -1407,7 +1608,7 @@ function validate(p){
    const known=new Set(s.zonePoints.map(String));
    for(const [t,pair] of Object.entries(s.pointRules)){
     ok(known.has(t)&&Array.isArray(pair)&&pair.length===2&&pair.every(Number.isInteger)&&
-       (pair[0]===0||(i===0?pair[0]>=1&&pair[0]<=4:pair[0]>=5&&pair[0]<=9))&&pair[1]>=0&&pair[1]<=99,
+       (pair[0]===0||roomNumbers(p,i).includes(pair[0]))&&pair[1]>=0&&pair[1]<=99,
        T('Check the room and enemy limit for this checkpoint.'))
    }
   }
@@ -1516,9 +1717,9 @@ function detachStage(q,i){
 }
 
 // Standard raids repeat one route with its checkpoints three times.
-const sharedRoute=q=>q.mode==='standard'&&!q.single;
+const sharedRoute=q=>q.mode==='standard'&&!q.single&&!q.importedStages;
 const routeEditor=(q,i)=>sharedRoute(q)&&i===0;
-const editorParts=q=>q.single?[0]:sharedRoute(q)?[0,3]:[0,1,2];
+const editorParts=q=>q.single?[0]:sharedRoute(q)?[0,3]:q.mode==='standard'?[0,1,2,3]:[0,1,2];
 const editName=(q,i)=>routeEditor(q,i)?T('Route ×3'):labels(q)[i];
 const blockUs=(q,i)=>routeEditor(q,i)?prefix(q,3):partsUs(q,i);
 
@@ -1579,10 +1780,8 @@ function scheduled(q){
  if(q.single)return q;
  const n=routeCount(q);
  const parts=q.parts.slice(0,n+1).map((_,i)=>schedulePart(q,i).part);
- // Every raid shares Curse's verified E and the visual results flow.
- // Never replay the legacy coordinates from an imported ending.
- const chest=curseProject.parts[routeCount(curseProject)+1];
- parts.push(onePart(copy(chest.moves),0),onePart([],0));
+ // All routes use the same E press and visual ending, independent of recorded actions.
+ parts.push(onePart([[0,'KP',18],[104915,'KR',18]],0),onePart([],0));
  return {...q,parts}
 }
 function gapDialog(){
@@ -1600,7 +1799,7 @@ function pacingButton(){
 }
 // The same action boundary can end several rooms. Keep a rule per marker,
 // including when multiple markers have the exact same timestamp.
-const roomNumbers=(q,i)=>sharedRoute(q)?(q.theme==='marine'?[1,2,3,4]:[1,2,3]):i===0?[1,2,3,4]:[5,6,7,8,9];
+const roomNumbers=(q,i)=>q.mode==='standard'?(q.theme==='marine'?[1,2,3,4]:[1,2,3]):i===0?[1,2,3,4]:sevenRooms(q)?[5,6,7]:[5,6,7,8,9];
 function roomEntries(s){
  return (s.zonePoints||[]).map((t,j)=>({t,room:s.waitRules[j][0],limit:s.waitRules[j][1]}))
 }
@@ -1723,18 +1922,56 @@ function dialog(title,body,foot='',events={},wide=false){
  modal.showModal();
 }
 const actions=(label=T('Save'))=>btn('close',T('Cancel'))+btn('ok',label,'primary');
-const raidTemplates=['curse','holiday','marine'];
-const visibleProject=q=>macro(q)||raidTemplates.includes(q.theme);
-const raidTitle=k=>k[0].toUpperCase()+k.slice(1);
-const builtIn={curse:curseProject,holiday:holidayProject,marine:marineProject};
-function newRaid(k){
- return copy(builtIn[k])
+const builtIn={holiday:holidayProject,desert:desertProject};
+const raidTemplates=Object.keys(builtIn);
+const visibleProject=q=>macro(q)||sevenRooms(q)||raidTemplates.includes(q.theme)||(q.mode==='standard'&&q.importedStages===true);
+const raidTitle=k=>Object.hasOwn(sevenRoomMaps,k)&&k!=='desert'?sevenRoomMaps[k]:k[0].toUpperCase()+k.slice(1);
+// Local route packs are independent of the bundled library and of the user's edits.
+// Both Holiday variants share a counter but have different defaults.
+function sourceRoute(id){
+ if(!id||!/^route[a-z0-9]{1,48}$/.test(id)||!Object.hasOwn(db?.routeSources||{},id))return null;
+ const q=db.routeSources[id];
+ return q?.mode==='holiday'&&q.routeId===id?q:null
+}
+function defaultKey(q){
+ if(q.routeId)return sourceRoute(q.routeId)?.theme===q.theme?q.routeId:null;
+ return raidTemplates.includes(q.theme)?q.theme:null
+}
+function templateOptions(){
+ const options=Object.keys(db?.routeSources||{}).filter(sourceRoute);
+ return options.length?options:raidTemplates
+}
+function newRaid(k,local=db?.localRoutes){
+ const base=copy(sourceRoute(k)||builtIn[k]);
+ if(base.routeId)validate(base);
+ const preset=local?.[k];
+ if(preset){
+  base.parts=copy(preset.parts);
+  if(preset.stepGap!==undefined)base.stepGap=preset.stepGap
+ }
+ return base
+}
+function rememberRoute(q){
+ const key=defaultKey(q);ok(key&&!q.single);
+ const plan=playbackPlan(q);
+ ok(plan.slice(0,routeCount(q)+1).every(s=>s.events.length)&&q.parts.every(s=>misplacedWait(s)<0),
+    T('Finish each section before saving this route.'));
+ const presets=db.localRoutes??={};
+ presets[key]={parts:copy(q.parts),stepGap:q.stepGap}
 }
 function installTemplates(state){
  // Only fresh() and explicit user actions add projects. Tracking identifies
  // the original project even if it is renamed or has independent copies.
  const tracking=state.bundledRoutes??={};
  let changed=false;
+ for(const q of state.projects){
+  if(q.theme!=='desert'||q.single)continue;
+  const second=q.parts[1];
+  if(second.waitRules?.some(([n])=>n>7)){
+   storeRooms(second,roomEntries(second).filter(entry=>entry.room<=7));
+   changed=true
+  }
+ }
  for(const theme of raidTemplates){
   const origin=tracking[theme],base=builtIn[theme];
   const projects=state.projects.filter(q=>q.theme===theme&&!q.single);
@@ -1743,7 +1980,7 @@ function installTemplates(state){
   if(!Object.hasOwn(tracking,theme)){
    q=projects.find(x=>x.id===base.id)||projects.find(x=>x.name===base.name);
    // Older versions shipped empty templates. Never fill a user's blank copy.
-   if(q&&(theme==='holiday'||theme==='marine')&&q.name===base.name&&
+   if(q&&theme==='holiday'&&q.name===base.name&&
       q.parts.length===base.parts.length&&q.parts.every(s=>!s.moves.length&&
        !s.cards.length&&!s.lead.length&&!s.wait&&!s.tail&&!s.zonePoints?.length&&!s.cuts?.length)){
     q.parts=copy(base.parts)
@@ -1762,13 +1999,10 @@ function installTemplates(state){
   }
  }
  state.raidTemplatesV2=true;
- const valid=n=>Number.isInteger(n)&&n>=1&&n<=5;
- if(!valid(state.raidTeam))state.raidTeam=1;
- if(!valid(state.chestTeam))state.chestTeam=4;
  return changed
 }
 function resetRoute(q){
- const base=newRaid(q.theme);
+ const base=newRaid(defaultKey(q));
  q.parts=base.parts;
  q.rooms=base.rooms;
  delete q.zoneLimits;
@@ -1776,43 +2010,43 @@ function resetRoute(q){
  else delete q.stepGap
 }
 function resetRouteDialog(){
- if(p.single||!raidTemplates.includes(p.theme))return;
+ const key=defaultKey(p);if(p.single||!key)return;
+ const personal=!!db.localRoutes?.[key];
  dialog(T('Reset to default'),'<div class="stack"><b>'+esc(p.name)+'</b><p>'+
   T('Replace the route, boss movements, checkpoints and pacing with the current default?')+
   '</p><p class="small">'+T('Your settings and other recordings will stay the same. You can undo this change.')+
-  '</p></div>',actions(T('Reset to default')),{ok:()=>commit(resetRoute,T('Default route restored'))})
+  '</p><div class="note">'+(personal?T('The default is saved on this computer.'):sourceRoute(key)?T('Original route')+' · '+esc(sourceRoute(key).name):T('Using the bundled route.'))+'</div>'+
+  '<div class="row wrap">'+btn('remember',T('Save current route as default'),'solid')+
+  (personal?btn('useBundled',sourceRoute(key)?T('Use original route'):T('Use bundled route'),'solid'):'')+'</div></div>',actions(T('Reset to default')),{
+   ok:()=>commit(resetRoute,T('Default route restored')),
+   remember:()=>{rememberRoute(p);close();save();toast(T('Default saved locally'))},
+   useBundled:()=>{delete db.localRoutes[key];close();save();resetRouteDialog()}
+  })
 }
 function templateDialog(){
- dialog(T('Add raid'),H('<div class="stack"><label class="field">Template<select id="template">')+raidTemplates.map(k=>'<option value="'+k+'" '+(k===p.theme?'selected':'')+'>'+raidTitle(k)+'</option>').join('')+H('</select></label><p>Curse, Holiday and Marine include editable routes. Adding a copy preserves your existing recordings.</p></div>'),actions(T('Add copy')),{ok:()=>add(newRaid($('#template').value))});
-}
-function teamSettings(){
- const field=(id,name,detail)=>'<label class="field"><b>'+name+'</b><select id="'+id+'">'+[1,2,3,4,5].map(n=>'<option value="'+n+'" '+(db[id]===n?'selected':'')+H('>Team ')+n+'</option>').join('')+'</select><small>'+detail+'</small></label>';
- dialog(T('Raid teams'),H('<div class="stack"><p>Positions are numbered from top to bottom in <b>Teams</b>. This applies to every raid.</p><div class="teamFields">')+field('raidTeam','RAID',T('For combat'))+field('chestTeam','CHEST',T('For both chests'))+H('</div><div class="note">Start with RAID equipped. After the boss dies, ACX equips CHEST and switches back to RAID when Retry appears.</div></div>'),actions(T('Save teams')),{
-  ok:()=>{
-   db.raidTeam=Number($('#raidTeam').value);db.chestTeam=Number($('#chestTeam').value);
-   close();draw();save();toast(T('Teams saved for all raids'))
-  }
- })
+ dialog(T('Add raid'),H('<div class="stack"><label class="field">Template<select id="template">')+templateOptions().map(k=>'<option value="'+k+'" '+(k===defaultKey(p)?'selected':'')+'>'+esc(sourceRoute(k)?.name||raidTitle(k))+'</option>').join('')+H('</select></label><p>Copies use the current default on this computer.</p></div>'),actions(T('Add copy')),{ok:()=>add(newRaid($('#template').value))});
 }
 let holidayState=null,holidayTimer;
+const counterText=text=>T(text).replace('Holiday',raidTitle(p.theme));
 const holidayClock=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 function holidayCaption(){
- if(!holidayState)return T('Holiday counter');
- const {remaining,reset}=holidayState;
- return '<b>'+remaining+'/25</b> '+T('Raids remaining')+'<small>· '+holidayClock(reset)+'</small>'+icon('edit',14)
+ if(holidayState?.theme!==p.theme)return counterText('Holiday counter');
+ const {remaining,reset,limit}=holidayState;
+ return (sevenRooms(p)?'<b>'+remaining+'/'+limit+'</b> '+T('Raids remaining'):'<b>≈ '+remaining+'</b> '+T('Estimated left'))+'<small>· '+holidayClock(reset)+'</small>'+icon('edit',14)
 }
 function holidayButton(){
  if(!native||p.mode!=='holiday'||p.single)return '';
- return btn('holidayCounter',holidayCaption(),'holidayCount','',T('Holiday counter'))
+ return btn('holidayCounter',holidayCaption(),'holidayCount','',counterText('Holiday counter'))
 }
 function refreshHoliday(){
  clearTimeout(holidayTimer);
- if(native&&p?.mode==='holiday'&&!p.single)post('holidayCounter',{action:'read'})
+ if(native&&p?.mode==='holiday'&&!p.single)post('holidayCounter',{theme:p.theme,action:'read'})
 }
 function holidayResponse(ev){
+ if(ev.theme!==p?.theme)return;
  const editing=modal.open&&$('#holidayRemaining');
  if(ev.value){
-  holidayState=ev.value;
+  holidayState={...ev.value,theme:ev.theme};
   clearTimeout(holidayTimer);
   const el=$('[data-act="holidayCounter"]');
   if(el){
@@ -1824,31 +2058,31 @@ function holidayResponse(ev){
   if(editing){
    $('[data-act="ok"]').disabled=false;
    $('#err').textContent=ev.error==='busy'?T('Stop playback or recording before editing the counter.'):
-    ev.error==='stale'?T('The counter changed. Reopen it to edit the current value.'):T('Holiday counter unavailable.')
+    ev.error==='stale'?T('The counter changed. Reopen it to edit the current value.'):counterText('Holiday counter unavailable.')
   }else if(!ev.value){
    const el=$('[data-act="holidayCounter"]');
-   if(el)el.textContent=T('Holiday counter unavailable.')
+   if(el)el.textContent=counterText('Holiday counter unavailable.')
   }
  }else if(ev.saved&&editing){close();toast(T('Saved locally'))}
 }
 function holidaySettings(){
- if(!holidayState){refreshHoliday();return}
- const {period,remaining,reset}=holidayState;
- dialog(T('Holiday counter'),'<div class="stack"><div class="teamFields">'+
-  '<label class="field">'+T('Raids remaining')+'<input type="number" id="holidayRemaining" min="0" max="25" step="1" value="'+remaining+'"><small>0–25</small></label>'+
+ if(holidayState?.theme!==p.theme){refreshHoliday();return}
+ const {period,remaining,reset,limit}=holidayState;
+ dialog(counterText('Holiday counter'),'<div class="stack"><div class="teamFields">'+
+  '<label class="field">'+T('Raids remaining')+'<input type="number" id="holidayRemaining" min="0" max="'+limit+'" step="1" value="'+remaining+'"><small>0–'+limit+'</small></label>'+
   '<label class="field">'+T('Daily reset')+'<input type="time" id="holidayReset" value="'+holidayClock(reset)+'"><small>'+T('Local time')+'</small></label>'+
-  '</div><p class="small">'+T('Applies to all Holiday routes on this device. Only wins count.')+'</p></div>',actions(),{ok:()=>{
+  '</div><p class="small">'+(sevenRooms(p)?T('All seven-room raids share this daily limit. Only wins count.'):T('This estimate never stops playback. A grey Retry button with a countdown ends the raid sequence.'))+'</p></div>',actions(),{ok:()=>{
    const n=$('#holidayRemaining').valueAsNumber,time=$('#holidayReset').value;
-   ok(Number.isInteger(n)&&n>=0&&n<=25,T('Enter a whole number from 0 to 25.'));
+   ok(Number.isInteger(n)&&n>=0&&n<=limit,T('Enter a whole number from 0 to 25.').replace('25',limit));
    ok(/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(time),T('Enter a valid reset time.'));
    const [hours,minutes]=time.split(':').map(Number);
    $('[data-act="ok"]').disabled=true;
-   post('holidayCounter',{action:'save',remaining:n,reset:hours*60+minutes,previous:[period,remaining,reset]})
+   post('holidayCounter',{theme:p.theme,action:'save',remaining:n,reset:hours*60+minutes,previous:[period,remaining,reset]})
   }})
 }
 let dailyTimer;
 function hasDailyChest(q){
- return !q.single&&raidTemplates.includes(q.theme)&&q.mode===(q.theme==='holiday'?'holiday':'standard')
+ return !q.single&&q.mode==='holiday'&&(sevenRooms(q)||q.theme==='holiday')
 }
 function dailyButton(){
  if(!hasDailyChest(p))return '';
@@ -1887,11 +2121,14 @@ function toggleDailyChest(){
 function lootOptions(){
  if(macro(p)||p.single)return '';
  const on=p.keyChest===true;
- const team=btn('teams','<span>RAID <b>'+db.raidTeam+'</b></span>'+icon('chev',14)+'<span>CHEST <b>'+db.chestTeam+'</b></span>','teamBtn','settings',T('Set teams for all raids'));
+ const names=teamNames();
+ const team=btn('teams','<span>RAID <b>'+esc(names.raid)+'</b></span>'+icon('chev',14)+'<span>CHEST <b>'+esc(names.chest)+'</b></span>'+icon('edit',14),'teamBtn','',T('Team names'));
  const toggle='<button type="button" class="keyOption" data-act="keyChest" role="switch" aria-checked="'+on+H('" title="For this raid only. Each chest costs one Raid Key."><span class="lever"></span>Key Chest</button>');
+ const check='<button type="button" class="keyOption" data-act="checkRaidKey" role="switch" aria-checked="'+(p.checkRaidKey===true)+'" '+
+  (on?'':'disabled ')+'title="'+esc(T('Check inventory before using a key. When off, try the second chest directly.'))+'"><span class="lever"></span>'+T('Check Raid Key')+'</button>';
  const daily=dailyButton();
  return '<div class="lootOptions">'+team+pacingButton()+holidayButton()+
-  '<div class="row keyGroup">'+daily+toggle+'</div>'+
+  '<div class="row keyGroup">'+daily+toggle+check+'</div>'+
   (daily?'<small id="dailyNote" hidden></small>':'')+'</div>'
 }
 function toggleKeyChest(){
@@ -1903,7 +2140,7 @@ function toggleKeyChest(){
 }
 
 function fresh(){
- const projects=raidTemplates.map(newRaid);
+ const projects=raidTemplates.map(k=>newRaid(k,null));
  return {v:1,current:projects[0].id,projects};
 }
 function save(){
@@ -1953,9 +2190,10 @@ function draw(){
  const switcher='<div class="tabs pageTabs">'+btn('library:raid','<span class="tt">Raids</span>',regular?'':'on','layers','Raids')+btn('library:macro','<span class="tt">Macros</span>',regular?'on':'','key','Macros')+'</div>';
 
  $('#rail').innerHTML='<div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgNjQgNjQiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PGxpbmVhckdyYWRpZW50IGlkPSJsIiB4Mj0iMSIgeTI9IjEiPjxzdG9wIHN0b3AtY29sb3I9IiM3YzY5ZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM1MDQyZGIiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cmVjdCB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHJ4PSIxNyIgZmlsbD0idXJsKCNsKSIvPjxwYXRoIGZpbGw9IiNmZmYiIGQ9Im05IDQ1IDE4LTMxIDEzIDIyaC05bC00LTctOSAxNnptMjQtMjAgNi0xMCAxOCAzMEgyNWw1LThoMTN6Ii8+PC9zdmc+Cg==" alt=""><span class="tt">ACX Auto Raids</span></div>'+switcher+(regular?btn('new','<span class="tt">'+create+'</span>','new primary','plus',create):btn('templates',H('<span class="tt">Add raid</span>'),'new primary','plus',T('Add a copy of a template')))+
- (native&&!regular?btn('missions','<span class="tt">'+T('Daily missions')+'</span>','missions','flag',T('Daily missions')):'')+
+ (native&&!regular?btn('missions','<span class="tt">'+T('Task queue')+'</span>','missions','flag',T('Task queue'))+
+  btn('resumeQueue','<span class="tt">'+T('Resume queue')+'</span>','missions resumeQueue','play',T('Resume queue')):'')+
  '<div class="lab">'+title+'</div><div class="library">'+db.projects.filter(q=>visibleProject(q)&&macro(q)===regular).map(q=>btn('select:'+q.id,'<span class="badge '+q.theme+'">'+icon(regular?'key':themeIcon[q.theme],19)+'</span><b>'+esc(q.name)+'</b>','project '+(q.id===p.id?'selected':''),'',q.name)).join('')+'</div><div class="railfoot">'+
- btn('appearance','<span class="tt">'+T('Settings')+'</span>','','settings',T('Language and appearance'))+(native?btn('updates',H('<span class=tt>Versions</span>'),'','download',T('Versions'))+btn('logs',H('<span class=tt>Logs</span>'),'','log',T('Diagnostic logs'))+btn('hotkeys',H('<span class="tt">Shortcuts</span>'),'','key',T('Shortcuts and playback')):'')+btn('import',H('<span class="tt">Import</span>'),'','upload',T('Import a recording or project'))+btn('help',H('<span class="tt">How to record</span>'),'','help',T('How to record'))+'</div>';
+ btn('appearance','<span class="tt">'+T('Settings')+'</span>','','settings',T('Settings'))+(native?btn('updates',H('<span class=tt>Versions</span>'),'','download',T('Versions'))+btn('logs',H('<span class=tt>Logs</span>'),'','log',T('Diagnostic logs'))+btn('hotkeys',H('<span class="tt">Shortcuts</span>'),'','key',T('Shortcuts and playback')):'')+btn('import',H('<span class="tt">Import</span>'),'','upload',T('Import a recording or project'))+btn('help',H('<span class="tt">How to record</span>'),'','help',T('How to record'))+'</div>';
  refreshUpdate();
  $('#top').innerHTML=icon('folder')+'<span class="quiet">'+title+'</span>'+icon('chev',14)+'<span class="crumb">'+esc(p.name)+'</span><span class="end"></span><span class="save row"><span class="green">'+icon('check',15)+H('</span><span id="saved">Saved locally</span></span><i class="divider"></i>')+sq('undo','undo',hintTitle(T('Undo'),'undo'))+sq('redo','redo',hintTitle(T('Redo'),'redo'))+btn('export',T('Export'),'solid','download');
  $('[data-act="undo"]').disabled=!undo.length;$('[data-act="redo"]').disabled=!redo.length;
@@ -1966,7 +2204,7 @@ function draw(){
   $('#parts').innerHTML=playbackOptions();drawEditor();return;
  }
  const live=scheduled(p);
- $('#hero').innerHTML=scene(p.theme)+'<div class="heroText"><div class="lab">'+icon(themeIcon[p.theme],16)+(p.single?T('Full recording'):p.mode==='holiday'?T('Special raid'):T('Standard raid'))+'</div><div class="row"><h1>'+esc(p.name)+'</h1>'+sq('rename','edit',T('Edit project'))+'</div><div class="heroMeta row"><span>'+icon('map',16)+(p.single?T('Single recording'):(p.mode==='holiday'?T('9 rooms'):T('3 stages'))+'</span><span>'+icon('cards',16)+choices(p)+T(' cards'))+'</span><span>'+icon('clock',16)+clock(total(live))+H(' base time</span></div>')+transportButtons()+'</div>';
+ $('#hero').innerHTML=scene(p.theme)+'<div class="heroText"><div class="lab">'+icon(themeIcon[p.theme],16)+(p.single?T('Full recording'):p.mode==='holiday'?(sevenRooms(p)?sevenRoomMaps[p.theme]:"Holiday Raid · Holiday Village"):T('Standard raid'))+'</div><div class="row"><h1>'+esc(p.name)+'</h1>'+sq('rename','edit',T('Edit project'))+'</div><div class="heroMeta row"><span>'+icon('map',16)+(p.single?T('Single recording'):(p.mode==='holiday'?T(sevenRooms(p)?'7 rooms':'9 rooms'):T('3 stages'))+'</span><span>'+icon('cards',16)+(choices(p)===3?T('Middle card'):T('Left')))+'</span><span>'+icon('clock',16)+clock(total(live))+H(' base time</span></div>')+transportButtons()+'</div>';
  const indices=editorParts(p);
  const blocks=indices.map((i,j)=>{
   const name=editName(p,i),duration=blockUs(live,i);
@@ -2067,7 +2305,7 @@ function updatesDialog(){
   post('updates',{action});
  }
  const interval=H('<label class="field">Automatically check for updates<select id="updateMinutes">')+[5,15,30,60].map(m=>'<option value="'+m+H('">Every ')+m+H(' minutes</option>')).join('')+'</select></label>';
- dialog('ACX Auto Raids',H('<div class="stack"><h3>Version ')+esc(q.version||'1.4.0')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Checking GitHub…'))+'</div>'+interval+H('<p>Signed public releases download and install in the background. You decide when to restart ACX. Recordings and wins are preserved.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
+ dialog('ACX Auto Raids',H('<div class="stack"><h3>Version ')+esc(q.version||'1.7.0')+'</h3><div id="updateMessage" class="note">'+esc(messageText(q.text)||T('Checking GitHub…'))+'</div>'+interval+H('<p>Signed public releases download and install in the background. You decide when to restart ACX. Recordings and wins are preserved.</p></div>'),buttons,{checkRelease:()=>send('check'),installRelease:()=>send('install'),restartApp});
  const picker=$('#updateMinutes');
  picker.value=[5,15,30,60].includes(db.updateMinutes)?db.updateMinutes:15;
  picker.onchange=()=>{db.updateMinutes=Number(picker.value);save();post('updates',{action:'interval',minutes:db.updateMinutes})};
@@ -2077,6 +2315,7 @@ function updatesDialog(){
 function mainAction(a,v){
  switch(a){
   case 'appearance':appearanceDialog();break;
+  case 'teams':teamDialog();break;
   case 'library':libraryPage(v==='macro');break;
   case 'pref':flipPref(v);break;
   case 'pace':gapDialog();break;
@@ -2096,6 +2335,7 @@ function mainAction(a,v){
   case 'hotkeys':keySettings();break;
   case 'restartApp':restartApp();break;
   case 'missions':dailyDialog();break;
+  case 'resumeQueue':launchCycle(true);break;
   case 'play':startPlay();break;
   case 'logs':logsDialog();break;
   case 'select':select(db.projects.find(q=>q.id===v));break;
@@ -2105,10 +2345,10 @@ function mainAction(a,v){
   case 'redo':historyStep(redo,undo);break;
   case 'new':if(macro(p))newMacro();break;
   case 'templates':templateDialog();break;
-  case 'teams':teamSettings();break;
   case 'holidayCounter':holidaySettings();break;
   case 'dailyChest':toggleDailyChest();break;
   case 'keyChest':toggleKeyChest();break;
+  case 'checkRaidKey':if(p.keyChest===true)commit(q=>q.checkRaidKey=!q.checkRaidKey);break;
   case 'resetRoute':resetRouteDialog();break;
   case 'rename':projectDialog(true);break;
   case 'import':if(native)post('import');else $('#file').click();break;
@@ -2128,9 +2368,9 @@ function mainAction(a,v){
 }
 function projectDialog(edit=false){
  const name=edit?p.name:'';
- const theme=edit&&!p.single?'<div class="row wrap">'+btn('rankCards',T('Card priority'),'solid','cards')+(windowsHost?btn('probe',T('Check screen'),'solid','target'):'')+'</div>':'';
+ const theme=edit&&!p.single&&windowsHost?btn('probe',T('Check screen'),'solid','target'):'';
  dialog(edit?(macro(p)?T('Edit macro'):T('Edit project')):T('New raid'),H('<div class="stack"><label class="field">Name<input id="name" maxlength="42" placeholder="Raid name" value="')+esc(name)+'"></label>'+theme+'</div>',(edit?btn('duplicate',T('Duplicate'),'solid','copy')+'<span class="end"></span>':'')+actions(edit?T('Save'):T('Create raid')),{
-  rankCards:editPriority,probe:probeScreen,
+  probe:probeScreen,
   duplicate:()=>{let q=copy(p);q.name=(q.name.slice(0,34)+T(' · copy'));add(q)},
   ok:()=>{
    const n=$('#name').value.trim();ok(n,T('Enter a raid name.'));
@@ -2261,13 +2501,96 @@ function exportDialog(){
   if(native){post('export',{name,text});return}
   const link=document.createElement('a');let url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),4000);
  };
- dialog(T('Export ')+p.name,'<div class="stack">'+option('json','layers',T('Editable project · .json'),T('Keeps checkpoints, buff priorities, segments and fallback clicks.'))+option('macro','download',T('CrossMacro recording · .macro'),''+(p.single?T('Includes all actions and the final delay.'):T('Fixed timing only. Skips enemy checks, cards and transitions.'))+'')+(archive(p)?option('legacy','clock',T('Legacy clicks · .macro'),T('Replays the previous pattern without automatic decisions.')):'')+'</div>','',{
-  legacy:()=>write(serialize(p),T('-with-clicks.macro')),json:()=>write(JSON.stringify({version:1,project:{...p,buffOrder:priority(p)}}),'.raid.json'),macro:()=>write(serialize(p,true),p.single?'.macro':T('-without-cards.macro'))
+ dialog(T('Export ')+p.name,'<div class="stack">'+option('json','layers',T('Editable project · .json'),T('Keeps checkpoints, sections and key timings.'))+option('macro','download',T('CrossMacro recording · .macro'),''+(p.single?T('Includes all actions and the final delay.'):T('Fixed timing only. Skips enemy checks, cards and transitions.'))+'')+(archive(p)?option('legacy','clock',T('Legacy clicks · .macro'),T('Replays the previous pattern without automatic decisions.')):'')+'</div>','',{
+  legacy:()=>write(serialize(p),T('-with-clicks.macro')),json:()=>write(JSON.stringify({version:1,project:p}),'.raid.json'),macro:()=>write(serialize(p,true),p.single?'.macro':T('-without-cards.macro'))
  });
+}
+// ACX Raid Macro v1 movement profiles. Parse data only. Menu commands,
+// repeated interactions, chest settings, clicks and hotkeys are never copied.
+function parseRaidMacro(text){
+ const bad=T('Unsupported or incomplete raid route.');
+ ok(text.length<=6000000,bad);
+ const rows=text.trim().split(/\r?\n/).map(x=>x.split(';',1)[0].trim()).filter(x=>x&&!x.startsWith('#'));
+ ok(rows.shift()==='ACX-RAID-MACRO 1'&&rows.shift()==='[settings]',bad);
+ let group=null;
+ const settings=new Map(), sections=[];
+ for(const line of rows){
+  const found=/^\[section\]\s+(.+)$/i.exec(line);
+  if(found){
+   ok(sections.length<32,bad);
+   group={name:found[1],steps:[],settings:new Map()};sections.push(group);continue
+  }
+  const assignment=/^(\w+)=(.*)$/.exec(line);
+  if(assignment)(group?.settings??settings).set(assignment[1],assignment[2]);
+  else{ok(group&&group.steps.length<65000,bad);group.steps.push(line)}
+ }
+ const maps=new Map([['curse',['curse','Curse City',3]],['fire',['ninja','Fire Clan',3]],
+  ['marines',['marine','Marines',4]],['ant',['ants','Ant Hive',3]],
+  ['holiday',['holiday','Holiday Raid',9]],['desert',['desert',"Dead Man’s Run",7]],['deadmansrun',['desert',"Dead Man’s Run",7]]]);
+ const map=maps.get((settings.get('raid')||'').toLowerCase().replace(/[^a-z]/g,''));
+ ok(map,bad);
+ const [theme,name,rooms]=map,modern=rooms>4,stages=modern?2:3;
+ const project=blank(name,modern?'holiday':'standard',theme,modern?3:rooms);
+ Object.assign(project,{importedStages:true,stepGap:null,autoCards:true,loop:true,autoZones:true,keyChest:false});
+ const active=sections.filter(s=>s.settings.get('enabled')!=='0');
+ const boss=active.find(g=>/^Boss\b/i.test(g.name)&&g.settings.get('when')==='chest:small')||
+            active.find(g=>/^Boss\b/i.test(g.name));
+ const keys=new Map([['W',17],['S',31],['A',30],['D',32],['SPACE',57]]);
+ for(let i=0;i<=stages;i++){
+  const isBoss=i===stages;
+  const section=isBoss?boss:active.find(g=>g.name==='Stage '+(i+1));
+  ok(section,bad);
+  const target=onePart([],0),held=new Set(),points=[];
+  let t=0,ended=false;
+  const count=modern?(i===0?4:rooms-4):rooms;
+  function wait(ms){ok(/^\d{1,8}$/.test(ms),bad);t+=Number(ms)*1000;ok(us(t),bad)}
+  function key(k,down){
+   const code=keys.get(k.toUpperCase());
+   ok(code&&held.has(code)!==down,bad);
+   if(down)held.add(code);else held.delete(code);
+   target.moves.push([t,down?'KP':'KR',code])
+  }
+  for(const step of section.steps){
+   const mark=/^wait fight_s(\d+)_r(\d+)(?:[+-]\d+)?$/i.exec(step);
+   if(mark){
+    ok(!isBoss&&+mark[1]===i+1&&+mark[2]===points.length+1&&
+       !held.size&&lengthUs(target.moves)>(last(points)||0),bad);
+    points.push(lengthUs(target.moves));
+    if(points.length===count){ended=true;break}
+    continue
+   }
+   if(isBoss&&/^wait fight_boss(?:[+-]\d+)?$/i.test(step)){ended=true;break}
+   const [op,v,d,...extra]=step.split(/\s+/);
+   ok(!extra.length&&v,bad);
+   if(op==='wait'&&!d)wait(v);
+   else if(op==='hold'&&Number(d)>0){key(v,true);wait(d);key(v,false)}
+   else if((op==='down'||op==='up')&&!d)key(v,op==='down');
+   else ok(false,bad)
+  }
+  ok(ended&&!held.size&&lengthUs(target.moves)>0,bad);
+  if(!isBoss){
+   target.zonePoints=points;
+   target.waitRules=points.map((_,j)=>[j+1+(modern&&i?4:0),0])
+  }
+  project.parts[i]=target
+ }
+ last(project.parts).tail=0;
+ return validate(prepareProject(validate(project)))
+}
+function importRaidMacro(text){
+ const q=parseRaidMacro(text);
+ const routes=q.parts.slice(0,routeCount(q));
+ const details=routes.map((s,i)=>'<div class="row"><strong>'+labels(q)[i]+'</strong><span class="end"></span>'+
+  s.waitRules.length+' '+T('Rooms')+' · '+clock(lengthUs(s.moves),true)+'</div>').join('');
+ dialog(T('Import copy'),'<div class="stack"><h3>'+esc(q.name)+'</h3>'+details+
+  '<p class="note">'+T('Only movements and room checkpoints will be copied. ACX handles cards, chests and Retry.')+'</p>'+
+  (q.mode==='standard'?'<small>'+T('This older map has three stages. Use it only with the matching game layout.')+'</small>':'')+
+  '</div>',actions(T('Import copy')),{ok:()=>add(q)})
 }
 function importText(text){
  try{
   ok(text.length<=6000000,T('File too large.'));
+  if(text.trim().startsWith('ACX-RAID-MACRO '))return importRaidMacro(text);
   if(text.trim().startsWith('{')){
    const o=JSON.parse(text);ok(o.version===1&&o.project,T('Select an ACX Auto Raids project.'));o.project.keyChest=false;add(validate(o.project));return;
   }
@@ -2287,7 +2610,7 @@ function importText(text){
 function guide(){
  const keys=currentKeys();
  const hot=H('<h3>Shortcuts</h3><div class="stack">')+Object.entries(keyTitles()).map(([a,t])=>keys[a]?'<div class="row">'+t+'<kbd class="end">'+esc(labelKey(keys[a]))+'</kbd></div>':'').join('')+'</div>';
- dialog(T('Recording and playback'),hot+H('<h3>Regular macros</h3><p>In Macros, choose a window and record your actions. Stop, review the take and select Save take or Replace macro. Looping is on by default. Change the time between loops in Delays.</p><h3>Insert a recording</h3><p>Select where to insert the take in Record or after stopping, even if you started with a shortcut. Select Insert take to keep the rest of the route. To insert inside a step, split it with the scissors first.</p><h3>Add key presses</h3><p>Open the step and select Add key press to choose the key, start and duration. Double jump adds two Space presses before the last W is released. Review the timing and select Save.</p><h3>Split and merge steps</h3><p>The scissors split a row into two editable halves. The first keeps the initial delay. If consecutive steps hold the same key, choose Merge on the second to add the durations and remove the gap. This also rejoins split steps. Move any checkpoint between the steps first. Undo restores the previous state.</p><h3>Raid segments</h3><p>Record Route ×3 once. In Holiday, record rooms 1–4 and 5–9. Every room has a required checkpoint at zero enemies. Move any missing checkpoints from the end of the route. Record the approach in Boss. Chests and retries are automatic.</p><h3>Pacing and checkpoints</h3><p>Use the flag on an action to add an intermediate wait. Choose a room and enemy limit. Drag checkpoints or edit their position. The last wait in each room always requires zero enemies.</p><h3>Playback</h3><p>Keep the game in the foreground. ACX checks the stage and room to resume from the earliest matching movement. Pause to resume at the exact same instant. Switching windows stops playback. In Macros, Preview simulates the sequence in the editor.</p><p class="small">Do not record private information. Use automation only where permitted. Roblox prohibits programs that play for the user.</p>'),btn('close',T('Got it'),'primary'));
+ dialog(T('Recording and playback'),hot+H('<h3>Regular macros</h3><p>In Macros, choose a window and record your actions. Stop, review the take and select Save take or Replace macro. Looping is on by default. Change the time between loops in Delays.</p><h3>Insert a recording</h3><p>Select where to insert the take in Record or after stopping, even if you started with a shortcut. Select Insert take to keep the rest of the route. To insert inside a step, split it with the scissors first.</p><h3>Add key presses</h3><p>Open the step and select Add key press to choose the key, start and duration. Double jump adds two Space presses before the last W is released. Review the timing and select Save.</p><h3>Split and merge steps</h3><p>The scissors split a row into two editable halves. The first keeps the initial delay. If consecutive steps hold the same key, choose Merge on the second to add the durations and remove the gap. This also rejoins split steps. Move any checkpoint between the steps first. Undo restores the previous state.</p><h3>Raid segments</h3><p>Record each group of rooms separately. Every room has a required checkpoint at zero enemies. Move any missing checkpoints from the end of the route. Record the approach in Boss. Chests and retries are automatic.</p><h3>Pacing and checkpoints</h3><p>Use the flag on an action to add an intermediate wait. Choose a room and enemy limit. Drag checkpoints or edit their position. The last wait in each room always requires zero enemies.</p><h3>Playback</h3><p>Keep the game in the foreground. ACX checks the stage and room to resume from the earliest matching movement. Pause to resume at the exact same instant. Switching windows stops playback. In Macros, Preview simulates the sequence in the editor.</p><p class="small">Do not record private information. Use automation only where permitted. Roblox prohibits programs that play for the user.</p>'),btn('close',T('Got it'),'primary'));
 }
 
 ;
@@ -2533,7 +2856,7 @@ function preview(only){
   $('#jump').value=i;$('#scrub').value=t;
   $('#posTime').textContent=clock(t,true)+' / '+clock(span,true);
   let dur=lengthUs(clip(p,i)),local=at-prefix(p,i);
-  $('#segment').textContent=local<dur?(p.single?T('Actions'):T('Route')):local<dur+p.parts[i].wait?T('Waiting for cards'):local<partsUs(p,i)-p.parts[i].tail?T('Best buff · automatic'):T('Final delay');
+  $('#segment').textContent=local<dur?(p.single?T('Actions'):T('Route')):local<dur+p.parts[i].wait?T('Waiting for cards'):local<partsUs(p,i)-p.parts[i].tail?T('Middle card'):T('Final delay');
   const down=new Set(),clicks=new Set();let mouse=null,lastAt=0,next=right;
   for(let e of events){
    if(e[0]<left)continue;
@@ -2624,37 +2947,11 @@ function visionDialog(){
 ;
 'use strict';
 const choices=p=>p.mode==='holiday'?3:2;
-function priority(p){
- const a=p.buffOrder;
- return Array.isArray(a)&&a.length===defaultBuffs.length&&defaultBuffs.every(n=>a.includes(n))?a:defaultBuffs;
-}
-const prettyBuff=n=>n==='Unknown'?T('Unknown card'):n;
 const archive=p=>p.parts.some(s=>s.cards.length||s.lead.length);
-const rank=(names,order)=>names.reduce((i,x,j)=>order.indexOf(x)<order.indexOf(names[i])?j:i,0);
 const placeName=(count,i)=>(count===3?[T('Left'),T('Centre'),T('Right')]:[T('Left'),T('Right')])[i];
 let cardUpdate=null;
 function cardMarkup(names,winner){
- return '<div class="buff-cards">'+names.map((n,i)=>'<div class="buff-example '+(i===winner?'winner':'')+'"><small>'+placeName(names.length,i)+'</small><strong>'+esc(prettyBuff(n))+'</strong><span>'+(i===winner?icon('check',15)+T(' Best buff'):'')+'</span></div>').join('')+'</div>';
-}
-function editPriority(){
- let order=[...priority(p)];
- dialog(T('Buff priority'),H('<p>The first available card on this list wins. The order applies to every segment of <b>')+esc(p.name)+H('</b>.</p><div id="ranking"></div><p class="small">Ties go to the leftmost card. A new readable title counts as an unknown card. If the text is unreadable, ACX waits.</p>'),btn('reset',T('ACX order'),'solid','restart')+'<span class="end"></span>'+actions(T('Save')),{
-  reset:()=>{order=[...defaultBuffs];paint()},
-  up:v=>move(+v,-1),down:v=>move(+v,1),
-  ok:()=>commit(q=>q.buffOrder=order,T('Order saved for ')+p.name)
- });
- function move(i,d){
-  if(i+d<0||i+d>=order.length)return;
-  [order[i],order[i+d]]=[order[i+d],order[i]];paint();
-  const e=$('#ranking').children[i+d];e.scrollIntoView({block:'nearest'});
-  e.querySelector('[data-act^="'+(d<0?'up':'down')+'"]').focus({preventScroll:true});
- }
- function paint(){
-  $('#ranking').innerHTML=order.map((n,i)=>'<div class="rankrow row"><span class="keycap">'+(i+1)+'</span><strong>'+prettyBuff(n)+'</strong><span class="end"></span>'+sq('up:'+i,'up',T('Move up ')+prettyBuff(n))+sq('down:'+i,'down',T('Move down ')+prettyBuff(n))+'</div>').join('');
-  $('#ranking').firstChild.querySelector('button').disabled=true;
-  $('#ranking').lastChild.querySelector('button:last-child').disabled=true;
- }
- paint()
+ return '<div class="buff-cards">'+names.map((n,i)=>'<div class="buff-example '+(i===winner?'winner':'')+'"><strong>'+placeName(names.length,i)+'</strong>'+(i===winner?icon('check',19):'')+'</div>').join('')+'</div>'
 }
 function uiTrace(action,line){
  if(!native)return;
@@ -2715,7 +3012,7 @@ function probeScreen(){
     for(const id of ['#probeDetail','#probeFrame','#probeCards'])$(id).hidden=true;
     $('#probeFrame').removeAttribute('src');
     $('#probeState').textContent=T('Return to Roblox and keep it visible for a few seconds.');
-    post('screenProbe',{token,mode:p.mode,order:priority(p)});
+    post('screenProbe',{token,mode:p.mode,order:null});
    }
   },true);
  cardUpdate=r=>{
@@ -3080,7 +3377,9 @@ document.addEventListener('drop',e=>{
 document.addEventListener('dragend',clearDrag)
 
 function bossStop(){
- return '<div class="stageStop fixedStop"><span class="grip">'+icon('boss',18)+H('</span><strong>Boss defeated · Automatic chest</strong><span class="stopLine"></span><span class="fixedLabel">0 enemies</span></div>');
+ const reach=p.parts[part].afterBoss;
+ const detail=reach?'<div class="summaryRow"><span>'+icon('map',16)+' '+T('Chests')+' · '+groups(reach).map(g=>g.seq.filter(e=>e[1]==='KP').map(e=>keyNames[e[2]]).join(' + ')).join(' → ')+'</span><span>'+secs(lengthUs(reach))+'</span></div>':'';
+ return '<div class="stageStop fixedStop"><span class="grip">'+icon('boss',18)+H('</span><strong>Boss defeated · Automatic chest</strong><span class="stopLine"></span><span class="fixedLabel">0 enemies</span></div>')+detail;
 }
 
 ;
@@ -3139,7 +3438,7 @@ function applyShortcuts(){
 function transportButtons(){
  return '<div class="row wrap transport">'+(native?btn('play',T('Play')+keyHint('play'),'preview','play'):'')+
   (macro(p)?btn('preview',T('Preview'),native?'buffHero':'preview',native?'':'play'):
-   p.single?'':btn('resetRoute',T('Reset to default'),'buffHero','restart'))+'</div>';
+   p.single||!defaultKey(p)?'':btn('resetRoute',T('Reset to default'),'buffHero','restart'))+'</div>';
 }
 function keySettings(){
  let preset=presetName(),custom=customKeys(db.bindings||presetsKeys.classic),draft={...currentKeys()},listening='';
@@ -3207,14 +3506,15 @@ function playbackPlan(source){
  const boss=routeCount(q);
  const hasChest=!q.single&&clip(q,boss+1).some(chestAction);
  return q.parts.map((s,i)=>{
-  const events=clip(q,i),duration=partsUs(q,i);
+  const main=clip(q,i),duration=partsUs(q,i);
+  const events=s.afterBoss?main.concat(shift(s.afterBoss,lengthUs(main))):main;
   const route=i<boss&&events.length>0;
-  const standard=route&&sharedRoute(q);
+  const standard=route&&q.mode==='standard';
   const points=route?stagePoints(q,i):null;
   const bossClear=!q.single&&i===routeCount(q)&&q.parts.slice(i+1).some(s=>s.moves.length);
   const zones=route&&(standard||!!points?.length);
   const visualEnding=hasChest&&i===q.parts.length-1;
-  return {events,visualEnding,...(standard?{stageRooms:q.rooms}:{}),...(zones?{waitRules:s.waitRules}:{}),sourceRect:sourceWindow(source,i),duration,cards:route,
+  return {events,visualEnding,...(s.afterBoss?{bossAt:main.length}:{}),...(standard?{stageRooms:q.rooms}:{}),...(zones?{waitRules:s.waitRules}:{}),sourceRect:sourceWindow(source,i),duration,cards:route,
           zones,points:zones?points:null,stageStops:standard,bossClear,
           finalClear:q.mode==='holiday'&&route};
  });
@@ -3222,54 +3522,156 @@ function playbackPlan(source){
 function roomWarning(s,j){
  return T('Move the checkpoint for room')+' '+s.waitRules[j][0]+' '+T('before continuing. Rooms must be in order.')
 }
-function launchCycle(){
- showPlayer({mode:'daily',theme:'cycle',towerTeam:'All',order:defaultBuffs,loop:false},
-            T('Full cycle'),windowsHost?'Roblox':'Sober')
+const raidTasks=['holiday','regular'];
+function dailyOptions(){
+ return Object.fromEntries(raidTasks.map(k=>{
+  const q=db.dailyRaids?.[k]||{};
+  return [k,{tier:Number.isInteger(q.tier)&&q.tier>=1&&q.tier<=50?q.tier:15,
+             keyChest:q.keyChest===true,checkRaidKey:q.checkRaidKey===true}]
+ }))
+}
+function queueRoutes(tasks){
+ const routes={};
+ for(const q of [...db.projects,...(db.dailyFallback||[])]){
+  if(q.mode!=='holiday'||q.single||Object.hasOwn(routes,q.theme)||
+     !tasks.includes(q.theme==='holiday'?'holiday':'regular'))continue;
+  if(!q.parts.slice(0,3).every(s=>s.moves.length)||q.parts.some(s=>misplacedWait(s)>=0))continue;
+  routes[q.theme]=playbackPlan(q)
+ }
+ return routes
+}
+const defaultTasks=['holiday','regular','tower'];
+function taskNames(){
+ const names=teamNames();
+ return {regular:'Raids · '+T('Right side'),holiday:'Holiday Raid',tower:'Elemental Tower · '+T('All three teams'),
+  tower1:'Tower · '+names.tower1,tower2:'Tower · '+names.tower2,tower3:'Tower · '+names.tower3}
+}
+function taskQueue(tasks=db.tasks??defaultTasks){
+ const names=taskNames();
+ ok(Array.isArray(tasks)&&tasks.length>0&&tasks.length<=32&&tasks.every(k=>typeof k==='string'&&Object.hasOwn(names,k)),T('Add a task to the queue.'));
+ return [...tasks]
+}
+function dailyMode(){return db.dailyMode==='auto'?'auto':'full'}
+function modeTitle(mode){return mode==='auto'?'Auto':T('Full')}
+function launchCycle(resumeQueue=false,single='',prefs=dailyOptions(),mode=dailyMode()){
+ const tasks=single?taskQueue([single]):taskQueue();
+ showPlayer({mode:'daily',theme:'cycle',tasks,dailyMode:mode,dailyRaids:copy(prefs),
+             dailyRoutes:mode==='auto'?{}:queueRoutes(tasks),
+             resumeQueue,singleTask:!!single,routeHint:p?.theme,towerTeam:'All',loop:false},
+            single?taskNames()[single]:T('Task queue'),windowsHost?'Roblox':'Sober')
 }
 function missionSchedule(ev){
  const checkbox=$('#cycleEnabled'),time=$('#cycleTime');
  if(!checkbox||!time)return;
  checkbox.checked=ev.value.enabled;
  time.value=holidayClock(ev.value.minute);
- checkbox.disabled=false;
- time.disabled=false;
+ checkbox.disabled=time.disabled=false;
+ const active=ev.value.enabled&&!ev.error;
  $('#cycleStatus').textContent=ev.error?T('Could not read or save the schedule.'):
-  ev.value.enabled?T('Every day at ')+time.value+' · '+T('Local time'):T('Off')
+  active?T('Every day at ')+time.value+' · '+T('Local time'):T('Off');
+ $('#cycleStatus').classList.toggle('green',active)
 }
-function dailyDialog(){
- const start=()=>{
-  if($('#missionMode').value==='cycle')return launchCycle();
-  showPlayer({mode:'daily',theme:'tower',towerTeam:$('#towerTeam').value,order:defaultBuffs,loop:false},
-             'Elemental Tower',windowsHost?'Roblox':'Sober')
- };
- dialog(T('Daily missions'),
-  '<div class="stack"><label class="field">'+T('Play now')+'<select id="missionMode"><option value="cycle">'+T('Full cycle')+'</option><option value="tower">Elemental Tower</option></select></label>'+
-  '<div id="missionCycle" class="note">Holiday → Raids → Elemental Tower<br><small>LOOT → Main DPS → Sub DPS → Infra DPS</small></div>'+
-  '<div id="missionTower" hidden><label class="field">'+T('Tower teams')+'<select id="towerTeam"><option value="All">'+T('All three teams')+'</option><option>Main DPS</option><option>Sub DPS</option><option>Infra DPS</option></select></label>'+
-  '<p id="towerPlan"></p><small>'+T('Each claim tires the team. ACX skips tired teams and returns to the lobby after each claim.')+'</small></div>'+
-  '<div class="teamFields"><label class="row"><input type="checkbox" id="cycleEnabled" disabled>'+T('Run the full cycle daily')+'</label>'+
-  '<label class="field">'+T('Local time')+'<input type="time" id="cycleTime" value="08:00" disabled></label></div>'+
-  '<small id="cycleStatus" role="status"></small><small>'+T('Keep ACX open and Roblox in the lobby. The schedule is saved on this device.')+'</small></div>',
-  btn('close',T('Close'))+btn('startTower',T('Play now')+keyHint('play'),'primary','play'),
-  {startTower:start,stopPlay:start});
- const team=$('#towerTeam'),mode=$('#missionMode');
- const update=()=>{
-  $('#missionTower').hidden=mode.value==='cycle';
-  $('#missionCycle').hidden=mode.value==='tower';
-  $('#towerPlan').textContent=team.value==='All'?
-   T('Main DPS → Sub DPS → Infra DPS. ACX stops when no daily claims remain.'):
-   T('Use one daily claim, starting with ')+team.value+'.'
- };
- mode.onchange=team.onchange=update;
- update();
+function dailyDialog(tasks=taskQueue(),draft=null,prefs=dailyOptions(),mode=dailyMode()){
+ const names=taskNames(),teams=teamNames();
+ function settings(key){
+  const q=prefs[key];
+  return '<div class="qRaid" id="settings-'+key+'"><span>'+esc(key==='holiday'?'Holiday':T('Regular raids'))+'</span>'+
+   '<label>Tier <select aria-label="'+esc(names[key])+' Tier" id="tier-'+key+'">'+
+   Array.from({length:50},(_,i)=>'<option '+(q.tier===i+1?'selected':'')+'>'+(i+1)+'</option>').join('')+'</select></label>'+
+   '<label class="qKey"><input type="checkbox" id="key-'+key+'" '+(q.keyChest?'checked':'')+'>Raid Key</label>'+
+   '<label class="qKey"><input type="checkbox" id="check-'+key+'" '+(q.checkRaidKey?'checked ':'')+
+   (q.keyChest?'':'disabled')+'>'+T('Check Raid Key')+'</label>'+
+   '</div>'
+ }
+ function modeCard(value,iconName,description){
+  return '<label class="qCard"><input type="radio" name="dailyMode" value="'+value+'" '+(mode===value?'checked':'')+'>'+
+   '<span class="qCaption">'+icon(iconName,19)+modeTitle(value)+'</span><small>'+description+'</small></label>'
+ }
+ function paintMode(){
+  $('#dailyEditor').dataset.mode=mode;
+  $('#autoTierHint').hidden=mode!=='auto'||!raidTasks.some(k=>tasks.includes(k));
+ }
+ function paint(){
+  const list=$('#queueList');
+  $('#qRaidSettings').hidden=!raidTasks.some(k=>tasks.includes(k));
+  for(const key of raidTasks)$('#settings-'+key).hidden=!tasks.includes(key);
+  list.innerHTML=tasks.map((key,i)=>'<li class="row"><span class="keycap">'+(i+1)+'</span>'+
+   '<strong>'+esc(names[key])+'</strong><span class="end"></span>'+
+   sq('taskUp:'+i,'up',T('Move up ')+taskLabel(i))+sq('taskDown:'+i,'down',T('Move down ')+taskLabel(i))+
+   sq('taskRemove:'+i,'trash',T('Remove task')+' '+(i+1))+'</li>').join('')||'<li class="small">'+T('Add a task to the queue.')+'</li>';
+  if(tasks.length){
+   list.querySelector('[data-act="taskUp:0"]').disabled=true;
+   list.querySelector('[data-act="taskDown:'+(tasks.length-1)+'"]').disabled=true
+  }
+  for(const action of ['saveQueue','startQueue','clearQueue','resumeQueue'])modal.querySelector('[data-act="'+action+'"]').disabled=!tasks.length;
+  $('#dailyEditor [data-act="taskAdd"]').disabled=tasks.length>=32;
+  paintMode();$('#err').textContent=''
+ }
+ function taskLabel(i){return (i+1)+' · '+names[tasks[i]]}
+ function swap(i,by){
+  if(i+by<0||i+by>=tasks.length)return;
+  [tasks[i],tasks[i+by]]=[tasks[i+by],tasks[i]];paint()
+ }
+ function persist(){
+  const queue=taskQueue(tasks);
+  if(!time.disabled)ok(time.value,T('Could not read or save the schedule.'));
+  db.tasks=queue;db.dailyMode=mode;db.dailyRaids=copy(prefs);save();
+  if(draft)post('dailySchedule',{action:'set',...draft})
+ }
+ function play(){
+  persist();launchCycle()
+ }
+ dialog(T('Task queue'),
+  '<div id="dailyEditor">'+
+  '<div class="qSchedule"><span class="badge">'+icon('clock',20)+'</span><div><label for="cycleEnabled">'+T('Run this queue daily')+'</label>'+
+  '<small id="cycleStatus" role="status"></small></div>'+
+  '<input type="time" aria-label="'+T('Local time')+'" id="cycleTime" value="09:05" disabled>'+
+  '<input type="checkbox" role="switch" id="cycleEnabled" disabled></div>'+
+  '<div class="qModes" role="radiogroup" aria-labelledby="qModeTitle"><strong id="qModeTitle">'+T('Raid mode')+'</strong>'+
+  modeCard('full','map',T('Use recorded routes, card selection and chests.'))+
+  modeCard('auto','repeat',T('Use the game’s Auto Raid with team ')+esc(teams.chest)+'.')+
+  '</div>'+
+  '<div id="qRaidSettings">'+raidTasks.map(settings).join('')+
+  '<small id="autoTierHint">'+T('If Auto Raid is unavailable, ACX tries lower tiers. Tower stays the same.')+'</small></div>'+
+  '<div class="qHead row wrap"><h3>'+T('Run order')+'</h3><span class="end"></span>'+
+  btn('queueTeams',T('Team names'),'','settings')+btn('clearQueue',T('Clear queue'),'','trash')+'</div>'+
+  '<ol id="queueList"></ol>'+
+  '<div class="row addTask"><label class="field"><select id="taskType" aria-label="'+esc(T('Add task'))+'">'+
+  Object.entries(names).map(([v,n])=>'<option value="'+v+'">'+esc(n)+'</option>').join('')+'</select></label>'+
+  btn('taskAdd',T('Add task'),'solid','plus')+'</div>'+
+  '<div class="quickMissions"><strong>'+T('Run separately')+'</strong>'+
+  btn('single:holiday','Holiday','solid','play')+btn('single:regular',T('Regular raids'),'solid','play')+
+  btn('single:tower','Tower','solid','play')+'</div>'+
+  '<small class="qFootnote">'+T('Keep ACX open and Roblox in the lobby. The schedule is saved on this device.')+'</small></div>',
+  btn('resumeQueue',T('Resume queue'),'','restart',T('Resume from the game or the last saved task.'))+
+  '<span class="end"></span>'+btn('close',T('Cancel'))+btn('saveQueue',T('Save'),'solid')+
+  btn('startQueue',T('Play now')+keyHint('play'),'primary','play'),{
+   resumeQueue:()=>{persist();launchCycle(true)},single:key=>launchCycle(true,key,prefs,mode),
+   taskAdd:()=>{tasks.push($('#taskType').value);paint();$('#queueList').scrollTop=$('#queueList').scrollHeight},
+   taskUp:i=>swap(+i,-1),taskDown:i=>swap(+i,1),taskRemove:i=>{tasks.splice(+i,1);paint()},
+   clearQueue:()=>{tasks.length=0;paint()},queueTeams:()=>teamDialog(()=>dailyDialog(tasks,draft,prefs,mode)),
+   saveQueue:()=>{persist();close();toast(T('Queue saved'))},startQueue:play,stopPlay:play
+  },true);
+ paint();
+ for(const input of modal.querySelectorAll('input[name=dailyMode]')){
+  input.onchange=()=>{mode=input.value;paintMode()}
+ }
+ for(const k of raidTasks){
+  const tier=$('#tier-'+k),key=$('#key-'+k),check=$('#check-'+k);
+  tier.onchange=key.onchange=check.onchange=()=>{
+   check.disabled=!key.checked;
+   prefs[k]={tier:+tier.value,keyChest:key.checked,checkRaidKey:check.checked}
+  }
+ }
  const enabled=$('#cycleEnabled'),time=$('#cycleTime');
  enabled.onchange=time.onchange=()=>{
-  if(!time.value){post('dailySchedule',{action:'read'});return}
+  if(!time.value){$('#cycleStatus').textContent=T('Could not read or save the schedule.');return}
   const [hours,minutes]=time.value.split(':').map(Number);
-  enabled.disabled=time.disabled=true;
-  post('dailySchedule',{action:'set',enabled:enabled.checked,minute:hours*60+minutes})
+  draft={enabled:enabled.checked,minute:hours*60+minutes};
+  missionSchedule({value:draft})
  };
- post('dailySchedule',{action:'read'})
+ if(draft)missionSchedule({value:draft});
+ else post('dailySchedule',{action:'read'})
 }
 function startPlay(){
  for(let i=0;i<routeCount(p);i++){
@@ -3281,9 +3683,10 @@ function startPlay(){
  ok(parts.slice(0,routeCount(p)+1).some(s=>s.events.length),T('Record or import actions before playback.'));
  const structured=!p.single,looping=structured||p.loop===true;
  const guard=structured&&parts[routeCount(p)+1].events.some(chestAction);
- const help=structured?T('At the end, ACX opens the chest with team ')+db.chestTeam+T(' and returns to team ')+db.raidTeam+T(' before retrying. '):'';
- showPlayer({parts,theme:p.theme,mode:p.mode,order:priority(p),loop:looping,structured,guard,
-             raidTeam:db.raidTeam,chestTeam:db.chestTeam,keyChest:structured&&p.keyChest===true},
+ const names=teamNames();
+ const help=structured?T('At the end, ACX opens the chest with team ')+esc(names.chest)+T(' and returns to team ')+esc(names.raid)+T(' before retrying. '):'';
+ showPlayer({parts,theme:p.theme,mode:p.mode,order:null,loop:looping,structured,guard,
+             keyChest:structured&&p.keyChest===true,checkRaidKey:structured&&p.keyChest===true&&p.checkRaidKey===true},
             p.name,destination(),help);
 }
 function showPlayer(options,name,target,help=''){
@@ -3294,10 +3697,17 @@ function showPlayer(options,name,target,help=''){
  dialog(T('Play · ')+name,'<div class="stack"><div class="row"><span class="badge">'+icon('play')+'</span><h3 id="nowPlaying">'+esc(target)+'</h3><span class="end small" id="playMode">'+(looping?T('Loop'):T('Once'))+H('</span></div><div class="note" id="playerStatus">Preparing playback…</div><div id="observedTimes" class="small" hidden></div><div id="progressCards"></div><p class="small">')+help+H('Recording and playback only work while this window is in the foreground.</p></div>'),
   btn('pausePlay',T('Pause')+keyHint('pause'),'solid','pause')+btn('stopPlay',T('Stop')+keyHint('play'),'solid red','stop'),{stopPlay:stop,pausePlay:pause});
  $('[data-act="pausePlay"]').disabled=true;
+ if(options.mode==='daily'&&options.tasks.some(k=>raidTasks.includes(k))){
+  const choices=['full','auto'].map(k=>'<option value="'+k+'" '+(dailyMode()===k?'selected':'')+'>'+modeTitle(k)+'</option>').join('');
+  $('#modal .dbody .stack').insertAdjacentHTML('beforeend',
+   '<div class="nextQueueMode"><span>'+T('Current mode')+' · <b>'+modeTitle(options.dailyMode)+'</b></span>'+
+   '<label class="row">'+T('Next run')+'<select id="nextDailyMode">'+choices+'</select></label></div>');
+  $('#nextDailyMode').onchange=e=>{db.dailyMode=e.target.value;save()}
+ }
  playbackResult=r=>{
   if(token!==r.token)return;
   done=!!r.done;
-  $('#playerStatus').textContent=r.text;
+  $('#playerStatus').textContent=sevenRooms(options)?r.text.replaceAll('Holiday',raidTitle(options.theme)):r.text;
   if(r.measured&&Object.keys(r.measured).length){
 
    const times=$('#observedTimes');times.hidden=false;
@@ -3305,16 +3715,17 @@ function showPlayer(options,name,target,help=''){
 
   }
   if(r.wins)$('#playMode').textContent=(looping?T('Loop'):T('Once'))+' · '+r.wins;
-  if(r.lap)$('#nowPlaying').textContent=T('Lap ')+r.lap+' · '+labels(p)[r.index];
+  if(r.task)$('#nowPlaying').textContent=(r.task.index+1)+' / '+r.task.total+' · '+taskNames()[r.task.id];
+  if(r.lap&&!r.task)$('#nowPlaying').textContent=T('Lap ')+r.lap+' · '+labels(p)[r.index];
   if(r.result)$('#progressCards').innerHTML=cardMarkup(r.result.cards.map(c=>c.name),r.result.chosen);
-  if(done){$('.dfoot').innerHTML=btn('logs',T('Logs'),'solid','log')+btn('close',T('Close'),'primary');handlers={logs:logsDialog,stopPlay:()=>{close();if(options.mode==='daily')dailyDialog();else startPlay()},recordKey:()=>{close();runShortcut('record')}}}
+  if(done){$('.dfoot').innerHTML=(options.mode==='daily'?btn('resumeQueue',T('Resume queue'),'solid','play'):'')+btn('logs',T('Logs'),'solid','log')+btn('close',T('Close'),'primary');handlers={resumeQueue:()=>launchCycle(true),logs:logsDialog,stopPlay:()=>{close();if(options.mode==='daily')dailyDialog();else startPlay()},recordKey:()=>{close();runShortcut('record')}}}
   else{
    const b=$('[data-act="pausePlay"]');b.disabled=!r.running;
    b.innerHTML=icon(r.paused?'play':'pause',16)+(r.paused?T('Resume'):T('Pause'))+keyHint('pause');
   }
  };
  closeHook=()=>{stop();playbackResult=null;refreshDaily()};
- post('play',{token,...options});
+ post('play',{token,teams:teamNames(),...options});
 }
 function macroProject(name){
  return {id:uid(),name,mode:'macro',theme:'custom',rooms:3,single:true,loop:true,parts:[onePart([],0)]}
@@ -3368,7 +3779,7 @@ function startup(state){
   db.roomWaitsV1=true;
   const available=db.projects.filter(visibleProject);
   if(!available.some(q=>!macro(q))){
-   const q=newRaid('curse');q.id=uid();db.projects.push(q);available.push(q)
+   const q=newRaid(templateOptions()[0]);q.id=uid();db.projects.push(q);available.push(q)
   }
   available.forEach(q=>validate(prepareProject(validate(q))));
   p=available.find(q=>q.id===db.current)||available[0];

@@ -5,32 +5,16 @@ import csv
 import io
 import json
 import math
-import os
 import re
-import subprocess
 from collections import defaultdict
-from functools import lru_cache
 from pathlib import Path
 from statistics import median
 
-from PIL import Image, ImageChops, ImageFilter
+from PIL import Image, ImageChops
 
 HERE=Path(__file__).resolve().parent
 NAMES=json.loads((HERE/'buff_catalog.json').read_text(encoding='utf-8'))
 UNKNOWN='Unknown'
-OCR=HERE/'ocr'
-
-
-def order_of(order):
-    if not isinstance(order,list) or len(order)!=len(NAMES) or sorted(order)!=sorted(NAMES):
-        raise ValueError('Incomplete card priorities.')
-    return order
-
-
-def best(names,order):
-    """Stable minimum means ties go to the leftmost option."""
-    order_of(order)
-    return min(range(len(names)), key=lambda i:order.index(names[i] if names[i] in NAMES else UNKNOWN))
 
 
 def code(name):
@@ -144,47 +128,27 @@ def offer_header(frame):
     return None
 
 def anchored_boxes(frame,count):
-    """The heading alone is insufficient. Verify artwork and both panels."""
-    if count!=2:return []
+    """Recover a merged row from the heading and verify each card separately."""
+    if count not in (2,3):return []
     anchor=offer_header(frame)
     if not anchor:return []
     mid,u=anchor
+    # Hover widens a card and dark scenery can bridge the navy panels.
+    # Centres stay one card pitch apart, symmetric around the window centre.
     boxes=[(round(frame.width/2+(n*.202-.185)*u),
-            round(frame.width/2+(n*.202+.185)*u),round(mid+.253*u)) for n in (-1,1)]
-    return boxes if card_layout(frame,boxes,anchored=True) else []
-
-
-def descriptor(mask):
-    """Contrast-normalised title shape and aspect ratio."""
-    peak=mask.getextrema()[1]
-    if peak<28:return None
-    active=mask.point([255 if v>peak*.27 else 0 for v in range(256)])
-    box=active.getbbox()
-    if not box:return None
-    left,top,right,bottom=box
-    if right-left<12 or bottom-top<5:return None
-    area=mask.crop(box)
-    vector=area.resize((56,12),Image.Resampling.BILINEAR).tobytes()
-    return ((right-left)/(bottom-top),vector)
-
-
-@lru_cache(maxsize=1)
-def title_bank():
-    data=json.loads((HERE/'titles.json').read_text(encoding='utf-8'))
-    return [(n,ratio,norm(base64.b64decode(v))) for n,variants in data.items() for ratio,v in variants]
-
-
-def score(mask):
-    sig=descriptor(mask)
-    if not sig:return None
-    ratio,v=sig;vec=norm(v);scores={}
-    for name,r,ref in title_bank():
-        delta=abs(math.log(ratio/r))
-        similarity=sum(a*b for a,b in zip(vec,ref))-.22*min(delta,1)
-        scores[name]=max(scores.get(name,-1),similarity)
-    scores=sorted(((v,k) for k,v in scores.items()),reverse=True)
-    (hi,name),(second,_)=scores[:2]
-    return (name,hi) if hi>=.78 and hi-second>=.065 else None
+            round(frame.width/2+(n*.202+.185)*u),round(mid+.253*u))
+           for n in range(1-count,count,2)]
+    if not card_layout(frame,boxes,anchored=True):return []
+    if count==3:
+        # A top border can look like high-contrast artwork. Check inside
+        # each icon as well before using an inferred three-card layout.
+        for left,right,bottom in boxes:
+            width=right-left
+            icon=frame.crop((left+round(.21*width),bottom-round(1.19*width),
+                             right-round(.21*width),bottom-round(.81*width)))
+            if max(hi-lo for lo,hi in icon.getextrema())<55:return []
+    diag.image_event(frame,'cards.header_row',boxes=boxes)
+    return boxes
 
 
 def read_words(image,psm):
@@ -208,53 +172,8 @@ def white(rgb):
     return ImageChops.darker(r,ImageChops.darker(g,b)).point([max(0,min(255,(i-105)*2)) for i in range(256)])
 
 
-def title(frame,box,*,normalise=False):
-    l,r,b=box;w=r-l
-    cy=b-.572*w
-    top=round(cy-.082*w);bot=round(cy+.082*w)
-    if top<0 or bot>frame.height:return None
-    region=frame.crop((l,top,r,bot))
-    if normalise:
-        red,green,blue=region.split()
-        peak=ImageChops.darker(red,ImageChops.darker(green,blue)).getextrema()[1]
-        if peak<65:return None
-        region=region.point([min(255,round(i*236/peak)) for i in range(256)]*3)
-    bright=white(region)
-    raw=bright.tobytes()
-    fill=sum(raw)/(255*len(raw))
-    ink=bright.point([255 if v>72 else 0 for v in range(256)]).getbbox()
-    if fill<.012 or fill>.54 or not ink or ink[2]-ink[0]<w*.12:return None
-    if abs((ink[0]+ink[2])*.5-w*.5)>.115*w:return None
-    hit=score(bright.filter(ImageFilter.GaussianBlur(max(.5,w*.006))))
-    if hit:return (hit[0],round(hit[1],3),'shape')
-    text=bright.resize((520,round(bright.height*520/w)),Image.Resampling.BICUBIC)
-    return identify_title(text.tobytes(),text.size)
-
-@lru_cache(maxsize=96)
-def identify_title(pixels,size):
-    text=Image.frombytes('L',size,pixels)
-    fallback=None
-    for cutoff in (48,87):
-        words=list(read_words(text.point([255 if v<cutoff else 0 for v in range(256)]),7))
-        result=classify(words)
-        if result and result[0]!=UNKNOWN:return result
-        if result:fallback=result
-    return fallback
-
-def classify(words):
-    if len(words)!=1:return None
-    name,confidence,_=words[0]
-    for known in NAMES:
-        if code(name)==code(known) and confidence>=34:
-            return (known,round(confidence/100,2),'text')
-    # A new, readable English label is distinct from a frame with no legible title.
-    if confidence>=74 and re.fullmatch(r"[A-Za-z][A-Za-z '’-]{2,36}",name) and code(name) not in ('buy','continue','cancel','purchase','retry','return','nextstage','fightboss'):
-        return (UNKNOWN,round(confidence/100,2),'new')
-    return None
-
-
 def card_layout(frame,boxes,*,anchored=False):
-    """Extra checks before treating an unreadable title as an unknown buff."""
+    """Reject scenery and unrelated blue panels without reading card names."""
     w,h=frame.size
     if not boxes or abs((boxes[0][0]+boxes[-1][1])/2-w/2)>.055*w:return False
     for i,(l,r,b) in enumerate(boxes):
@@ -277,35 +196,21 @@ def card_layout(frame,boxes,*,anchored=False):
     return True
 
 
-def inspect_cards(frame,count,order,boxes=None,*,recover=False):
+def inspect_cards(frame,count,order=None,boxes=None):
+    """Select by position. Old projects may still supply a list of priorities."""
     if boxes is None:boxes=bounds(frame,count)
     if len(boxes)!=count or count not in (2,3):return None
-    anchored=bool(offer_header(frame)) if count==2 else False
-    recover=recover and card_layout(frame,boxes,anchored=anchored)
-    cards=[]
-    for box in boxes:
-        read=title(frame,box)
-        if anchored and (not read or read[0]==UNKNOWN):
-            alternate=title(frame,box,normalise=True)
-            if alternate and alternate[0]!=UNKNOWN:read=alternate
-        l,r,b=box
-        if recover and (not read or read[0]==UNKNOWN):
-            # Hover and scaling can shift the baseline of a single title.
-            for delta in (-.06,.06,-.115,.115):
-                alternate=title(frame,(l,r,b+round(delta*(r-l))))
-                if alternate and alternate[0]!=UNKNOWN:
-                    read=alternate
-                    break
-            if not read:read=(UNKNOWN,0,'untitled')
-        if read is None:
-            diag.image_event(frame,'cards.unreadable',box=box,header=anchored,recovery=recover)
-            return None
-        name,confidence,how=read
-        cards.append(dict(name=name,confidence=confidence,via=how,x=(l+r)//2,
-                          y=min(frame.height//2,b-round((r-l)*.17)),width=r-l))
-    result=dict(cards=cards,chosen=best([c['name'] for c in cards],order))
-    if recover and any(c['name']==UNKNOWN for c in cards):result['partial']=True
-    diag.image_event(frame,'cards.read',header=anchored,recovery=recover,**result)
+    if not card_layout(frame,boxes,anchored=True):
+        diag.image_event(frame,'cards.layout_rejected',boxes=boxes)
+        return None
+    # Current raids have three cards. Legacy two-card offers have no
+    # middle, so use the left one consistently instead of clicking a gap.
+    names=('Left','Centre','Right') if count==3 else ('Left','Right')
+    cards=[dict(name=name,confidence=1.,via='position',x=(l+r)//2,
+                y=min(frame.height//2,b-round((r-l)*.17)),width=r-l)
+           for name,(l,r,b) in zip(names,boxes)]
+    result=dict(cards=cards,chosen=(count-1)//2)
+    diag.image_event(frame,'cards.read',method='position',**result)
     return result
 
 

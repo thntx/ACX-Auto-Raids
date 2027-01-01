@@ -72,6 +72,38 @@ class DailyCounter(unittest.TestCase):
         with self.assertRaises(ValueError):v.set_remaining(7,540,'2026-12-13')
         self.assertFalse(self.path.exists())
 
+    def test_regular_maps_share_daily_limit_but_each_has_its_free_chest(self):
+        from victories import DailyChest
+        def balance(theme):
+            return Victories(self.path,lambda:self.now,holiday=True,theme=theme)
+        self.assertTrue(balance('desert').win())
+        for theme in ('curse','marine','ants','ninja'):
+            current=balance(theme)
+            self.assertEqual(current.snapshot()['remaining'],59)
+            chest=DailyChest(self.path,theme,lambda:self.now)
+            self.assertTrue(chest.reserve(chest.snapshot()['period']))
+            self.assertFalse(chest.reserve(chest.snapshot()['period']))
+        self.assertEqual(self.counter().snapshot()['remaining'],25)
+
+    def test_desert_keeps_an_independent_counter(self):
+        host=Mock()
+        host.busy.return_value=False
+        holiday_command(host,dict(action='read',theme='desert'),self.path)
+        before=host.send.call_args.kwargs['value']
+        self.assertEqual(host.send.call_args.kwargs['theme'],'desert')
+        holiday_command(host,dict(action='save',theme='desert',remaining=51,
+                        reset=600,previous=[before['period'],60,540]),self.path)
+        self.assertTrue(host.send.call_args.kwargs['saved'])
+        normal=Victories(self.path,holiday=True)
+        self.assertEqual(normal.snapshot()['remaining'],25)
+        self.assertEqual(normal.reset,540)
+        normal.win()
+        desert=Victories(self.path,holiday=True,theme='desert')
+        self.assertEqual(desert.reset,600)
+        self.assertEqual(desert.snapshot()['remaining'],51)
+        self.assertTrue(desert.win())
+        self.assertEqual(Victories(self.path,holiday=True).snapshot()['remaining'],24)
+
     def test_shared_desktop_commands(self):
         host=Mock()
         host.busy.return_value=False

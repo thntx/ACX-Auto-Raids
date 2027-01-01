@@ -6,25 +6,42 @@ ACX records and plays back game routes on Windows and Linux. It reads the visibl
 
 ## Daily missions
 
-Open **Daily missions** in the Raids sidebar. Select **Full cycle** to play Holiday, regular Raids and Elemental Tower in that order. Start in the lobby with the game in English. Click **Play now** and bring Roblox to the foreground, or return to Roblox with the dialog open and use the playback shortcut (F7 by default).
+Open **Task queue** in the Raids sidebar. Choose **Raids**, **Holiday** or **Elemental Tower**, then select **Add task**. Move tasks up or down with the arrows and remove individual tasks with the bin. You can also add a Tower run starting with one particular team. **Save** stores the queue on the device. **Play now** saves the order and starts it immediately. With the queue open, the play shortcut (F7 by default) does the same.
+
+For example, move Raids above Holiday to run Raids → Holiday → Elemental Tower. Existing schedules keep their start time and original Holiday → Raids → Tower sequence until you edit it. Each run uses a snapshot of the saved queue. The player shows the current task and position.
+
+Use **Resume queue** to pick up the current raid, its result, or a Tower floor. In the lobby ACX uses the last saved queue position for the current raid day. The three **Run separately** buttons start Holiday, regular raids or Tower without changing the saved order, progress or schedule. **Play now** starts at the first task from the lobby. If a raid is already in progress, ACX uses the live room counter and the active route.
+
+Keep the game in English. Bring Roblox to the foreground. In **Full** mode, queued raids use your saved routes, including automatic chest and card selection. Play a recorded route from the raid editor inside the matching map. If returning to Champion City leaves the Travel map open, ACX closes its top-right X and waits for the lobby controls before walking. On the first raid of each task, ACX checks the Auto sword in room 1 before the first movement. It presses **T** when the sword is grey and leaves an active blue sword alone. Retry keeps the current setting.
+
+### Raid mode
+
+Choose a mode in **Task queue** and save it for manual and scheduled starts. While a queue is running, **Next run** changes only future starts. The current queue keeps its original mode. Both modes use the same Tower teams and final idle routine.
+
+- **Full** follows your recorded routes, selects cards and opens chests. This is the default for existing schedules.
+- **Auto** verifies the configured CHEST team (LOOT by default) at each raid entrance, then starts Roblox’s built-in Auto Raid. It tries the selected tier first, then lower tiers if needed. Raid Key options apply only to Full and stay saved. An active Auto Raid can be resumed without pressing Start again. Keep the game open. ACX waits for results before moving to the next task.
 
 ### Daily start
 
-Enable **Run the full cycle daily** and set a local time. The default is 08:00. This setting stays on the device, separate from recordings. Leave ACX running and the computer awake with Roblox open in the lobby. Keep Roblox in the foreground on Windows. On Linux, ACX can focus a single Sober window. When Roblox shows a disconnect dialog, ACX can use **Reconnect** to return to the game.
+Enable **Run this queue daily** and set a local time. The default time is 09:05. This setting stays on the device, separate from recordings. Leave ACX running and the computer awake with Roblox open in the lobby. Keep Roblox in the foreground on Windows. On Linux, ACX can focus a single Sober window. When Roblox shows a disconnect dialog, ACX can use **Reconnect** to return to the game.
 
 ACX checks for an available game and an idle player for five minutes after the scheduled time. It records the start date before running so restarting the app cannot trigger another scheduled cycle that day. A manual start remains available.
 
-### Auto Raid
+### Daily raids
 
-Save a Roblox team named **LOOT**. ACX visits the Holiday portal and then the Raids portal in Champion City. At each portal it checks for **Equipped** beside LOOT before pressing E. Regular raids share a daily allowance, so ACX chooses one of the two featured worlds. It checks the tiers from highest unlocked down, scrolling until it finds the blue **Auto Raid** button. It leaves the **With key** preview unchanged.
+The default order is Holiday, the regular raid on the right, then all three Tower teams. In **Task queue**, set each raid’s tier, Raid Key and inventory check independently. Both tiers default to 15. Both paid key options and both inventory checks default to off. Free daily chests keep their own settings. The game’s “With key” preview has no effect on ACX.
 
-The game handles each queue. ACX skips an exhausted allowance and waits through automatic rejoins. If a reset refills an active queue, the game can keep it running longer. ACX waits for the results and **Back to Raids** before moving on. The daily cycle uses the visible in-game allowances separately from the editable route counters below.
+In Full mode the queue selects the requested tier and starts the matching saved route. It needs a complete route for the featured map. After 60 regular wins ACX selects **Return** even when **Retry** is available. It continues with the next task or uses the idle routine if the queue is finished. If a scheduled queue starts during a manual raid, ACX finishes that round first.
+
+After the final task or the final standalone raid, ACX equips **XP Genious**, travels to the last available world, waits ten seconds, taps **T** unless Auto is already active, mounts with **G** unless already mounted, then holds **Space** for five seconds. It holds **W** and **D** together for 15 seconds, releases **D** and keeps **W** held for three more seconds. It releases the controls and waits for the next task. Stopping manually cancels this sequence.
+
+Before map travel, ACX dismounts only if it previously mounted in the same Roblox window. For Holiday, if Champion City already shows **Return**, ACX travels to Blue Planet first and then back to Champion City to start from spawn.
 
 ### Elemental Tower
 
-Select **Elemental Tower** to run Tower alone from the lobby, its entrance or the entry menu.
+To play Tower alone, select **Task queue → Run separately → Tower**. ACX can start in the lobby or resume from the entrance, entry menu, an active floor or a result.
 
-**All three teams** is the default. Save teams named **Main DPS**, **Sub DPS** and **Infra DPS** in Roblox. ACX uses that order and scrolls the Teams list as needed. To collect just one reward, select a starting team instead. If the game reports “Swap tired champions”, ACX closes the Tower menu with the red X, switches to the next team at the entrance and presses E again. It tries each team at most once per session and stops when the available daily claims are used.
+**All three teams** is the default. The default names are **Main DPS**, **Sub DPS** and **Infra DPS**. Change each one under **Team names**. ACX uses that order and scrolls the Teams list as needed. To collect just one reward, select a starting team instead. If the game reports “Swap tired champions”, ACX closes the Tower menu with the red X, switches to the next team at the entrance and presses E again. It tries each team at most once per task and continues the queue when the daily claims run out.
 
 From the lobby, ACX opens Travel with M, selects **Champion City → Tower**, waits for arrival and holds D for three seconds. It verifies **Equipped** beside the selected team before pressing E. ACX clicks **Start**, waits for the first floor, presses T once and holds W for two seconds.
 
@@ -32,15 +49,16 @@ ACX waits for the Tower results, selects **Claim**, confirms **Claim rewards?**,
 
 ## Included routes
 
-| Raid | Editable recordings | Win limit |
+| Raid | Editable recordings | Daily counter |
 | --- | --- | --- |
-| Curse | One route shared by all three stages, plus the boss approach | 15 per local clock hour |
-| Marine | One route shared by all three stages, plus the boss approach | Part of the same 15 standard wins per local clock hour |
-| Holiday | Rooms 1–4, rooms 5–9 and the boss approach | 25 per day, reset at 09:00 local time by default |
+| Holiday (Holiday Raid, Holiday Village) | Rooms 1–4, rooms 5–9 and the boss approach | 25 per day, reset at 09:00 local time by default |
+| Desert (Dead Man’s Run) | Empty template for rooms 1–4, rooms 5–7 and the boss approach | 60 wins across all regular maps, reset at 09:00 local time by default |
 
 An update refreshes the built-in routes without adding duplicate raids. Tracked recordings that still match the previous default update in place. Your edited routes and independent copies stay as you saved them.
 
-Choose **Reset to default** next to **Play** to restore the current raid’s route, boss movements, checkpoints and pacing. Confirm the change or cancel it. **Undo** brings your recording back. The raid name, card priorities, Key Chest setting, teams and counters stay the same. Use **Add raid** to create a separate copy when you want one.
+Choose **Reset to default** next to **Play** to restore the current raid’s route, boss movements, checkpoints and pacing. Confirm the change or cancel it. **Undo** brings your recording back. The raid name, Key Chest setting, teams and counters stay the same. Use **Add raid** to create a separate copy when you want one.
+
+**Save current route as default** in that dialog keeps a local copy for this map. New copies and resets use it. **Use bundled route** removes the local default, leaving your open recording intact until you reset it. Local defaults stay on this computer.
 
 The interface supports **English, Spanish, Catalan, Portuguese and French**. It follows the system language and light or dark theme by default. Unsupported languages fall back to English. Choose **Settings** to override either preference on this computer. The game reader always looks for English text.
 
@@ -74,14 +92,12 @@ Launch ACX through Python for desktop access. Opening the HTML file directly in 
 
 ## First run
 
-1. Select Curse, Marine or Holiday. Open the **RAID 1 › CHEST 4** control below the sequence. Enter the slot numbers shown in **Teams**, counted from 1 to 5 from top to bottom. These settings apply to all raids. Equip your RAID team before starting.
-2. Enter the matching raid and keep Roblox visible in the foreground. Curse was recorded in Curse City at Tier 14. ACX leaves your selected difficulty unchanged.
+1. Click the **RAID → CHEST** names or open **Settings → Team names**. Enter the names shown in Teams. The defaults are **Main DPS** for combat and **LOOT** for chests. Equip your combat team before you begin. ACX leaves Teams closed when starting and resuming movement. It switches to CHEST after the boss dies and restores RAID before Retry.
+2. Enter the matching raid and keep Roblox visible in the foreground. ACX leaves your selected difficulty unchanged.
 3. Review the movements and room checkpoints. In Holiday, check that the room 5 approach reaches all the enemies on your setup. You can edit the route or record a replacement.
 4. Press **F7** to start. On Linux, accept the screen sharing prompt if it appears and return to the game. Press **F12** to pause or resume and **F7** to stop.
 
-The bundled **Marine** route has four rooms per stage. The same 14 steps run in each of the three stages, with waits after steps 6, 8, 13 and 14. Each wait ends at zero enemies or when the room has advanced. The boss approach ends with D for 3.3 seconds followed by W for 1.1 seconds. ACX releases W before waiting for the boss room to clear. Resuming at a cleared boss skips the entire approach.
-
-ACX scales recorded points to the game window. Raids automatically repeat and select cards. To change the order of buffs for a raid, open the pencil beside its name and choose **Card priority**. Regular macros have a separate library with their own timing, preview, target window and loop settings.
+ACX scales recorded points to the game window. Raids automatically repeat and select the middle card by position. Regular macros have a separate library with their own timing, preview, target window and loop settings.
 
 ### Default shortcuts
 
@@ -98,9 +114,15 @@ Open **Shortcuts**, select a binding, press the new combination and save. You ca
 
 ## Edit a recording
 
+### Import ACX Raid Macro movements
+
+Choose **Import** and open an `.acxmacro` movement profile from [Ashira RBX’s ACX Raid Macro](https://github.com/ashira-rbx/acx-raid-macro/tree/main/macros). Review the map and room counts, then select **Import copy**. ACX converts holds, overlapping movement keys, jumps and millisecond delays. Each named room fight becomes an enemy checkpoint. The boss approach stops at the fight marker. ACX manages cards, chests and retries. The importer ignores menu keys, clicks, hotkeys and chest settings.
+
+The four 1.9 profiles describe the older three-stage layouts of Curse City, Fire Clan, Marines and Ant Hive. They appear only after explicit import and do not replace the two-section Holiday or Desert templates. Check the stage and room counts before playing an imported route. The repository and Windows package include no third-party profiles.
+
 ### Record a segment or insert a take
 
-For Curse and Marine, record **Route ×3** once. For Holiday, record rooms 1–4 and 5–9 separately. Use **F3** to mark the end of each room. Stop before choosing cards. In **Boss**, record only the approach. ACX handles the chests and the ending for all raids.
+Record rooms 1–4 first. Then record rooms 5–7 for Desert or 5–9 for Holiday. Use **F3** to mark the end of each room. Stop before choosing cards. In **Boss**, record only the approach. ACX handles the chests and the ending for all raids.
 
 1. Open a macro, route or boss segment. Select **Record** and **Where to insert the take**. Choose the start, the end or an action. A checkpoint between steps gives you a choice of inserting before or after the wait.
 2. Use **F8** to start and stop. If you started directly with the shortcut, you can choose the insertion point after recording.
@@ -124,42 +146,51 @@ When you remove an action, its preceding checkpoint stays with the next remainin
 
 The default delay between ordinary raid movements is **0.1 seconds**. The first movement begins immediately. Change the delay per raid or choose **Use recorded delays**. Key holds, combinations and mouse gestures retain their durations. Combat waits replace the delay at checkpoints. The header shows the base duration. The actual time varies with combat, team changes, cards and buttons.
 
-Every room has a required final checkpoint at **0 enemies**. Each of the three stages shares the same route. Curse has three room checkpoints and Marine has four. Holiday has four room endings in the first segment and five in the second. ACX adds missing ones at the end for you to reposition. Drag a checkpoint, use the arrows or edit its list position or exact time. An out-of-order marker is highlighted when you try to play.
+Every room has a required final checkpoint at **0 enemies**. Both raids have four room endings in the first segment. Desert has three in the second segment and Holiday has five. ACX adds missing ones at the end for you to reposition. Drag a checkpoint, use the arrows or edit its list position or exact time. An out-of-order marker is highlighted when you try to play.
 
 Use the flag on an action or **+** beside a room ending to add an intermediate checkpoint. Choose a room and a limit from 1 to 99. A limit of 4 means ACX advances with four or fewer enemies. You can move farther into the room and then wait for zero. Only intermediate checkpoints can be removed.
 
 ACX checks the enemy counter to the left of the clock. After seeing the count above the limit, it requires two consecutive valid readings within the limit. If the first reading is already low, it requires six consecutive readings without an increase. An unreadable value interrupts confirmation. ACX skips rooms already cleared. F3 can skip a wait if the counter becomes unreadable. The end of the route still requires a clear room or confirmed cards.
 
-If the visible count stays unchanged above the limit for 10 seconds, ACX holds the last movement direction for 0.5 seconds and continues waiting. Each recovery movement starts with two 80 ms Space presses, 50 and 240 ms after the direction goes down. Both jumps fit inside the movement, including after a reversal. Every further 10 seconds without a change it reverses direction (W/S or A/D) and adds 0.5 seconds to the hold. This also applies in the boss room. A room or count change resets the sequence. Pausing, stopping, skipping the wait or losing focus releases both controls.
+At a room ending, if the preceding room still shows zero enemies ten seconds after the move, ACX retries the first sustained direction recorded between those rooms. If the current room still has enemies after twenty seconds without progress and two frames show **0 DPS**, ACX tries the recorded direction toward the next room. If the way is blocked, it shifts sideways, starting with the last recorded turn if possible. It checks again before trying forward from either side. Each attempt starts with a double jump. Before the next attempt, ACX waits another 20 seconds if enemies remain or 10 seconds if the preceding room is clear. The forward steps together use at most two seconds of the recorded hold. Side steps cover 1.5 seconds to either side. ACX still requires a confirmed clear or room change. A correction never consumes a recorded step.
+
+For other stalls, after twenty seconds with the same visible enemy count above the limit, ACX takes one recovery step and checks again. It waits another twenty seconds without progress before the next step. It moves down, up past the starting point and back to centre (S 0.5 s, W 1 s, S 0.5 s), then right, left and back to centre (D 0.5 s, A 1 s, D 0.5 s). Each full cycle increases the outward duration by 0.5 seconds and doubles that duration for the crossing. The return is timed and can drift around obstacles. Each step starts with a double jump. If the Auto sword is grey in two live combat frames, ACX taps T once during that wait. In the boss room ACX waits for zero enemies. When the digit is obscured, it can also recognise the Results sidebar in room 1/1, the reward prompt or a confirmed victory on two separate frames. A missing counter by itself never unlocks the chest. Only a second chest attempt adds a short step to the left. Changes to the room or enemy count reset the pattern. Pausing, stopping, skipping the wait or losing focus releases both controls.
 
 ## Chests and retries
 
-After the boss room clears, ACX equips CHEST and presses **E** even when the prompt is obscured. The normal chest never moves the character. If the same **E Open Chest** prompt is still visible after five seconds, ACX checks it twice before pressing **E** again. It can retry twice, with at least five seconds between attempts. Recovery is limited to the first 15 seconds. A missing or changed prompt, a reward, a possible result or an interruption cancels recovery. ACX can still wait for automatic opening and dismiss the reward in an empty area. It requires a result with **Retry** before switching back to RAID. If it cannot verify that screen it stops with CHEST equipped. Check the team before restarting manually.
+After the boss room clears, ACX equips CHEST and presses **E** even when the prompt is obscured. If the reward has not appeared after five seconds, ACX looks for the normal chest. ACX holds **W** for one second, releases it and presses **E**. It then tries **S** for two seconds, **E**, **W** for three seconds, **E**, and so on. Each leg adds one second and reverses direction. No jumps are used. ACX checks the screen at each stop and after each interaction. A normal prompt or the post-boss Results sidebar with zero enemies is required to proceed. A reward, a possible result, an ambiguous interaction or an interruption ends the search. Movement and retries stop after 95 seconds. ACX can still wait for automatic opening and dismiss the reward in an empty area. It requires a result with **Retry** before switching back to RAID. If it cannot verify that screen it stops with CHEST equipped. Check the team before restarting manually.
 
-**Free chest today** starts on for Curse, Marine and Holiday. At the first eligible clear of each type, ACX dismisses the normal reward, holds **A** for 0.25 seconds and presses **E** once without checking Inventory. It records the attempt on this computer just before pressing E. Copies of the same raid share that record across restarts. Each type resets independently at 09:00 local time, including during a loop. Changing the Holiday win counter reset does not move the free chest reset.
+**Free chest today** starts on for each raid type. At the first eligible clear of each type, ACX dismisses the normal reward, holds **A** for 0.25 seconds and presses **E** once without checking Inventory. It records the attempt on this computer just before pressing E. Copies of the same raid share that record across restarts. Each type resets independently at 09:00 local time, including during a loop. Changing the Holiday win counter reset does not move the free chest reset.
 
 **Already claimed the free chest manually or on another computer?** Turn off **Free chest today** for that raid before playback. ACX cannot check the server’s free allowance. The game could charge a key if the free chest was already used. The switch comes back on at the next reset.
 
-**Key Chest** controls additional paid openings and starts off by default. Each paid opening costs **one Raid Key**. If the daily attempt is unavailable or turned off, ACX presses **H** and checks for **Raid Key** in the visible inventory before moving to the second chest. The paid attempt is skipped if the key is missing, normal chest recovery was attempted or the reward took over 15 seconds. Neither mode attempts a second chest on a final results panel.
+**Key Chest** enables an additional attempt after the daily free chest. Each successful paid opening consumes one Raid Key. **Check Raid Key** is off by default for each recording. With Key Chest on, ACX steps left and presses **E** once without opening Inventory. Turn on **Check Raid Key** to have ACX press **H** first and skip the attempt if it cannot confirm a key. The daily free attempt skips Inventory in either case. ACX skips paid attempts after normal chest recovery, a reward delay over 15 seconds or a final results screen.
 
-On **Raid Completed**, ACX dismisses the reward, opens Champions with **C**, equips RAID and closes the menu. It checks the panel again and selects **Retry** between **Return** and **Next Tier**. ACX separates the yellow button from its lime neighbour and verifies both the heading and the button text even on small windows. Resuming on a confirmed victory counts that result once, including across restarts. A partial banner blocks **E** until the result is resolved. It also recognises **Out of Time**. ACX aims at the centre of the yellow button on the victory banner and confirms **Retry Raid** if it appears. It checks the first room twice before moving.
+On **Raid Completed**, ACX dismisses the reward, opens Champions with **C**, equips RAID and closes the menu. When attempts remain, ACX checks the panel again and selects **Retry** between **Return** and **Next Tier**. ACX separates the yellow button from its lime neighbour and verifies both the heading and the button text even on small windows. Resuming on a confirmed victory counts that result once, including across restarts. A partial banner blocks **E** until the result is resolved. It also recognises **Out of Time**. ACX aims at the centre of the yellow button on the victory banner and confirms **Retry Raid** if it appears. It checks the first room twice before moving.
 
 A direct load into room 1 can also follow **Next Tier**. Without a verified **Retry Raid** confirmation, ACX continues only when the same explicit tier number is readable on two frames before and after the click. Conflicting tiers stop playback even after a confirmation. ACX stops if the destination cannot be verified. These checks cannot undo a transition already accepted by the game.
 
-Defeats do not count as wins. After 15 standard wins ACX waits at Retry until the next local clock hour. Holiday has no hourly cap. After 25 Holiday wins, playback stops until the next daily reset. The default reset is **09:00 local time**, including on days when the clocks change.
+Only wins count. All regular raids share a daily limit of **60 wins**, one per free small chest. ACX saves the count across restarts. A smaller in-game balance reduces the number of remaining runs. After the last reward, ACX restores the combat team and returns to the lobby. Starting a queue from the lobby skips regular raids when the limit is reached.
 
-In **Holiday**, click the counter next to the team and delay controls. You can edit **Raids remaining** (0–25) and **Daily reset** while playback is stopped. Entering 18 remaining records 7 wins. The time and count are shared by all Holiday routes on this device and survive restarts. Changing the reset time keeps the remaining count shown in the editor.
+Holiday uses a separate estimate. Its sequence ends when the results show a grey **Retry** button with a countdown. A menu with zero available raids also advances the queue. The default reset is **09:00 local time**, including on days when the clocks change.
+
+In either raid, click the counter next to the team and delay controls. You can edit **Raids remaining** (0–60 in regular raids and 0–25 in Holiday) and **Daily reset** while playback is stopped. The time and count are shared by all recordings in the same group on this device and survive restarts. Changing the reset time keeps the remaining count shown in the editor.
 
 ### Resume with F7
 
 ACX takes several readings before moving. It starts at the earliest movement compatible with the visible stage and room. If enemies remain, it starts at the beginning of the room even if an intermediate threshold is already met. A confirmed zero allows it to continue to the next room. It can resume at cards, an advance button, the results screen or the Retry Raid dialog. If it cannot establish a location or transition, it stops.
 
-- On Curse and Marine, starting in a later zone skips up to the preceding room’s final checkpoint. If a key spans that point, only the remaining hold is played. If the stage title is unclear, ACX uses the shared route and verifies the stage when the cards close.
-- Holiday accepts both a continuous nine-room counter and separate four-room and five-room counters. ACX preserves intermediate waits in the current room.
+- ACX accepts both a continuous room counter and separate counters for each section. ACX preserves intermediate waits in the current room.
 
 The counter gives the room number only. Use F12 to resume at the exact same instant. F7 trims the first run only. Subsequent retries use the full route.
 
 ## Troubleshooting
+
+### Boss counter disappears
+
+When the boss counter vanishes, ACX keeps the chest locked while it looks for a result. It can identify a defeat from the red results panel and the paired **Return** and **Retry** buttons even if the title changes. A defeat follows the existing retry flow and never adds a win.
+
+If Roblox shows a confirmed disconnect during this wait, the daily queue can reconnect and resume the same task up to twice. Standalone playback stops on disconnect. An unidentified boss screen stops playback after two minutes without readable evidence. A live fight can last longer. The log records `boss.unreadable`, `vision.defeat_panel`, `cycle.raid_reconnect` and `boss.unresolved` without saving screenshots.
 
 ### Movement timing
 
@@ -167,9 +198,9 @@ During movement, a background worker checks for **Out of Time**. On Windows, ACX
 
 ### Cards stay open or the pointer does not move
 
-Stop with F7. In Windows, open the pencil beside the raid name, select **Check screen** and then **Check**. Return to Roblox within 30 seconds with the cards visible. After a few seconds, check the preview, captured dimensions and recognised card titles. This test sends no controls and saves no images. A black image can indicate a capture problem. Switch to windowed mode and make the entire game visible. Close the test, return to Roblox and press F7 to resume.
+Stop with F7. In Windows, open the pencil beside the raid name, select **Check screen** and then **Check**. Return to Roblox within 30 seconds with the cards visible. After a few seconds, check the preview, captured dimensions and detected card positions. This test sends no controls and saves no images. A black image can indicate a capture problem. Switch to windowed mode and make the entire game visible. Close the test, return to Roblox and press F7 to resume.
 
-ACX can act on a single clear reading of all buff names. For less certain readings, it checks that the same card wins at the same position, allowing animated borders to move. ACX starts at the centre of the chosen card and leaves a pointer already there in place. If the offer stays open, it rechecks the ranking and tries four other interior points on that card. If the same offer persists in a raid loop, ACX waits four seconds between further attempts. A retry needs a stable card selection before the pointer moves. A newly readable buff can change the ranking. On Windows the player stops if another window covers the selected point. The log distinguishes sending a click from confirming that the offer closed.
+ACX looks for the card bodies and artwork. Text, language and old priority lists do not affect the choice. It clicks the centre of the middle card. For an older two-card offer it selects the left card. If the offer stays open, ACX tries other points inside the same card and backs off after five attempts. A fresh detection is required to retry. The log distinguishes sending a click from confirming that the offer closed.
 
 ### Next Stage or Fight Boss stays visible
 
@@ -189,7 +220,7 @@ Stop playback and choose **Logs → Export ZIP**. If the application closed, reo
 
 Windows logs the pointer in physical client pixels immediately before and after button down and up. A verified click sends no second pointer movement on button down. The log also records tier readings and whether Retry was confirmed.
 
-The report includes system and app details, raid settings, playback timing and controls, game-relative clicks, focus changes, capture quality, counters, recognised cards and priorities, teams, chests and retries. It excludes images, arbitrary screen text, window titles and project files. While recording, ACX logs status, markers and counts without copying recorded keystrokes.
+The report includes system and app details, raid settings, playback timing and controls, game-relative clicks, focus changes, capture quality, counters, card positions, team roles, chests and retries. It excludes images, arbitrary screen text, window titles and project files. While recording, ACX logs status, markers and counts without copying recorded keystrokes.
 
 ACX keeps up to ten 4 MiB files and the last error context in the local `logs` directory. Abrupt exits can lose queued events. Export soon after a problem.
 
@@ -203,7 +234,7 @@ The library, wins and logs live in `%LOCALAPPDATA%\acx-auto-raids` on Windows an
 
 ## Maintaining the bundled routes
 
-The release maintainer can refresh the public templates from a local library containing one named project per template (Curse, Holiday and Marine). Run the following in a repository checkout. Keep the source library outside Git.
+The release maintainer can refresh the public templates from a local library containing one named project per template (Holiday and Desert). Run the following in a repository checkout. Keep the source library outside Git.
 
 ```bash
 python3 packaging/sync_routes.py /path/to/projects.json

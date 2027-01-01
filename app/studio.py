@@ -222,7 +222,7 @@ class Studio(Gtk.Application):
         else:
             filt=Gtk.FileFilter()
             filt.set_name(self.label('PNG screenshot') if png else self.label('Projects and recordings'))
-            for pattern in (('*.png','*.PNG') if png else ('*.json','*.macro')):
+            for pattern in (('*.png','*.PNG') if png else ('*.json','*.macro','*.acxmacro')):
                 filt.add_pattern(pattern)
             d.add_filter(filt)
         try:

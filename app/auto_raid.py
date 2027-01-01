@@ -6,26 +6,69 @@ from PIL import Image, ImageChops
 
 import diagnostics as diag
 from buffs import code, read_words, spans
-from card_session import Stop
+from card_session import FocusLost, Stop
 from labels import bars, matches, red_cross, title_height
-from tower import Tower, city_button, lines, lobby, locate, region, team_tab_point
+from tower import TeamSelector, Tower, city_button, lines, lobby, locate, region, travel_close, travel_icon
 
 
-def destination(frame, holiday):
-    """The city detail card offers Travel from other worlds and Return locally."""
-    raids = locate(frame, 'raids', (.51, .20, .92, .74))
-    if not raids:
-        raids = locate(frame, 'raids', (.71, .34, .82, .473), (155, 165, 135))
-    if not raids:
+def raid_portal(frame):
+    return (locate(frame, 'raids', (.51,.20,.92,.74)) or
+            locate(frame, 'raids', (.71,.34,.82,.473), (155,165,135)))
+
+
+def city_action(frame):
+    """Resolve the actual button under Champion City, not an animating caption."""
+    portal=raid_portal(frame)
+    if not portal:return None
+    top=title_height(frame)
+    unit=min(frame.width/1.78,frame.height-top)
+    if unit<260:return None
+    # The Raids shortcut and the city action have a fixed separation in
+    # the settled card. While zooming, Travel can briefly be far above it.
+    cx=frame.width/2+.12*unit
+    cy=(frame.height+top)/2+.275*unit
+    if abs(portal[0]-cx-.36*unit)>.055*unit or abs(portal[1]-cy+.353*unit)>.05*unit:
         return None
-    if not holiday:
-        return raids
-    for area in ((.40, .65, .76, .9), (.29, .60, .85, .92)):
-        for level in (155, 185, 130):
-            for text, confidence, (x, y) in lines(frame, region(frame, area), level):
-                if text in ('return', 'travel') and confidence >= 35 and y > raids[1]:
-                    return x, y
+    box=(cx-.127*unit,cy-.05*unit,cx+.127*unit,cy+.05*unit)
+    for level in (160,185,135):
+        for text,score,(x,y) in lines(frame,box,level):
+            if text not in ('travel','return') or score<35:continue
+            if abs(x-cx)>.028*unit or abs(y-cy)>.022*unit:continue
+            # Verify the exposed faces on both sides of the actual label.
+            sides=[frame.getpixel((round(x+k*unit),y))[:3] for k in (-.076,.076)]
+            if text=='travel' and not all(b>=165 and b-r>65 and g-r>45 for r,g,b in sides):
+                continue
+            if text=='return' and not all(b-r>24 and g-r>15 for r,g,b in sides):
+                continue
+            diag.image_event(frame,'travel.target',label=text,point=(x,y),portal=portal)
+            return text,(x,y)
+    # On hover the hand can hide the lettering. The two cyan gradients
+    # either side of the caption survive, unlike on the muted Return button.
+    for side in (-.075,.075):
+        x=round(cx+side*unit)
+        upper,mid,lower=[frame.getpixel((x,round(cy+k*unit)))[:3]
+                         for k in (-.012,0,.012)]
+        r,g,b=mid
+        if not (b>=215 and b-r>140 and g-r>95 and upper[1]-lower[1]>40
+                and upper[2]-lower[2]>12 and upper[0]-lower[0]>28):
+            return None
+    if travel_close(frame):
+        # Stay inside the button and off the text so another retry can read it.
+        point=round(cx-.065*unit),round(cy)
+        diag.image_event(frame,'travel.target',label='travel',point=point,portal=portal,
+                         evidence='cyan_button')
+        return 'travel',point
     return None
+
+
+def blue_planet(frame):
+    return locate(frame, 'blueplanet', (0, .17, .29, .62), (165, 135, 185))
+
+
+def blue_planet_travel(frame):
+    # The world name on the selected card must be independent of the sidebar.
+    if locate(frame, 'blueplanet', (.33, .10, .80, .69), (165, 135, 185)):
+        return locate(frame, 'travel', (.35, .61, .8, .93), (155, 185, 130))
 
 
 def entrance(frame, holiday, *, approached=False):
@@ -73,15 +116,22 @@ def auto_state(frame):
     return None
 
 
+HOLIDAY_LABELS = {'holidayraid', 'holidayvillage', 'holiday'}
+REGULAR_LABELS = {'deadmansrun', 'deadmanrun', 'desert', 'anthive', 'marines', 'marineford',
+                  'fireclan', 'ninja', 'cursecity', 'curse', 'ninjas'}
+
+
 def active_mission(frame):
     """Only needed when picking up a session already started in the game."""
     for level in (155, 175, 140):
         for label, score, _ in lines(frame, region(frame, (.26,.126,.74,.234)), level):
             if score < 40:
                 continue
-            if label == 'holidayraid':
+            # The OCR line can include the tier suffix at smaller sizes.
+            label = label.removesuffix('tier')
+            if label in HOLIDAY_LABELS:
                 return 'holiday'
-            if label in ('anthive','marines','fireclan','ninja','cursecity','curse','ninjas'):
+            if label in REGULAR_LABELS:
                 return 'regular'
     return None
 
@@ -154,19 +204,29 @@ def reconnect(frame):
     x, y = heading
     cx, cy = frame.width/2, (frame.height+title_height(frame))/2
     unit = (cy-y)/100
-    if unit <= .18 or abs(x-cx) > 10*unit:
-        return None
-    box = tuple(round(v+k*unit) for v,k in zip((x,y,x,y), (16,175,170,201)))
-    tile = frame.crop(box).convert('L').resize((490,84), Image.Resampling.LANCZOS)
-    for name, confidence, _ in read_words(tile,7):
-        if code(name) == 'reconnect' and confidence >= 55:
-            # Keep the mouse away from the caption in case of a missed click.
-            return round(x+141*unit), round(y+188*unit)
+    if unit>.18 and abs(x-cx)<=10*unit:
+        box = tuple(round(v+k*unit) for v,k in zip((x,y,x,y), (16,175,170,201)))
+        tile = frame.crop(box).convert('L').resize((490,84), Image.Resampling.LANCZOS)
+        for name, confidence, _ in read_words(tile,7):
+            if code(name) == 'reconnect' and confidence >= 55:
+                return round(x+141*unit), round(y+188*unit)
+    # Some layouts offset the heading or change the height of the message.
+    # Find the dark Reconnect caption on the light action in the lower half.
+    area=region(frame,(.30,.48,.74,.79))
+    tile=frame.crop(area).convert('L')
+    for text,score,(u,v) in read_words(tile,11):
+        if code(text)!='reconnect' or score<55 or area[1]+v<=y:continue
+        side=max(3,round(.022*tile.height))
+        light=tile.crop((u-3*side,v-side,u+3*side,v+side))
+        if sum(light.histogram()[175:])>.48*light.width*light.height:
+            diag.image_event(frame,'cycle.reconnect_label',point=(area[0]+u,area[1]+v))
+            return area[0]+u,area[1]+v
+    diag.image_event(frame,'cycle.reconnect_unreadable',heading=heading)
     return None
 
 
 def remaining(frame, cx, cy, d, holiday):
-    """Read the displayed allowance. The hourly manual raid cap does not apply."""
+    """Read the daily allowance shown by the game."""
     area = (-2.21,-.81,-.83,-.63) if not holiday else (-2.21,-.81,-1.23,-.63)
     label = r'wins\s*left' if holiday else r'small\s*chests\s*left\s*today'
     for level in (155, 136, 174):
@@ -228,10 +288,11 @@ class Panel:
     scroll: tuple
     remaining: int | None
     close: tuple | None = None
+    select: tuple | None = None
 
 
-def tier_panel(frame, holiday):
-    """Use Select Raid only as a visual anchor, never as a click target."""
+def tier_panel(frame, holiday, *, allow_unselected=False):
+    """Read both launch controls separately and anchor rows on Select Raid."""
     for x, y, r, b in bars(frame, 'bright_green', (.26, .63, .82, .94), .07, .32):
         d = r - x
         if not (3.4 < d/(b-y) < 7 and -.05*d < x-frame.width/2 < .24*d):
@@ -241,7 +302,7 @@ def tier_panel(frame, holiday):
         def read(area, level=163):
             return read_block(frame, x, y, d, area, level)
         titles = {code(s) for s, score, _ in read((-2.77,-2.16,-1.30,-1.86)) if score>32}
-        if not titles.intersection({'holidayraid'} if holiday else {'raids','raid','cursecity','marineford'}):
+        if not titles.intersection(HOLIDAY_LABELS if holiday else REGULAR_LABELS | {'raids', 'raid'}):
             continue
         cx, cy = frame.width/2, (frame.height+title_height(frame))/2
         left = remaining(frame, cx, cy, d, holiday)
@@ -272,6 +333,10 @@ def tier_panel(frame, holiday):
                     selected.add(tier)
             if len(selected)==1 and (auto or next(iter(selected))-1 in rows):
                 break
+        # Scrolling can move the selected row out of view. A visible
+        # row may be clicked, but launching still requires a blue selection.
+        if not selected and rows and allow_unselected:
+            return Panel(0,rows,auto,((x+.72*d)/frame.width,(y-.76*d)/frame.height),left,close)
         if len(selected)==1 and all(
                 abs((b[1]-a[1])/d - (j-i)*.48) < .16
                 for i, a in rows.items() for j, b in rows.items()):
@@ -287,7 +352,7 @@ def tier_panel(frame, holiday):
                             break
                     if current-1 in rows:
                         break
-            return Panel(current, rows, auto, ((x+.72*d)/frame.width,(y-.76*d)/frame.height), left, close)
+            return Panel(current, rows, auto, ((x+.72*d)/frame.width,(y-.76*d)/frame.height), left, close, ((x+r)//2,(y+b)//2))
     return None
 
 
@@ -299,68 +364,166 @@ class AutoRaid(Tower):
     def __init__(self, player, holiday):
         super().__init__(player)
         self.holiday = holiday
-        self.team = 'LOOT'
         self.name = 'Holiday Raid' if holiday else 'Raids'
 
     def prompt(self, frame):
         return entrance(frame, self.holiday, approached=True)
 
-    def travel(self):
-        self.hold(50)
-        image, city = self.until('Finding Champion City', city_button,
-                                 retry=self.retry_key(lobby, 50))
-        self.click(image, city)
-
-        def target(frame):
-            return destination(frame, self.holiday)
-
-        image, point = self.until('Finding ' + self.name, target,
-                                  retry=self.retry_click(city_button))
+    def reset_city_spawn(self, image):
+        """Return on the current world only dismisses the map. Force a fresh spawn."""
+        diag.event('travel.reset_city', via='Blue Planet')
+        world = blue_planet(image)
+        if not world:
+            image, world = self.until('Finding Blue Planet', blue_planet)
+        self.click(image, world)
+        self.wait(.75)
+        image, point = self.until('Travelling to Blue Planet', blue_planet_travel,
+                                  retry=self.retry_click(blue_planet))
         self.click(image, point)
-        self.until('Travelling to ' + self.name, lobby,
-                   retry=self.retry_click(target), seconds=100, interval=.45)
+        self.until('Travelling to Blue Planet', lobby, retry=self.retry_click(blue_planet_travel),
+                   seconds=100, interval=.45)
+        self.wait(1.35)
+        self.before_travel()
+        self.hold(50)
+        image, city = self.until('Finding Champion City', city_button, retry=self.retry_key(lobby, 50))
+        self.click(image, city)
+        self.wait(.65)
+
+        def fresh_travel(frame):
+            action = city_action(frame)
+            return action if action and action[0] == 'travel' else None
+
+        return self.until('Finding Holiday Raid', fresh_travel, retry=self.retry_click(city_button))
+
+    def travel(self):
+        already_open = self.before_travel(getattr(self, 'resume_map', False))
+        if not already_open:
+            self.hold(50)
+        # Reuse an open Champion City card, including a manual map selection.
+        def selected(frame):
+            if already_open and self.holiday:
+                action=city_action(frame)
+                if action:return action
+            point=city_button(frame)
+            return ('city',point) if point else None
+
+        image,(name,point)=self.until('Finding Champion City',selected,
+                                      retry=self.retry_key(lobby,50))
+        if name=='city':
+            self.click(image,point)
+            # Let the map zoom finish before locating either destination.
+            self.wait(.65)
+            if self.holiday:
+                image,(name,point)=self.until('Finding Holiday Raid',city_action,
+                                              retry=self.retry_click(city_button))
+            else:
+                image,point=self.until('Finding Raids',raid_portal,
+                                       retry=self.retry_click(city_button))
+        if self.holiday and name == 'return':
+            image, (name, point) = self.reset_city_spawn(image)
+        self.click(image,point)
+        def retry_destination(frame):
+            if not self.holiday:
+                return self.retry_click(raid_portal)(frame)
+            action=city_action(frame)
+            if action and action[0]=='travel':
+                return self.click(frame,action[1])
+            return False
+
+        self.until('Travelling to '+self.name,lobby,
+                   retry=retry_destination,seconds=100,interval=.45)
         if self.holiday:
+            # The lobby HUD can precede player control during the spawn animation.
+            if name=='travel':
+                self.wait(1.35)
             self.walk_to_holiday()
         else:
-            p = self.player
+            p=self.player
             p.checkpoint()
             try:
-                for key in (17, 32):
-                    p.button(key, True)
+                for key in (17,32):
+                    p.button(key,True)
                 self.wait(2)
             finally:
                 p.release()
-        self.until('Finding the raid entrance', self.prompt)
+        # If movement started during the spawn animation, the avatar can
+        # stay behind a candy cane. Try one jump only with a stable portal.
+        self.approach_offset = None
+        self.approach_retried = False
+        self.until('Finding the raid entrance', self.prompt,
+                   retry=self.retry_holiday_entrance if self.holiday else None)
+
+    def retry_holiday_entrance(self, frame):
+        if self.approach_retried or not lobby(frame):
+            return False
+        offset = holiday_offset(frame)
+        previous, self.approach_offset = self.approach_offset, offset
+        if offset is None or previous is None or abs(offset) > .14 or abs(previous-offset) > .02:
+            return False
+        self.approach_retried = True
+        p = self.player
+        p.checkpoint()
+        side = 30 if offset < 0 else 32
+        try:
+            p.button(17, True)
+            if abs(offset) > .06:
+                p.button(side, True)
+            self.hold(57, .32)
+            self.wait(.12)
+            self.hold(57, .17)
+            if side in p.held:
+                p.button(side, False)
+            self.wait(.45)
+        finally:
+            p.release()
+        self.wait(.35)
+        image = self.capture()
+        if not self.prompt(image) and lobby(image) and holiday_offset(image) is not None:
+            self.hold(17, .85)
+        return True
 
     def walk_to_holiday(self):
         self.hold(17, 3.55)
         self.wait(.35)
         # A fresh spawn can put the avatar behind either candy cane.
         # Step clear before moving sideways. Never move on a loading screen.
-        for _ in range(2):
+        corrections=0
+        for step in range(6):
             image = self.capture()
             if self.prompt(image) or not lobby(image):
                 return
             offset = holiday_offset(image)
             if offset is None:
-                return
+                # A flash or a passing player can hide the portal for a frame.
+                # Get a fresh reading before deciding to move.
+                self.wait(.45)
+                image=self.capture()
+                if self.prompt(image) or not lobby(image):
+                    return
+                offset=holiday_offset(image)
+                if offset is None:
+                    return
+            diag.image_event(image,'travel.approach',offset=round(offset,3),step=step+1)
             if abs(offset) > .06:
+                if corrections>=2:
+                    return
+                corrections+=1
                 self.hold(31, .54)
                 self.hold(30 if offset < 0 else 32, min(.90, abs(offset)*3.2))
                 self.hold(17, .80)
             else:
-                self.hold(17, .36)
+                self.hold(17, .50)
             self.wait(.35)
 
     def open_menu(self, detect):
-        self.open_picker(self.prompt)
-        self.verify_team()
-        self.until('Finding the raid entrance', self.prompt, retry=self.retry_key(team_tab_point, 46))
+        self.until('Finding the raid entrance', self.prompt)
         self.hold(18)
         return self.until('Opening ' + self.name, detect,
                           retry=self.retry_key(self.prompt, 18), seconds=25)
 
     def panel(self, frame):
+        if isinstance(getattr(self.player,'daily_routes',None),dict):
+            return tier_panel(frame,self.holiday,allow_unselected=True)
         return tier_panel(frame, self.holiday)
 
     def read_menu(self, frame):
@@ -369,13 +532,13 @@ class AutoRaid(Tower):
             return tiers
         return raid_choice(frame)
 
-    def leave_empty(self, frame, menu):
-        if menu.remaining != 0 or not menu.close:
+    def leave_empty(self, frame, menu, *, local_limit=False):
+        if (menu.remaining != 0 and not local_limit) or not menu.close:
             raise Stop('Could not confirm the raid limit.')
 
         def again(image):
             current = self.read_menu(image)
-            if current and current.remaining == 0:
+            if current and (current.remaining == 0 or local_limit):
                 return current.close
             return None
 
@@ -384,7 +547,24 @@ class AutoRaid(Tower):
 
     def begin(self):
         """Return False if this allowance is already exhausted."""
-        self.travel()
+        from victories import Victories
+        path=getattr(self.player,'victories_path',None)
+        if not self.holiday and path and Victories(path,theme='desert').regular_done:
+            return False
+        if getattr(self, 'resume_menu', False):
+            # A menu opened outside ACX has no proof of the active team.
+            # Close only a recognised menu, then verify LOOT and reopen it.
+            def close_menu(image):
+                menu = self.read_menu(image)
+                return menu and menu.close
+            image, close = self.until('Reading raid tiers', close_menu)
+            self.click(image, close)
+            self.until('Finding the raid entrance', self.prompt, retry=self.retry_click(close_menu))
+        else:
+            self.travel()
+        picker = TeamSelector(self.player, self.player.team_names['chest'])
+        picker.open_picker(self.prompt)
+        picker.verify_team()
         frame, menu = self.open_menu(self.read_menu)
         if menu.remaining == 0:
             self.leave_empty(frame, menu)
@@ -397,10 +577,16 @@ class AutoRaid(Tower):
             self.click(frame, menu.point)
             frame, menu = self.until('Reading raid tiers', self.panel,
                                      retry=self.retry_click(same_choice))
+        task = 'holiday' if self.holiday else 'regular'
+        settings = getattr(self.player, 'daily_options', None)
+        if isinstance(settings, dict):
+            from missions import exact_tier
+            frame, menu = exact_tier(self, frame, menu, settings[task]['tier'])
         frame, panel = self.select_tier(frame, menu)
         if panel.remaining == 0:
             self.leave_empty(frame, panel)
             return False
+        diag.event('cycle.auto', task=task, tier=panel.selected, remaining=panel.remaining)
         self.start_auto(frame, panel)
         return True
 
@@ -414,6 +600,11 @@ class AutoRaid(Tower):
                              available=bool(panel.auto), holiday=self.holiday)
             if panel.remaining == 0:
                 return frame, panel
+            settings = getattr(self.player, 'daily_options', None)
+            if isinstance(settings, dict) and panel.selected > settings['holiday' if self.holiday else 'regular']['tier']:
+                raise Stop('Raid selection changed.')
+            if panel.selected < 1:
+                raise Stop('Could not confirm the selected Auto Raid tier.')
             if panel.auto:
                 # A tier rerender can briefly show the previous control.
                 frame, fresh = self.until('Checking Auto Raid', self.panel)
@@ -452,7 +643,7 @@ class AutoRaid(Tower):
         raise Stop('No available Auto Raid tier found.')
 
     def start_auto(self, frame, panel):
-        if not panel.auto or panel.remaining == 0:
+        if not panel.auto or panel.selected < 1 or panel.remaining == 0:
             raise Stop('Auto Raid is unavailable.')
 
         def still_available(image):
@@ -494,22 +685,48 @@ def cycle_screen(frame):
     return None
 
 
+DEFAULT_TASKS = ('holiday', 'regular', 'tower')
+TOWER_TASKS = ('tower', 'tower1', 'tower2', 'tower3')
+
+
+def task_queue(tasks):
+    if tasks is None:
+        return DEFAULT_TASKS
+    if (not isinstance(tasks, list) or not 1 <= len(tasks) <= 32 or
+            any(t not in ('regular', 'holiday', *TOWER_TASKS) for t in tasks)):
+        raise ValueError('Invalid mission queue.')
+    return tuple(tasks)
+
+
 class DailyCycle(Tower):
-    """Run the in-game queues in order, then rotate the three Tower teams."""
+    """Run an immutable snapshot of the same queue for manual and timed starts."""
 
     mission = 'Daily missions'
 
     def establish(self):
-        def ready(image):
+        def screen(image):
             result = cycle_screen(image)
-            return result if result and result[0] != 'reconnect' else None
-
-        frame, state = self.until('Waiting for the lobby', cycle_screen, seconds=100, interval=.6)
-        if state[0] == 'reconnect':
-            self.click(frame, state[1])
-            frame, state = self.until('Reconnecting to Roblox', ready,
-                                      retry=self.retry_click(reconnect), seconds=140, interval=1)
-        return frame, state
+            if not result and isinstance(getattr(self.player,'daily_routes',None),dict):
+                from missions import resume_screen
+                progress=self.player.queue_progress
+                if (progress.index<len(progress.tasks) and
+                        progress.tasks[progress.index] in ('holiday','regular') and travel_close(image)):
+                    return 'travel_map',None
+                scene=resume_screen(image,progress)
+                if not scene and travel_icon(image):
+                    return 'lobby',None
+                return scene
+            return result
+        def ready(image):
+            result = screen(image)
+            return result if result and result[0]!='reconnect' else None
+        frame,state=self.until('Identifying the current mission',screen,retry=self.close_travel,seconds=100,interval=.6)
+        if state[0]=='reconnect':
+            self.click(frame,state[1])
+            frame,state=self.until('Reconnecting to Roblox',ready,
+                                   retry=lambda im: self.retry_click(reconnect)(im) or self.close_travel(im),
+                                   seconds=140,interval=1)
+        return frame,state
 
     def wait_for_result(self):
         """A rejoin, a missing frame or an allowance reset is not a finish."""
@@ -521,17 +738,44 @@ class DailyCycle(Tower):
                 return 'reconnect', None
             return None
 
-        frame, state = self.until('Waiting for Auto Raid results', result,
-                                  seconds=float('inf'), interval=4)
+        # Roblox owns this timer. While the app is in the background,
+        # send no input and wait for the same Roblox window to return.
+        while True:
+            try:
+                frame, state = self.until('Waiting for Auto Raid results', result,
+                                          seconds=float('inf'), interval=4)
+                break
+            except FocusLost:
+                p = self.player
+                if p.held or p.stop.is_set():
+                    raise
+                diag.event('auto.wait_focus')
+                while not p.stop.wait(.5):
+                    active = p.screen.active()
+                    if active:
+                        if active[0] != p.rect[0]:
+                            raise
+                        break
+                else:
+                    raise Stop('Playback stopped.')
         if state[0] == 'reconnect':
             return False
 
-        def still_finished(image):
+        def retry_return(image):
             current = auto_state(image)
-            return current[1] if current and current[0] == 'return' else None
+            if not current or current[0] != 'return':
+                return False
+            # The first click on the left of the button can be ignored.
+            # Only use its centre on a newly confirmed results screen.
+            x, y = current[1]
+            for left, top, right, bottom in bars(image, 'blue', (.17, .66, .85, .99), .073, .36):
+                if left <= x < right and top <= y < bottom:
+                    x = (left + right) // 2
+                    break
+            return self.click(image, (x, y))
 
         self.click(frame, state[1])
-        self.after_results(still_finished)
+        self.after_results(retry_return)
         return True
 
     def after_results(self, retry=None):
@@ -551,37 +795,161 @@ class DailyCycle(Tower):
                                             retry=retry, seconds=140, interval=.75)
         if menu:
             target.leave_empty(frame, menu)
+            if isinstance(getattr(self.player, 'daily_routes', None), dict) and self.player.victories_path:
+                from victories import Victories
+                Victories(self.player.victories_path, holiday=target.holiday,
+                          theme='holiday' if target.holiday else 'desert').observe_remaining(0)
+
+    def automatic_raid(self, task, screen):
+        """Resume an active timer without starting a second raid or touching Stop."""
+        for attempt in range(3):
+            if screen not in ('running', 'return'):
+                if screen not in ('lobby', 'travel_map', 'raid_menu'):
+                    raise Stop('Unexpected Auto Raid screen.')
+                raid = AutoRaid(self.player, holiday=task == 'holiday')
+                raid.resume_menu = screen == 'raid_menu'
+                raid.resume_map = screen == 'travel_map'
+                if not raid.begin():
+                    return
+            if self.wait_for_result():
+                return
+            if attempt == 2:
+                break
+            frame, (screen, point) = self.establish()
+            if screen in ('running', 'return') and active_mission(frame) != task:
+                raise Stop('Could not identify the active Auto Raid.')
+            if screen == 'raid_menu' and point != task:
+                raise Stop('A different raid menu is already open.')
+        raise Stop('Roblox disconnected while waiting for Auto Raid.')
+
+    def recorded_raid(self,task,screen,theme):
+        """A rejoin keeps the task, daily tier and counters on the same queue item."""
+        from missions import play_route, resolve_route, route_player, run_raid
+        from recovery import RaidDisconnected
+        p=self.player
+        for attempt in range(3):
+            try:
+                if screen=='route':
+                    play_route(p,route_player(p,task,theme),resume=True)
+                else:
+                    raid=AutoRaid(p,holiday=task=='holiday')
+                    raid.resume_menu=screen=='raid_menu'
+                    raid.resume_map=screen=='travel_map'
+                    run_raid(raid,task)
+                return
+            except RaidDisconnected:
+                if attempt==2:raise
+                p.checkpoint()
+                diag.event('cycle.raid_reconnect',attempt=attempt+1,task=task)
+                # Reacquire the dialog instead of clicking a cached coordinate.
+                # establish() clicks only the verified Reconnect label.
+                _,(screen,point)=self.establish()
+                if screen=='route':
+                    index,theme=resolve_route(p.queue_progress,point)
+                    if index!=p.queue_progress.index or theme!=p.queue_progress.theme:
+                        raise Stop('The active raid changed after reconnecting.')
+                elif screen=='raid_menu' and point==task:
+                    continue
+                elif screen not in ('lobby','travel_map'):
+                    raise Stop('Could not verify the raid after reconnecting.')
+
+    def run_recorded(self, tasks):
+        """Pick up the live scene first, using a local checkpoint in the lobby."""
+        from missions import park, resolve_route
+        from queue_progress import QueueProgress
+        p=self.player
+        progress=p.queue_progress=QueueProgress(p)
+        index=progress.index
+        frame,(screen,point)=self.establish()
+        theme=None
+        if screen=='route':
+            if p.daily_mode == 'auto':
+                # Never forfeit a live manual match on a timer.
+                raise Stop('A manual raid is already in progress.')
+            index,theme=resolve_route(progress,point)
+        elif screen=='raid_menu':
+            index=progress.locate((point,))
+            if index is None:raise Stop('A different raid menu is already open.')
+        elif screen in ('tower_live','tower_menu'):
+            index=progress.locate(TOWER_TASKS)
+            if index is None:raise Stop('Tower is already in progress.')
+        elif screen in ('running','return'):
+            active=active_mission(frame)
+            index=progress.locate((active,))
+            if index is None:raise Stop('Could not identify the active Auto Raid.')
+        elif screen not in ('lobby','travel_map'):
+            raise Stop('Unexpected Auto Raid screen.')
+        elif progress.finished:
+            p.show('Queue already completed.')
+            return
+        diag.event('cycle.resume',index=index,scene=screen,theme=theme,mode=p.daily_mode)
+        while index<len(tasks):
+            p.checkpoint()
+            task=tasks[index]
+            p.task_progress=dict(index=index,total=len(tasks),id=task)
+            team=progress.team if index==progress.index else 0
+            progress.save(index,theme=theme,team=team)
+            diag.event('cycle.task',task=task,index=index,total=len(tasks),scene=screen)
+            if task in TOWER_TASKS:
+                tower=Tower(p,task=task)
+                tower.from_raids=index>0 and tasks[index-1] in ('regular','holiday')
+                tower.resume_live=screen=='tower_live'
+                tower.run()
+            elif p.daily_mode == 'auto' or screen in ('running','return'):
+                self.automatic_raid(task, screen)
+            else:
+                self.recorded_raid(task,screen,theme)
+            diag.event('cycle.finished',task=task,index=index)
+            index+=1
+            progress.save(index)
+            screen,theme='lobby',None
+        park(p)
+        progress.save(index,finished=True)
 
     def run(self):
-        index = 0
-        retries = 0
-        while index < 2:
-            frame, (screen, point) = self.establish()
-            if screen == 'lobby':
-                current = AutoRaid(self.player, holiday=index == 0)
-                if not current.begin():
-                    diag.event('cycle.empty', mission=current.name)
-                    index += 1
+        tasks = getattr(self.player, 'tasks', None)
+        if not isinstance(tasks, tuple):
+            tasks = DEFAULT_TASKS
+        if isinstance(getattr(self.player,'daily_routes',None),dict):
+            return self.run_recorded(tasks)
+        index = retries = 0
+        while index < len(tasks):
+            self.player.checkpoint()
+            task = tasks[index]
+            self.player.task_progress = dict(index=index, total=len(tasks), id=task)
+            diag.event('cycle.task', task=task, index=index, total=len(tasks), retry=retries)
+            if task in TOWER_TASKS:
+                tower = Tower(self.player, task=task)
+                # Both raid portals can say Play. Only use that prompt when
+                # starting directly at Tower, never after returning from raids.
+                tower.from_raids = index > 0 and tasks[index-1] in ('regular','holiday')
+                tower.run()
+            else:
+                frame, (screen, point) = self.establish()
+                if screen == 'lobby':
+                    current = AutoRaid(self.player, holiday=task == 'holiday')
+                    if not current.begin():
+                        diag.event('cycle.empty', mission=current.name)
+                        index += 1
+                        retries = 0
+                        continue
+                elif screen in ('running', 'return'):
+                    # Do not travel over an active Auto Raid. Resume its first
+                    # remaining occurrence, including in reordered queues.
+                    active = active_mission(frame)
+                    if active not in ('regular','holiday') or active not in tasks[index:]:
+                        raise Stop('Could not identify the active Auto Raid.')
+                    index = tasks.index(active, index)
+                    task = tasks[index]
+                    self.player.task_progress = dict(index=index, total=len(tasks), id=task)
+                    diag.event('cycle.resume', task=task, index=index)
+                else:
+                    raise Stop('Unexpected Auto Raid screen.')
+                if not self.wait_for_result():
+                    retries += 1
+                    if retries > 2:
+                        raise Stop('Roblox disconnected repeatedly.')
                     continue
-            elif screen in ('running', 'return'):
-                # Resume in place. Never use a fresh travel shortcut or start
-                # button on top of a game-managed queue.
-                active = active_mission(frame)
-                if active == 'regular':
-                    index = 1
-                elif active != 'holiday' or index != 0:
-                    raise Stop('Could not identify the active Auto Raid.')
-            else:
-                raise Stop('Unexpected Auto Raid screen.')
-
-            if self.wait_for_result():
-                diag.event('cycle.finished', holiday=index == 0)
-                retries = 0
-                index += 1
-            else:
-                # A disconnect after the last reward can hide Return. Reopen
-                # the same menu after reconnecting to read the live allowance.
-                retries += 1
-                if retries > 2:
-                    raise Stop('Roblox disconnected repeatedly.')
-        Tower(self.player).run()
+            diag.event('cycle.finished', task=task, index=index)
+            index += 1
+            retries = 0

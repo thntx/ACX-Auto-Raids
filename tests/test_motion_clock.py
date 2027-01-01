@@ -76,6 +76,32 @@ class MotionClock(unittest.TestCase):
         p.raid.poll()
         self.assertIsNone(p.raid.scanner)
 
+    def test_compositor_latency_does_not_accumulate_on_held_direction(self):
+        p=self.make_player()
+        now=0.
+        stamps=[]
+        class Done(Exception):pass
+        def wait(seconds):
+            nonlocal now
+            now+=seconds
+        def focus(_):
+            if p.index==1:raise Done()
+            wait(.03)
+        p.screen.check_focus=focus
+        p.stop.wait=wait
+        p.raid.poll=lambda:None
+        p.button=lambda key,down:stamps.append(now)
+        events=[[0,'KP',32]]
+        for i in range(11):
+            events.extend([[150000+i*300000,'KP',17],[300000+i*300000,'KR',17]])
+        events.append([3500000,'KR',32])
+        p.parts[0].update(events=events,duration=3500000)
+        with patch.object(playback,'time',SimpleNamespace(monotonic=lambda:now)):
+            with self.assertRaises(Done):p.play_runs()
+        self.assertAlmostEqual(stamps[-1]-stamps[0],3.5,delta=.03)
+        for i in range(1,23,2):
+            self.assertAlmostEqual(stamps[i+1]-stamps[i],.15,delta=.01)
+
     def test_stalled_clock_does_not_collapse_key_pairs(self):
         p=self.make_player()
         now=0.

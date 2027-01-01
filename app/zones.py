@@ -55,13 +55,13 @@ def group_boxes(mask,minh,maxh):
     return [(x,y,r,b) for x,y,r,b,k in groups if minh<=b-y<=maxh and
             1.55*(b-y)<=r-x<=5.4*(b-y) and k>.31*(r-x)*(b-y)]
 
-def bars(rgb,*,with_clock=False):
+def bars(rgb,*,with_clock=False,tinted=False):
     w,h=rgb.size
     r,g,b=rgb.split()
     low,high,sub=ImageChops.darker,ImageChops.lighter,ImageChops.subtract
     def band(ch,a,z):
         return ch.point([255 if a<=v<=z else 0 for v in range(256)])
-    navy=low(low(band(r,0,40),band(g,24,80)),low(band(b,32,105),low(band(sub(g,r),12,255),band(sub(g,b),0,2))))
+    navy=low(low(band(r,0,40),band(g,20 if tinted else 24,80)),low(band(b,32,105),low(band(sub(g,r),8 if tinted else 12,255),band(sub(g,b),0,2))))
     peak=high(high(r,g),b)
     black=low(band(peak,0,50),band(sub(peak,low(low(r,g),b)),0,16))
     unit=min(h/.24,w*.5625/.76)
@@ -224,11 +224,81 @@ def checked_count(pale,left,white,tiny):
 
 def read_hud(image,*,allow_partial=False,guard=None):
     found=_read_hud(image,allow_partial=allow_partial,guard=guard)
+    if found is None and not (guard and guard.limit) and image.width>=1400:
+        # Only the top band contains the HUD. Require agreement at two
+        # scales, never infer a cleared room or a dead boss from a fallback.
+        band=image.crop((0,0,image.width,round(image.height*.24)+1))
+        readings=[]
+        for width in (1100,1292):
+            h=round(image.height*width/image.width)
+            scaled=Image.new('RGB',(width,h))
+            scaled.paste(band.resize((width,round(h*.24)),Image.Resampling.BICUBIC))
+            reading=_read_hud(scaled,tinted=True)
+            if not reading or not reading[2] or reading[1] not in (7,9):break
+            readings.append(reading)
+        if len(readings)==2 and readings[0]==readings[1]:
+            found=readings[0]
+            diag.image_event(image,'hud.scaled',hud=found)
     diag.image_event(image,'hud.read',partial=allow_partial,room=found[0] if found else None,
                      rooms=found[1] if found else None,enemies=found[2] if found else None)
     return found
 
-def _read_hud(image,*,allow_partial=False,guard=None):
+def room_fraction(pale,white,tiny,box):
+    """Read the icon, both room digits and separator at the detected scale."""
+    height=box[3]-box[1]
+    mask=tiny if height<18 else white
+    room=read_box(mask,box,True)
+    if height<14 or not room:
+        alternate=match_reading(pale,box,True)
+        if alternate is not None:room=alternate
+    room=room or read_box(tiny if mask is white else white,box,True)
+    if room:return room
+    # Anti-aliased strokes can join the slash and room digit. Re-read
+    # only the actual capsule and require agreement at two higher levels.
+    patch=pale.crop(box)
+    votes=[]
+    for threshold in (165,180,200):
+        ink=patch.point([255 if v>=threshold else 0 for v in range(256)])
+        value=read_box(ink,(0,0,*patch.size),True)
+        if value:votes.append(value)
+    if len(votes)>=2 and len(set(votes))==1:return votes[0]
+
+
+def boss_count(pale,box):
+    """Retry a merged boss digit on its own capsule, with the skull present."""
+    x,y,r,b=box
+    votes=[]
+    def vote(area,levels):
+        patch=pale.crop(area)
+        for threshold in levels:
+            ink=patch.point([255 if v>=threshold else 0 for v in range(256)])
+            value=read_box(ink,(0,0,*patch.size),False,check_icon=True)
+            if value is not None:votes.append(value)
+    vote(box,(165,180,200))
+    # A bright effect can erase the top of both outer borders at once.
+    # Recover only height, keeping the original horizontal bounds so
+    # neither the timer nor the boss health text can supply a digit.
+    width,height=r-x,b-y
+    if len(votes)<2 and 3.55*height<width<5*height:
+        pad=round((width/3.1-height)/2)
+        vote((x,y-pad,r,b+pad),(117,150,180))
+    if len(votes)>=2 and len(set(votes))==1:return votes[0]
+
+
+def restore_room_border(left,right):
+    """Only expand a clipped outer capsule if the opposite edge still lines up."""
+    _,top,_,bottom=left
+    x,y,r,b=right
+    height=bottom-top
+    if not .65*height<=b-y<height:return None
+    if not .75*(left[2]-left[0])<=r-x<=1.3*(left[2]-left[0]):return None
+    tolerance=max(1,round(.08*height))
+    if y>top and abs(b-bottom)<=tolerance:return (x,top,r,b)
+    if b<bottom and abs(y-top)<=tolerance:return (x,y,r,bottom)
+    return None
+
+
+def _read_hud(image,*,allow_partial=False,guard=None,tinted=False):
     """A numbered separator can identify its room even if the enemy count is blurry."""
     w,h=image.size
     band=image.crop((round(w*.12),0,round(w*.88),round(h*.24)))
@@ -240,7 +310,7 @@ def _read_hud(image,*,allow_partial=False,guard=None):
     answers=set()
     positions=set()
     if guard:guard.candidate=None
-    for left,clock,right in bars(band,with_clock=True):
+    for left,clock,right in bars(band,with_clock=True,tinted=tinted):
         if guard:
             dx=round(w*.12)
             enemy=(left[0]+dx,left[1],left[2]+dx,left[3])
@@ -253,12 +323,14 @@ def _read_hud(image,*,allow_partial=False,guard=None):
         # Tiny text suffers from aliasing. Cross-check the fraction against
         # normalized digit shapes and read the two fields independently.
         mask=tiny if right[3]-right[1]<18 else white
-        room=read_box(mask,right,True)
-        if right[3]-right[1]<14 or not room:
-            alternate=match_reading(pale,right,True)
-            if alternate is not None:room=alternate
-        if room is None:
-            room=read_box(tiny if mask is white else white,right,True)
+        room=room_fraction(pale,white,tiny,right)
+        if not room:
+            # Transparent HUD backgrounds sometimes hide a few rows of the
+            # navy border. Recover the crop, never reuse the previous digits.
+            expanded=restore_room_border(left,right)
+            if expanded:
+                room=room_fraction(pale,white,tiny,expanded)
+                if room:diag.image_event(image,'hud.border_restored',before=right,after=expanded,room=room)
         if not room:continue
         if guard and guard.limit and room[1] not in guard.totals:
             diag.image_event(image,'hud.checkpoint',enemy_box=enemy,timer_box=timer,room=room,reason='room')
@@ -271,6 +343,7 @@ def _read_hud(image,*,allow_partial=False,guard=None):
             count=read_box(mask,left,False)
             if count is None:count=match_reading(pale,left,False)
             if count is None:count=read_box(tiny if mask is white else white,left,False)
+            if count is None and room==(1,1):count=boss_count(pale,left)
         if guard:
             if aligned and room[1] in guard.totals:positions.add((timer,enemy))
             diag.image_event(image,'hud.checkpoint',enemy_box=enemy,timer_box=timer,room=room,
@@ -327,7 +400,7 @@ class ZoneGate:
 
 def watch(screen,rect,count,finished,skip,report,seek_cards,cards_ready,points=None):
     """Own the video stream only during a route. The player owns all inputs."""
-    from buffs import bounds,inspect_cards,NAMES
+    from buffs import bounds,inspect_cards
     gate=ZoneGate()
     while not finished.is_set():
         frame=screen.frame(rect)
@@ -339,7 +412,7 @@ def watch(screen,rect,count,finished,skip,report,seek_cards,cards_ready,points=N
         if points is not None:gate=points.gate
         if seek_cards.is_set() or (gate.current and not reading):
             boxes=bounds(frame,count)
-            if boxes:offer=not gate.current or bool(inspect_cards(frame,count,NAMES,boxes))
+            if boxes:offer=not gate.current or bool(inspect_cards(frame,count,boxes=boxes))
         if points is not None:
             skipped=skip.is_set()
             if skipped:skip.clear()
@@ -386,9 +459,17 @@ class PointGate:
             return self.gate.current
 
 
+SEVEN_ROOM_MAPS=('desert','curse','ninja','ants','marine')
+
+
+def raid_rooms(theme):
+    return 7 if theme in SEVEN_ROOM_MAPS else 9
+
+
 class ClearGate:
     # Each stop needs its own fresh set of observations. Unknown frames reset it.
-    def __init__(self,kind,*,holiday_first=False,point=None):
+    def __init__(self,kind,*,holiday_first=False,point=None,rooms=9):
+        self.rooms=rooms
         self.point=point
         self.current_room=None
         self.above=set()
@@ -412,11 +493,11 @@ class ClearGate:
         elif reading and reading[1]>1:
             room,total,n=reading
             if self.point is not None:
-                # A continuous 1–9 counter and separate 1–4 / 1–5 counters
+                # A continuous counter and separate counters for each section
                 # both describe the same route. Do not mix their readings.
                 target,limit=self.point
                 if self.kind in (1,2) and not self.applies(reading):return True
-                actual=room+4 if self.kind=='point' and not self.holiday_first and total==5 else room
+                actual=room+4 if self.kind=='point' and not self.holiday_first and total==self.rooms-4 else room
                 if not target:
                     # An unnumbered checkpoint belongs to the room in which
                     # we stopped, even if the HUD skips its last zero frame.
@@ -437,8 +518,8 @@ class ClearGate:
                             if self.last==evidence and n>self.previous_count:self.streak=0
                             self.previous_count=n
             elif self.kind=='final':
-                # Holiday can show the full 9-room counter across both routes.
-                end=room==total or (self.holiday_first and (room,total)==(4,9))
+                # The first section always ends in room four.
+                end=room==total or (self.holiday_first and (room,total)==(4,self.rooms))
                 if end and n==0:evidence=reading
             elif not self.applies(reading):
                 # The counter changed while waiting. Ignore the other zone's enemies.

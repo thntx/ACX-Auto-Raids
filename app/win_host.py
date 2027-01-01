@@ -64,7 +64,7 @@ class PlayerWindow:
         if save:paths=self.window.create_file_dialog(webview.FileDialog.SAVE,save_filename=Path(name).name)
         else:
             title={'es':'Proyecto','ca':'Projecte','pt':'Projeto','fr':'Projet'}.get(self.language,'Project')
-            kinds=('PNG (*.png)',) if png else (title+' (*.json;*.macro)',)
+            kinds=('PNG (*.png)',) if png else (title+' (*.json;*.macro;*.acxmacro)',)
             paths=self.window.create_file_dialog(webview.FileDialog.OPEN,file_types=kinds)
         if paths:return Path(paths if isinstance(paths,str) else paths[0])
 

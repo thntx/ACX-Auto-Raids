@@ -16,7 +16,10 @@ def masks(rgb,colour):
         # broad yellow test, but green there is much stronger than red.
         if colour=='gold':return sub(yellow,above(sub(g,r),13))
         return yellow
-    if colour=='red':return low(above(r,115),above(sub(r,g),70))
+    if colour in ('red','result_red'):
+        # The city skyline behind the translucent result can meet the
+        # broad red mask all the way down to the edge of Return.
+        return low(above(r,171 if colour=='result_red' else 115),above(sub(r,g),70))
     if colour=='blue':return low(above(b,134),above(sub(b,r),75))
     raise ValueError('color')
 
@@ -274,6 +277,17 @@ def confirm_retry(frame):
                 return ('Confirm',round(x+.84*d),(y+b)//2)
     return None
 
+def cancel_retry(frame):
+    """Cancel only an identified Retry Raid prompt, never a generic red button."""
+    from tower import lines
+    confirm=confirm_retry(frame)
+    if not confirm:return None
+    for x,y,r,b in result_bars(frame,(.18,.39,.5,.81),.04,.21):
+        if not y<=confirm[2]<b:continue
+        if any(text=='cancel' and score>=40 for text,score,_ in lines(frame,(x,y,r,b),155)):
+            return 'Cancel',(x+r)//2,(y+b)//2
+    return None
+
 LOSS_LABELS={'outoftime','defeat','defeated','raidfailed','timesup','timeup'}
 
 def _compact_banner(frame,x,y,r,b,victory,heading,label):
@@ -298,6 +312,13 @@ def _compact_banner(frame,x,y,r,b,victory,heading,label):
     return heading,label
 
 
+def result_bars(frame,area,minimum,maximum):
+    # Prefer the bright face of Return. The dimmer mask is still useful
+    # during a fade and for older panels. Keep the two searches separate.
+    for colour in ('result_red','red'):
+        yield from bars(frame,colour,area,minimum,maximum)
+
+
 def _result_row(frame):
     """Anchor a three-button banner on its unhovered Return and Next Tier.
 
@@ -305,7 +326,7 @@ def _result_row(frame):
     Retry can grow into the lime bar when hovered. Use the same inner point
     and title scale on both frames, independent of the window aspect ratio.
     """
-    for x,y,r,b in bars(frame,'red',(.12,.04,.50,.44),.045,.22):
+    for x,y,r,b in result_bars(frame,(.12,.04,.50,.44),.045,.22):
         d=r-x
         if not (4.1<d/(b-y)<10 and 1.05*d<frame.width/2-(x+r)/2<1.98*d):continue
         region=frame.crop((round(x+2.35*d),y,round(x+2.85*d),b))
@@ -373,19 +394,20 @@ def victory_panel(frame):
     The yellow and lime buttons can merge in the yellow mask. Relative to
     Return, the centre of Retry stays fixed even when it grows on hover.
     """
-    def match(cx,cy,scale):
+    def match(cx,cy,scale,*,check_return=False):
         def box(left,top,right,bottom):
             return (round(cx+left*scale),round(cy+top*scale),
                     round(cx+right*scale),round(cy+bottom*scale))
         def filled(left,colour):
             patch=frame.crop(box(left,-18,left+70,18))
             return masks(patch,colour).histogram()[255]>.72*patch.width*patch.height
+        if check_return and not (filled(-225,'red') and filled(170,'red')):return None
         if not (filled(405,'gold') and filled(810,'gold') and filled(1090,'green')):return None
         if not matches(frame,box(-289,-1320,238,-1220),{'raidcompleted'}):return None
         if not matches(frame,box(503,-37,676,45),{'retry'}):return None
         return ('Retry',round(cx+640*scale),round(cy))
 
-    for x,y,r,b in bars(frame,'red',(.035,.52,.45,.98),.06,.31):
+    for x,y,r,b in result_bars(frame,(.035,.52,.45,.98),.06,.31):
         cx,cy=(x+r)/2,(y+b)/2
         # The panel may be offset within the client. Measure Return itself
         # first. Keep the centre-based estimate for a zoomed Return button.
@@ -396,7 +418,56 @@ def victory_panel(frame):
         if not choice and abs(measured-centred)*1320>=1:
             choice=match(cx,cy,centred)
         if choice:return choice
+
+    # If even the bright Return touches scenery, use the isolated gold
+    # centre bar. Verify its two neighbours, heading and label at that
+    # scale. A colour or position alone must never trigger a click.
+    for x,y,r,b in bars(frame,'gold',(.235,.52,.615,.98),.06,.31):
+        d=r-x
+        if not 4.4<d/(b-y)<8.1:continue
+        scale=d/590
+        cx,cy=(x+r)/2-640*scale,(y+b)/2
+        if abs(cx+848*scale-frame.width/2)>.36*d:continue
+        choice=match(cx,cy,scale,check_return=True)
+        if choice:return choice
     return None
+
+def defeat_panel(frame):
+    """Recognise a red results panel even when its defeat title differs.
+
+    The header, the red Return and gold Retry must belong to one layout.
+    Measure from the centre of Retry so the hover animation stays harmless.
+    """
+    for x,y,r,b in bars(frame,'gold',(.42,.52,.98,.98),.085,.45):
+        cx,cy=(x+r)/2,(y+b)/2
+        unit=(cx-frame.width/2)/.53
+        if not (.83*unit<=r-x<=1.23*unit and .052*unit<b-y<.135*unit):
+            continue
+        def box(l,t,right,bottom):
+            return (round(cx+l*unit),round(cy+t*unit),
+                    round(cx+right*unit),round(cy+bottom*unit))
+        def red(area):
+            tile=frame.crop(box(*area))
+            return masks(tile,'result_red').histogram()[255] / max(1,tile.width*tile.height)
+        if not _gold_edges(frame,x,y,r,b):continue
+        # The red title ribbon is on the left. A green success panel,
+        # the lime Next Tier and an isolated gold action are never a loss.
+        if (red((-1.51,-1.20,-.80,-1.115))<.45 or
+                red((-1.47,-.028,-1.34,.028))<.65 or
+                red((-.78,-.028,-.65,.028))<.65):continue
+        heading=box(-1.54,-1.215,-.79,-1.095)
+        text=frame.crop(heading)
+        white=ImageChops.darker(ImageChops.darker(*text.split()[:2]),text.getchannel(2))
+        if sum(white.histogram()[160:])<.009*white.width*white.height:continue
+        if matches(frame,heading,{'raidcompleted','raidcomplete','victory'}):continue
+        if not matches(frame,box(-1.31,-.042,-.99,.042),{'return'}):continue
+        if not (_hover_word(frame,box(-.21,-.043,.04,.043),{'retry'}) or
+                matches(frame,(x+.28*(r-x),y+.08*(b-y),x+.53*(r-x),b),{'retry'})):
+            continue
+        diag.image_event(frame,'vision.defeat_panel',box=(x,y,r,b))
+        return ('Retry',round(cx),round(cy))
+    return None
+
 
 def result_choice(frame,reason):
     """Only accept Retry with its corresponding results heading."""
@@ -429,7 +500,75 @@ def result_choice(frame,reason):
     return None
 
 def retry_button(frame,reason):
-    return result_choice(frame,reason) or banner_choice(frame,reason)
+    hit=result_choice(frame,reason) or banner_choice(frame,reason)
+    if hit or reason!='timeout':return hit
+    return defeat_panel(frame)
+
+
+def _grey_timer(frame, box):
+    """Require a disabled control with a clock, not a missing gold button."""
+    from buffs import read_words
+    x,y,r,b=box
+    w,h=r-x,b-y
+    for start in (.10,.79):
+        patch=frame.crop((round(x+w*start),round(y+.19*h),
+                          round(x+w*(start+.11)),round(b-.19*h)))
+        samples=patch.resize((8,6)).getcolors()
+        if sum(n for n,rgb in samples if 40<=max(rgb)<=227 and max(rgb)-min(rgb)<=39)<30:
+            return False
+    for a,z in ((.04,.96),(-.94,1.08)):
+        crop=frame.crop((round(x+.04*w),round(y+a*h),round(r-.04*w),round(y+z*h)))
+        for threshold in (194,157):
+            channels=crop.split()
+            pale=ImageChops.darker(channels[0],ImageChops.darker(*channels[1:]))
+            ink=pale.point([0 if v>=threshold else 255 for v in range(256)])
+            rect=ImageOps.invert(ink).getbbox()
+            if not rect or rect[3]-rect[1]<4:continue
+            ink=ink.crop(rect)
+            ink=ink.resize((round(ink.width*48/ink.height),48))
+            text=''.join(t for t,_,_ in read_words(ImageOps.expand(ink,12,255),7)).lower()
+            if re.search(r'\d{1,2}[:.]\d{2}|\d+[hms](?:\d+[ms])?|\d+sec',text):
+                return True
+    return False
+
+
+def cooldown_return(frame,reason):
+    """The red Return next to a grey countdown is the only safe destination."""
+    if not isinstance(frame,Image.Image):return None
+    won=reason=='completed'
+    w=frame.width
+    for compact,area in ((True,(.08,.04,.5,.44)),(False,(.035,.52,.5,.98))):
+        for x,y,r,b in result_bars(frame,area,.04,.45):
+            # The red panel border can merge with the red bar. Bright
+            # pixels isolate the button itself from that darker frame.
+            if not 4.1<(r-x)/(b-y)<13:continue
+            patch=frame.crop((x,y,r,b))
+            bright=ImageChops.darker(masks(patch,'red'),patch.getchannel(0).point(
+                [255 if v>202 else 0 for v in range(256)])).getbbox()
+            if bright and bright[2]-bright[0]>.72*(r-x):
+                x,r=x+bright[0],x+bright[2]
+            d=r-x
+            cx,cy=(x+r)/2,(y+b)/2
+            offset=(w/2-cx)/d
+            three=1.04<offset<1.98
+            if not (three and won or .36<offset<.76):continue
+            shift=round(d*((1.1 if compact else 640/590) if three else 1.06))
+            box=x+shift,y,r+shift,b
+            if box[2]>w:continue
+            titles={'raidcompleted','raidcomplete','victory'} if won else LOSS_LABELS
+            if compact:
+                u=d/(104 if three else 173)
+                heading=(w/2-90*u,y-49*u,w/2+90*u,y-25*u)
+            elif three:
+                u=d/590
+                heading=(cx-289*u,cy-1320*u,cx+238*u,cy-1220*u)
+            else:
+                heading=(box[0]-1.04*d,y-1.17*d,box[0]-(.47 if won else .68)*d,y-1.04*d)
+            if not (matches(frame,heading,titles) or small_label(frame,heading,titles,ocr=True)):continue
+            if not _grey_timer(frame,box):continue
+            diag.image_event(frame,'vision.cooldown',reason=reason,box=box,button=(x,y,r,b))
+            return ('Cooldown',round(cx),round(cy))
+    return None
 
 def title_height(frame):
     # Exclude the neutral Sober title bar when measuring the game canvas.
@@ -687,13 +826,26 @@ def key_results_close(frame):
     return None
 
 def timeout_choice(frame):
-    return retry_button(frame,'timeout')
+    return retry_button(frame,'timeout') or cooldown_return(frame,'timeout')
 
-def normal_chest_prompt(frame):
-    """Locate a single, explicit free interaction near the player.
+def chest_field(frame):
+    """The compact post-boss sidebar replaces Forfeit with Results."""
+    from buffs import code,read_words,white
+    w,h=frame.size
+    crop=white(frame.crop((0,round(.35*h),round(min(.25*w,.31*h)),round(.73*h))))
+    ink=crop.resize((540,round(540*crop.height/crop.width)),Image.Resampling.BICUBIC)
+    labels={code(text) for text,confidence,_ in read_words(ImageOps.invert(ink),11)
+            if confidence>=40}
+    return bool(labels & {'results','mountsresults'} and
+                labels & {'items','champions','itemschampions'} and
+                not any('forfeit' in text for text in labels))
 
-    Do not strip prices or rely on a generic E, an icon, or the boss HUD.
-    The position and size identify the original prompt across fresh frames.
+
+def normal_chest_prompt(frame,*,search=False):
+    """Return a free E target, or (only during search) a safe walking scene.
+
+    Any price, paid interaction, animation or ambiguous prompt vetoes both.
+    The post-boss sidebar can authorise walking but never an E press.
     """
     from buffs import read_words,white
     w,h=frame.size
@@ -713,12 +865,14 @@ def normal_chest_prompt(frame):
             match=re.fullmatch(r'((?:press|hold)?(?:e|\[e\]))?openchest(e|\[e\])?',text)
             if not match or confidence<70:return None
             prompts.append((x,y,bool(match[1] or match[2])))
+    if search and not prompts and not keys:
+        return ('Search',0,0) if chest_field(frame) else ('Unclear',0,0)
     if len(prompts)!=1:return None
     x,y,action=prompts[0]
     if not action and not any(abs(x-k)<.19*ink.width and abs(y-j)<.10*ink.height for k,j in keys):
-        return None
+        if not search or not chest_field(frame):return None
     if not (.18<x/ink.width<.82 and .12<y/ink.height<.90):return None
-    return (frame.size,round(left+x/scale),round(top+y/scale))
+    return ('Closed',round(left+x/scale),round(top+y/scale))
 
 
 def reward_prompt(frame):
@@ -747,13 +901,23 @@ def reward_space(frame):
         # controls. Leave the scoreboard open for C and the two Retry steps.
         return 'Reward',frame.width//2,frame.height//2
     room=read_hud(frame,allow_partial=True)
-    if room is not None and room!=(1,1,0):return None
+    if room is not None and room!=(1,1,0):
+        if room!=(1,1,None) or not reward_prompt(frame):return None
     w,h=frame.size
     bar=title_height(frame)
     radius=max(4,round(min(w,h-bar)*.013))
-    for a,b in ((.31,.53),(.33,.6),(.27,.44)):
+    # A saturated background can cover the entire left side. Try more
+    # interior positions, away from the top buttons and the bottom HUD.
+    from inventory import panel as inventory_panel
+    if inventory_panel(frame):return None
+    for a,b in ((.31,.53),(.33,.6),(.27,.44),(.38,.47),(.43,.58),(.36,.38)):
         x,y=round(a*w),round(bar+b*(h-bar))
         patch=frame.crop((x-radius,y-radius,x+radius,y+radius))
         if all(masks(patch,c).histogram()[255]<radius**2 for c in ('green','yellow','red','blue')):
             return 'Reward',x,y
+    # The English prompt says to click anywhere. A coloured scene alone
+    # is never evidence of a reward, and the menu checks above still apply.
+    if reward_prompt(frame):
+        diag.image_event(frame,'loot.dismiss_fallback',reason='visible_prompt')
+        return 'Reward',round(.31*w),round(bar+.53*(h-bar))
     return None
